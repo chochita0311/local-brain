@@ -63,6 +63,16 @@ pub(crate) fn first<'a>(values: &[&'a Value]) -> &'a Value {
         .or_else(|| values.last().copied())
         .unwrap_or(&Value::Null)
 }
+pub(crate) fn text_from_block(block: &Value) -> Option<&str> {
+    if !matches!(
+        block["type"].as_str(),
+        Some("text" | "input_text" | "output_text")
+    ) {
+        return None;
+    }
+    let text = block["text"].as_str()?.py_trim();
+    (!text.is_empty()).then_some(text)
+}
 pub(crate) fn text_from_content(content: &Value) -> String {
     if let Some(text) = content.as_str() {
         return text.py_trim().into();
@@ -72,13 +82,7 @@ pub(crate) fn text_from_content(content: &Value) -> String {
         .map(|items| {
             items
                 .iter()
-                .filter(|item| {
-                    matches!(
-                        item["type"].as_str(),
-                        Some("text" | "input_text" | "output_text")
-                    )
-                })
-                .filter_map(|item| nonempty(&item["text"]))
+                .filter_map(text_from_block)
                 .collect::<Vec<_>>()
                 .join("\n\n")
         })

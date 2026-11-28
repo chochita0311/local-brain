@@ -4,9 +4,9 @@ This contract owns direct Usage Records, normalization and repair, frozen pricin
 
 ## Usage And Cost Semantics
 
-- Usage and cost totals intentionally use a different scope from workflow statistics: every direct real-model primary, maintenance, and subsession Usage Record is eligible once except the explicit exclusions below. Claude's source-generated `<synthetic>` assistant and API-error records remain stored as Session evidence but are not usage; they do not enter periods, totals, price coverage, breakdowns, or usage-linked Session counts. Stored Codex zero-request snapshots whose source total repeats prior history are likewise excluded from the analytical read model. This does not make maintenance or subsession content eligible for Search, Workstream organization, or Session-count metrics.
+- Every eligible direct real-model primary, maintenance, and subsession Usage Record counts once for usage and cost. The Dashboard excludes Claude rows with exact raw model `<synthetic>` and Codex zero-request snapshots whose source total repeats prior history from periods, totals, price coverage, breakdowns, and usage-linked Session counts. A Claude `<synthetic>` assistant record can produce a stored Usage Record when it has a usage object. Its text stays in the provider original while available, outside the conversation, search, and mention projections. Search, Workstream organization, and Session-count metrics follow their own [Session Policies](session-ingestion.md#session-policies).
 - Estimated cost is one locally reproducible USD API-equivalent trend value tied to an immutable, cited price snapshot. Codex uses the recorded Standard/Fast setting per token event when available; unmarked events use the source home's current setting as a documented estimate. Model prices change by their published effective date. Exact GPT-5.3-Codex-Spark uses the ccusage 20.0.17 GPT-5.3-Codex fallback at the selected Standard/Fast tier because OpenAI published no Spark token rate. Historical GPT-5.6 Fast long-context requests before August 5 and GPT-5.5 Fast long-context requests use separate, explicitly labeled ccusage-style extrapolation of their own dated short-context Fast rates. Unknown or incomplete pricing remains visibly unavailable and never becomes a synthetic zero, invoice, quota, budget, or actual-payment value. No other model borrows a related model's rate without an explicit decision and cited snapshot.
-- A price snapshot may define a model-specific input-context threshold. Each Usage Record selects its own tier from non-cached input plus cache read; the exact threshold remains base-priced and only a strictly greater context uses the long-context rates. A crossing never reprices an entire Session, day, or month.
+- A price snapshot may define a model-specific input-context threshold. The prompt count includes non-cached input and cache reads, plus cache writes for Claude context pricing. Each Usage Record uses base rates through the exact threshold and long-context rates above it. Crossing the threshold affects that request's estimate.
 - Claude cache creation prefers a positive internally consistent ephemeral breakdown over a contradictory zero aggregate. Codex usage prefers every positive direct `last_token_usage` event, uses Session-cumulative subtraction only when the direct event value is absent, excludes copied spawned or forked replay prefixes, and ignores repeated zero deltas.
 - Session synchronization owns normalizer-version repair. A changed Usage
   contract automatically reparses every current file for the affected source and
@@ -91,7 +91,7 @@ Estimated USD cost is a local API-equivalent trend estimate, not billed spend or
 
 The legacy ccusage 20.0.14/20.0.17 catalogs remain as historical evidence. Current pricing comes from frozen model-specific OpenAI and Anthropic entries with published effective dates, except for the explicitly chosen Spark and historical Fast long-context proxies. The Codex adapter reads `thread_settings_applied` in file order: `priority`/`fast` uses Fast, `default` uses Standard, and unmarked/unsupported settings fall back to that source home's current config with provenance recorded in `capability_json`. GPT-5.6 Terra/Luna change on July 30, Sol on August 21, GPT-6 Astra starts on September 3, and GPT-6 Sol/Luna start on September 22. The pre-July-30 GPT-5.6 Priority 2x multiplier is labeled as a historical inference because an archived publisher tier table was unavailable. For other models, an exact model/tier/context combination with no published price remains partial; a Standard rate is not silently substituted for Fast. Exact GPT-5.3-Codex-Spark has no independently published API rate; the explicit proxy borrows ccusage 20.0.17's GPT-5.3-Codex Standard or Fast estimate in a separate labeled snapshot. Startup reprices previously unpriced Spark records and eligible partial Fast long-context records with explicit proxy snapshots, retaining Usage identity, tokens, and attribution. The dashboard excludes persisted Codex zero-request rows whose source total repeats earlier history, preserving their local source and database evidence.
 
-`usage_model_prices` stores optional threshold and above-threshold component rates. Calculator v3 evaluates each Usage Record independently from non-cached input plus cache read, keeps the exact threshold on the base tier, and uses long-context rates only above it; compaction can return a later record in the same Session to the base tier. GPT-5.6 Fast long context before its August 5 API availability and GPT-5.5 Fast long context have no published applicable tier rate. The explicitly labeled ccusage-style proxy uses the contemporaneous short-context Fast rate, doubles input and cached input for requests above 272K input tokens, and multiplies output by 1.5; a separate snapshot label and source identify this as a trend estimate, never an official historical Fast long-context rate. New records select that proxy only for the matching model, date, tier, and request size. Claude's observed 1-hour cache writes use their separate publisher rate; Codex logs do not expose cache writes as a separate component, so that component is absent from the estimate. No catalog creates a runtime ccusage, network, or page-render dependency. Future unknown model names remain unpriced until a cited entry is added.
+`usage_model_prices` stores optional threshold and above-threshold component rates. Calculator v3 evaluates each Usage Record against its model’s prompt-token threshold, applies the base tier through the threshold, and uses long-context rates above it; compaction can return a later record in the same Session to the base tier. GPT-5.6 Fast long context before its August 5 API availability and GPT-5.5 Fast long context have no published applicable tier rate. The explicitly labeled ccusage-style proxy uses the contemporaneous short-context Fast rate, doubles input and cached input for requests above 272K input tokens, and multiplies output by 1.5; a separate snapshot label and source identify this as a trend estimate, never an official historical Fast long-context rate. New records select that proxy only for the matching model, date, tier, and request size. Claude's observed 1-hour cache writes use their separate publisher rate; Codex logs do not expose cache writes as a separate component, so that component is absent from the estimate. No catalog creates a runtime ccusage, network, or page-render dependency. Future unknown model names remain unpriced until a cited entry is added.
 
 Each new Usage Record also freezes its first-observation Project attribution. A currently discovered Git root produces a `git:<canonical-root>` key; otherwise a resolved workspace produces a `path:<canonical-path>` key; missing evidence stays `unassigned`. Workspace ID, name, canonical path, Git root, basis, and attribution time are snapshots rather than live Project joins. Conflict updates preserve them, so a later Git initialization, path move, or workspace enrichment can affect only new records. Current `workspaces.git_root` follows current filesystem evidence and may change without rewriting historical usage. Legacy or previously unassigned records are not reconciled automatically.
 
@@ -113,6 +113,54 @@ addition requires neither normalizer-version changes nor a forced Session rescan
 Unknown prices remain unavailable, and `Partial` continues to indicate a genuinely
 incomplete selected-period estimate. Dashboard GET never performs this correction
 or fetches prices.
+
+### GPT-6.2 Sol And Astra Pricing
+
+Exact `gpt-6.2-sol` and `gpt-6.2-astra` have independent Standard and Fast
+snapshots effective November 17, 2026. The [release changelog](https://developers.openai.com/api/docs/changelog),
+[Sol model page](https://developers.openai.com/api/docs/models/gpt-6.2-sol),
+[Astra model page](https://developers.openai.com/api/docs/models/gpt-6.2-astra), and
+[Fast rate table](https://openai.com/api-fast-mode/) supply these API-equivalent
+prices. Values below are USD per million tokens.
+
+| Model | Tier | Input | Cache read | Output |
+| --- | --- | ---: | ---: | ---: |
+| GPT-6.2 Sol | Standard | 2 | 0.10 | 10 |
+| GPT-6.2 Sol | Fast | 4 | 0.20 | 20 |
+| GPT-6.2 Astra | Standard | 8 | 0.40 | 40 |
+| GPT-6.2 Astra | Fast | 16 | 0.80 | 80 |
+
+Above 272,000 input tokens including cached input, the chosen tier doubles
+input and cache-read rates and multiplies output by 1.5. Startup applies the
+[same correction conditions](#gpt-61-terra-pricing) to eligible previously
+unpriced records for these two models using their frozen Standard or Fast tier.
+
+### Recent Claude Standard Pricing
+
+The catalog covers the four models in Anthropic's model list as of November 28,
+2026. Rates are USD per million tokens on the Standard API-equivalent basis.
+[Anthropic pricing](https://platform.claude.com/docs/en/about-claude/pricing) · [Release notes](https://platform.claude.com/docs/en/release-notes/overview)
+
+| Exact API model | Effective date | Input | Cache read | Cache write 5m | Cache write 1h | Output |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| `claude-opus-5-5` | 2026-09-22 | 4 | 0.20 | 5 | 8 | 20 |
+| `claude-sonnet-5-5` | 2026-09-28 | 2 | 0.20 | 2.50 | 4 | 10 |
+| `claude-sonnet-5-5` | 2026-10-07 | 2 | 0.10 | 2.50 | 4 | 10 |
+| `claude-haiku-5-5` through 100,000 prompt tokens | 2026-10-07 | 0.10 | 0.01 | 0.125 | 0.20 | 0.50 |
+| `claude-haiku-5-5` over 100,000 prompt tokens | 2026-10-07 | 0.50 | 0.05 | 0.625 | 1 | 2.50 |
+| `claude-fable-5-2` | 2026-11-09 | 8 | 0.20 | 10 | 16 | 40 |
+
+Haiku 5.5 counts uncached input, cache reads and both cache-write durations
+toward the prompt limit. Above the limit, every price component of that request
+uses its long-context rate. The 1-hour write rate uses twice the applicable
+input rate. [Haiku 5.5 model page](https://platform.claude.com/docs/en/models/haiku-5-5/overview)
+
+Startup fills eligible previously unpriced Claude records for these exact model
+IDs under the unavailable snapshot, using their stored date and token evidence.
+Native Claude records without a tier field use the existing Standard basis.
+Records with another explicit tier, incomplete evidence, or dates before the
+model's first snapshot keep their existing pricing state. The correction preserves
+Usage identity, tokens and Project attribution and can run again safely.
 
 ## Implementation Ownership
 

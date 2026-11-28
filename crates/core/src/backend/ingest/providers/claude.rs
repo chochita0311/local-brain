@@ -6,9 +6,82 @@ use super::usage;
 use crate::backend::{BackendError, Result};
 use serde_json::Value;
 use std::{
+    borrow::Cow,
     collections::{HashMap, HashSet},
     path::Path,
 };
+
+fn command_field<'a>(text: &'a str, tag: (&str, &str)) -> Option<(&'a str, &'a str)> {
+    let (body, rest) = text.strip_prefix(tag.0)?.split_once(tag.1)?;
+    Some((body.py_trim(), rest.py_trim()))
+}
+
+fn slash_command(text: &str) -> Option<Cow<'_, str>> {
+    const MESSAGE: (&str, &str) = ("<command-message>", "</command-message>");
+    const NAME: (&str, &str) = ("<command-name>", "</command-name>");
+    let (label, name, rest) = if let Some((label, rest)) = command_field(text, MESSAGE) {
+        let (name, rest) = command_field(rest, NAME)?;
+        (label, name, rest)
+    } else {
+        let (name, rest) = command_field(text, NAME)?;
+        let (label, rest) = command_field(rest, MESSAGE)?;
+        (label, name, rest)
+    };
+    let command = name.strip_prefix('/')?;
+    if command.is_empty()
+        || command.contains(|c: char| c.is_whitespace() || matches!(c, '<' | '>'))
+        || label.strip_prefix('/').unwrap_or(label) != command
+    {
+        return None;
+    }
+    let args = if rest.is_empty() {
+        ""
+    } else {
+        rest.strip_prefix("<command-args>")?
+            .strip_suffix("</command-args>")?
+    };
+    Some(if args.py_trim().is_empty() {
+        Cow::Borrowed(name)
+    } else {
+        Cow::Owned(format!("{name} {args}"))
+    })
+}
+
+fn user_text(text: &str, human_origin: bool) -> Cow<'_, str> {
+    let text = text.py_trim();
+    if !human_origin
+        && [
+            ("<local-command-stdout>", "</local-command-stdout>"),
+            ("<local-command-stderr>", "</local-command-stderr>"),
+            ("<local-command-caveat>", "</local-command-caveat>"),
+        ]
+        .into_iter()
+        .any(|(open, close)| text.starts_with(open) && text.ends_with(close))
+    {
+        return Cow::Borrowed("");
+    }
+    slash_command(text).unwrap_or(Cow::Borrowed(text))
+}
+
+fn user_content(record: &Value, content: &Value) -> String {
+    // Compaction summaries may also have turnOrigin=human.
+    if record["isCompactSummary"] == true {
+        return String::new();
+    }
+    let human_origin = record["origin"]["kind"] == "human";
+    if let Some(text) = content.as_str() {
+        return user_text(text, human_origin).into_owned();
+    }
+    content
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(text_from_block)
+        .map(|text| user_text(text, human_origin))
+        .filter(|text| !text.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n\n")
+}
 
 pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession> {
     let stem = path
@@ -75,8 +148,11 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
             continue;
         }
         if kind == "last-prompt" && explicit.as_deref().is_none_or(str::is_empty) {
-            if let Some(v) = nonempty(&record["lastPrompt"]) {
-                explicit = Some(title(&v, &stem));
+            if let Some(value) = record["lastPrompt"].as_str() {
+                let prompt = user_text(value, false);
+                if !prompt.is_empty() {
+                    explicit = Some(title(&prompt, &stem));
+                }
             }
             continue;
         }
@@ -157,7 +233,11 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
             }
             continue;
         }
-        let text = text_from_content(content);
+        let text = match kind {
+            "user" => user_content(&record, content),
+            "assistant" if message_value["model"] == "<synthetic>" => String::new(),
+            _ => text_from_content(content),
+        };
         if !text.is_empty() {
             if kind == "user" && first_text.is_empty() {
                 first_text = text.clone();

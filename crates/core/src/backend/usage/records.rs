@@ -50,7 +50,6 @@ struct PriceSpec {
     model: String,
     service_tier: String,
     effective_on: String,
-    input_rate: String,
     long_context_threshold: Option<i64>,
     long_input_rate: Option<String>,
     spec_kind: String,
@@ -221,13 +220,26 @@ pub fn calculate_estimated_cost(
     if threshold.is_some() && record.cache_read_tokens.is_none() {
         return empty("partial");
     }
-    let context = token_number_i128(input).saturating_add(
+    let official_claude = || {
+        catalog().specs.iter().any(|spec| {
+            spec.spec_kind == "official"
+                && spec.provider == "claude"
+                && price["snapshot_id"] == spec.snapshot_id
+        })
+    };
+    let mut context = token_number_i128(input).saturating_add(
         record
             .cache_read_tokens
             .as_ref()
             .map(token_number_i128)
             .unwrap_or(0),
     );
+    if threshold.is_some() && official_claude() {
+        let Some(writes) = record.cache_write_tokens.as_ref() else {
+            return empty("partial");
+        };
+        context = context.saturating_add(token_number_i128(writes));
+    }
     let long = threshold.is_some_and(|n| context > i128::from(n));
     if long && record.capability["context_scope"] == "turn_total" {
         return empty("partial");
@@ -261,23 +273,16 @@ pub fn calculate_estimated_cost(
     };
     let mut writes = record.cache_write_tokens.clone();
     if one_hour != 0 {
-        if writes
-            .as_ref()
-            .is_none_or(|n| token_number_i128(n) < i128::from(one_hour))
+        if !official_claude()
+            || writes
+                .as_ref()
+                .is_none_or(|n| token_number_i128(n) < i128::from(one_hour))
         {
             return empty("partial");
         }
-        let spec = catalog().specs.iter().find(|s| {
-            s.spec_kind == "official"
-                && s.provider == "claude"
-                && price["snapshot_id"] == s.snapshot_id
-        });
-        let Some(spec) = spec else {
-            return empty("partial");
-        };
         components.push((
             one_hour.into(),
-            (decimal(&spec.input_rate)? * Decimal::TWO).to_string(),
+            (decimal(input_rate)? * Decimal::TWO).to_string(),
         ));
         writes = writes.map(|n| {
             let number = token_number_i128(&n) - i128::from(one_hour);
@@ -342,26 +347,47 @@ fn price_row(connection: &Connection, snapshot: &str, model: &str) -> Result<Opt
 }
 pub fn initialize_prices(connection: &Connection) -> Result<()> {
     ensure_price_snapshots(connection)?;
-    for model in ["gpt-5.3-codex-spark", "gpt-6.1-sol", "gpt-6.1-terra"] {
-        let rows=db::rows(connection,"SELECT usage_records.* FROM usage_records JOIN sources ON sources.id=usage_records.source_id WHERE sources.provider_kind='codex' AND usage_records.model_name=? AND usage_records.calculation_state='unpriced' AND usage_records.price_snapshot_id=?",params![model,UNAVAILABLE_SNAPSHOT])?;
+    for (provider, model) in [
+        ("codex", "gpt-5.3-codex-spark"),
+        ("codex", "gpt-6.1-sol"),
+        ("codex", "gpt-6.1-terra"),
+        ("codex", "gpt-6.2-sol"),
+        ("codex", "gpt-6.2-astra"),
+        ("claude", "claude-opus-5-5"),
+        ("claude", "claude-sonnet-5-5"),
+        ("claude", "claude-haiku-5-5"),
+        ("claude", "claude-fable-5-2"),
+    ] {
+        let rows = db::rows(
+            connection,
+            "SELECT usage_records.* FROM usage_records JOIN sources ON sources.id=usage_records.source_id
+             WHERE sources.provider_kind=? AND usage_records.model_name=?
+             AND usage_records.calculation_state='unpriced' AND usage_records.price_snapshot_id=?",
+            params![provider, model, UNAVAILABLE_SNAPSHOT],
+        )?;
         for row in rows {
-            let Ok(capability) =
+            let Ok(Value::Object(capability)) =
                 serde_json::from_str::<Value>(row["capability_json"].as_str().unwrap_or("{}"))
             else {
                 continue;
             };
-            let Some(tier) = capability["service_tier"]
-                .as_str()
-                .filter(|s| ["standard", "fast"].contains(s))
-            else {
-                continue;
+            let tier = match (provider, capability.get("service_tier")) {
+                // Native Claude observations use the Standard API-equivalent basis.
+                ("claude", None) => "standard",
+                ("claude", Some(value)) if value == "standard" => "standard",
+                ("codex", Some(Value::String(value)))
+                    if matches!(value.as_str(), "standard" | "fast") =>
+                {
+                    value
+                }
+                _ => continue,
             };
             let context = row["input_tokens"]
                 .as_i64()
                 .zip(row["cache_read_tokens"].as_i64())
                 .map(|(a, b)| i128::from(a) + i128::from(b));
             let snapshot = select_snapshot(
-                "codex",
+                provider,
                 Some(model),
                 row["occurred_at"].as_str(),
                 tier,
@@ -371,10 +397,10 @@ pub fn initialize_prices(connection: &Connection) -> Result<()> {
                 continue;
             }
             let price = price_row(connection, &snapshot, model)?.ok_or_else(|| {
-                BackendError::new(500, "price", "Selected Codex price snapshot is unavailable")
+                BackendError::new(500, "price", "Selected price snapshot is unavailable")
             })?;
-            let (state, cost) =
-                calculate_estimated_cost(&from_stored(&row, capability)?, Some(&price))?;
+            let record = from_stored(&row, Value::Object(capability))?;
+            let (state, cost) = calculate_estimated_cost(&record, Some(&price))?;
             if state == "priced" {
                 connection.execute("UPDATE usage_records SET calculation_state='priced',estimated_cost_usd=?,price_snapshot_id=?,calculator_version=?,calculated_at=? WHERE id=? AND model_name=? AND calculation_state='unpriced' AND price_snapshot_id=?",params![cost,snapshot,OFFICIAL_CALCULATOR,now(),row["id"].as_str(),model,UNAVAILABLE_SNAPSHOT])?;
             }

@@ -49,6 +49,7 @@ storage constraint, exact legacy conversion and bounded failure contract.
 Source edits update a development server only after its process reloads or
 restarts. A packaged native backend contains its own code copy and must be
 rebuilt and replaced. New revision admission does not retrofit old executables.
+See [Local Runtime Delivery](developer-guide.md#local-runtime-delivery).
 
 ### Core Invariants
 
@@ -237,6 +238,20 @@ eligibility corrections remain separate, evidence-backed cleanup branches.
   source-file set and reconciles any prior false normalized Session without
   deleting the native artifact. Use the direct child filename stem as child
   identity; its record-level `sessionId` may denote the owning parent.
+- Claude's conversation projection treats `isCompactSummary: true` as generated
+  context, including on `user` records with `turnOrigin: human`. It omits this
+  context and assistant text whose `message.model` is exactly `<synthetic>` from
+  conversation, search, and mention evidence. Native Usage follows its own
+  evidence rules.
+- Decode Claude slash command envelopes with matching command name and label in
+  either observed field order. Preserve the slash command and its arguments in
+  conversation and title fallback. Complete `local-command-stdout`,
+  `local-command-stderr`, and `local-command-caveat` wrappers are generated
+  content unless `origin.kind` is `human`.
+  Apply this recognition to each text block so adjoining authored text remains
+  visible. Text with an unrecognized envelope stays literal. The original JSONL
+  retains the provider records. The Claude-only Session revision refreshes
+  available conversation, search, and reference projections.
 - Use the first Codex `session_meta` record as the file identity because a rollout file may contain older embedded metadata.
 - Read Codex parent and Git context from that same primary metadata record; later embedded metadata never replaces the file identity.
 - Treat first-record `source.subagent.other=guardian` as provider-internal approval activity. Retain its normalized Session identity, parent relation, and direct Usage Records under maintenance plus metadata-only policy while excluding its prompts and decisions from Activity Events and ordinary Session/Subsession presentation.

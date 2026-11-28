@@ -13,32 +13,41 @@ struct Fixture {
     db: Connection,
     root: PathBuf,
     source: i64,
+    provider: &'static str,
 }
 impl Fixture {
     fn new() -> Self {
+        Self::for_provider("codex")
+    }
+    fn for_provider(provider: &'static str) -> Self {
         let temp = tempfile::Builder::new()
             .prefix("lb-native-session-")
             .tempdir()
             .unwrap();
         let base = fs::canonicalize(temp.path()).unwrap();
         let config = Config::for_data_dir(base.join("data"));
+        let root = if provider == "claude" {
+            config.claude_root.clone()
+        } else {
+            config.codex_root.clone()
+        };
         fs::create_dir_all(&config.home_dir).unwrap();
-        fs::create_dir_all(&config.codex_root).unwrap();
+        fs::create_dir_all(&root).unwrap();
         db::initialize(&config).unwrap();
         let db = db::connect(&config).unwrap();
         db.execute(
-            "INSERT INTO sources(provider_kind,name,root_path) VALUES('codex','Synthetic Codex',?)",
-            [config.codex_root.to_str().unwrap()],
+            "INSERT INTO sources(provider_kind,name,root_path) VALUES(?,'Synthetic Source',?)",
+            params![provider, root.to_str().unwrap()],
         )
         .unwrap();
         let source = db.last_insert_rowid();
-        let root = config.codex_root.clone();
         Self {
             _temp: temp,
             config,
             db,
             root,
             source,
+            provider,
         }
     }
     fn path(&self, name: &str) -> PathBuf {
@@ -68,8 +77,8 @@ impl Fixture {
             &self.db,
             &self.config,
             self.source,
-            "codex",
-            "Synthetic Codex",
+            self.provider,
+            "Synthetic Source",
             &self.root,
             force,
             &ScanControl::default(),
@@ -185,6 +194,71 @@ fn session_sync_preserves_pk_usage_user_metadata_and_unchanged_second_scan() {
     assert_eq!(f.one("usage_records")["id"], usage["id"]);
     assert_eq!(f.one("sessions")["display_title"], "My retained title");
 }
+
+#[test]
+fn claude_revision_rebuilds_conversation_and_search_from_available_source() {
+    let f = Fixture::for_provider("claude");
+    fs::write(
+        f.path("claude.jsonl"),
+        r#"{"type":"user","sessionId":"claude","message":{"role":"user","content":"<command-message>inspect</command-message><command-name>/inspect</command-name><command-args>https://example.test/authored</command-args>"}}
+{"type":"user","sessionId":"claude","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"message":{"role":"user","content":"Generated recap https://example.test/recap"}}
+{"type":"assistant","sessionId":"claude","timestamp":"2026-11-20T00:00:00Z","message":{"id":"answer","model":"claude-sonnet-4-6","content":[{"type":"text","text":"Reply"}],"usage":{"input_tokens":10,"output_tokens":5,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}}}
+"#,
+    )
+    .unwrap();
+    assert_eq!(f.scan(false), (1, 0, 0));
+    let session = f.one("sessions");
+    let id = session["id"].as_i64().unwrap();
+    let command = f.one("activity_events");
+    let usage = f.one("usage_records");
+    f.db.execute_batch(
+        "UPDATE source_files SET session_contract_version=8;
+         UPDATE sessions SET display_title='Pinned heading', user_message_count=2;
+         UPDATE search_index SET body=body || ' Generated recap' WHERE entity_type='session';",
+    )
+    .unwrap();
+    f.db.execute(
+        "INSERT INTO activity_events(id,session_id,sequence,event_type,role,text,source_line)
+         VALUES('old-recap',?,20,'message','user','Generated recap',2)",
+        [id],
+    )
+    .unwrap();
+
+    assert_eq!(f.scan(false), (1, 0, 0));
+    let current = f.one("sessions");
+    assert_eq!(current["id"], id);
+    assert_eq!(current["display_title"], "Pinned heading");
+    assert_eq!(current["title"], "/inspect https://example.test/authored");
+    assert_eq!(current["user_message_count"], 1);
+    assert_eq!(current["event_count"], 2);
+    assert_eq!(f.one("activity_events"), command);
+    assert_eq!(f.one("usage_records"), usage);
+    assert_eq!(f.one("source_files")["session_contract_version"], 9);
+    assert_eq!(
+        f.one("session_reference_evidence")["normalized_url"],
+        "https://example.test/authored"
+    );
+    assert!(db::rows(
+        &f.db,
+        "SELECT entity_id FROM search_index WHERE search_index MATCH 'recap'",
+        []
+    )
+    .unwrap()
+    .is_empty());
+    assert_eq!(
+        db::rows(
+            &f.db,
+            "SELECT entity_id FROM search_index WHERE search_index MATCH 'authored'",
+            []
+        )
+        .unwrap()
+        .len(),
+        1
+    );
+    assert_eq!(f.scan(false), (0, 1, 0));
+    assert_eq!(f.one("usage_records"), usage);
+}
+
 #[test]
 fn missing_native_inputs_retain_history_and_reappearance_uses_same_ids() {
     let f = Fixture::new();

@@ -26,6 +26,8 @@ backup to preserve them.
 
 The conversation view shows messages. Original event counts also include tool activity that the reading view hides, so they need not match the message count. A missing current working folder does not by itself erase an imported conversation.
 
+Recognized Claude Code slash commands show the command and user-entered arguments. Automatic compaction summaries and local command output are available in the original Claude Code record while it can be read. For an existing conversation with a readable original, use **Sync** after starting the updated backend to apply the current display rules.
+
 Projects shows only paths with a primary work Session in the selected source scope.
 Working-folder availability is checked during synchronization. If you delete and
 restore a folder at the same path, synchronize and reload to update its status;

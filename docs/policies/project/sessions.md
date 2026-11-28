@@ -62,6 +62,11 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
 ## Session Detail And Related Evidence
 
 - Primary and valid direct-child detail views are conversation-reading surfaces: they show source-ordered user and assistant messages through the shared safe Markdown presentation, omit visible tool-call rows, and preserve source JSONL and normalized tool events. Codex-expanded repository/environment instructions and `<skill>` bodies do not become visible user messages, titles, search text, or reference evidence; the original user-authored prompt, including its literal `$skill` invocation, remains visible. Session text has no owning Local Context source, so source-relative references remain visibly unresolved rather than using a global guess.
+- Recognized Claude slash command envelopes show the command and the user's
+  arguments. Generated compaction summaries, recognized local command outputs,
+  and synthetic runtime responses remain in the provider original while it is
+  available and are omitted from the conversation projection. See
+  [Adapter-specific Rules](session-ingestion.md#adapter-specific-rules).
 - A primary detail keeps a Subsessions section for its direct children. Detail
   headings and direct-child rows use the provider cue `CL` or `CX`; numeric
   Source IDs distinguish separate registrations, and the configured source label

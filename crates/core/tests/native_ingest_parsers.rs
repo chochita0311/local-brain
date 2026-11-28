@@ -423,3 +423,86 @@ fn codex_config_tier_selection_ignores_unrelated_lossless_toml_scalars() {
         "config_fallback"
     );
 }
+
+#[test]
+fn claude_projection_preserves_authored_text_and_excludes_runtime_scaffolding() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("claude.jsonl");
+    let old_command = "<command-name>/inspect</command-name>\n<command-message>inspect</command-message>\n<command-args>brief</command-args>";
+    let args = "review https://example.test/authored\n    literal </command-args>";
+    let skill_command = format!(
+        "<command-message>toolkit:review</command-message>\n<command-name>/toolkit:review</command-name>\n<command-args>{args}</command-args>"
+    );
+    let quoted_output = "<local-command-stdout>Literal example</local-command-stdout>";
+    let unknown =
+        "<command-message>literal</command-message><command-name>/specimen</command-name>";
+    let continuation =
+        "This session is being continued from a previous conversation that ran out of context.";
+    let records = [
+        json!({"type":"last-prompt","lastPrompt":"<local-command-stdout>Trace output</local-command-stdout>"}),
+        json!({"type":"last-prompt","lastPrompt":old_command}),
+        json!({"type":"user","message":{"role":"user","content":old_command}}),
+        json!({"type":"system","subtype":"compact_boundary"}),
+        json!({"type":"user","turnOrigin":"human","isCompactSummary":true,"isVisibleInTranscriptOnly":true,"message":{"role":"user","content":format!("{continuation}\nSummary: https://example.test/generated")}}),
+        json!({"type":"user","message":{"content":[
+            {"type":"text","text":"First authored block"},
+            {"type":"text","text":"<local-command-stdout>https://example.test/stdout</local-command-stdout>"},
+            {"type":"text","text":"<local-command-stderr>https://example.test/stderr</local-command-stderr>"},
+            {"type":"text","text":skill_command},
+            {"type":"text","text":unknown}
+        ]}}),
+        json!({"type":"user","origin":{"kind":"human"},"message":{"content":quoted_output}}),
+        json!({"type":"user","isVisibleInTranscriptOnly":true,"message":{"content":continuation}}),
+        json!({"type":"assistant","timestamp":"2026-11-20T00:00:00Z","isApiErrorMessage":true,"message":{
+            "id":"runtime", "model":"<synthetic>", "content":[{"type":"text","text":"https://example.test/runtime"}],
+            "usage":{"input_tokens":0,"output_tokens":0,"cache_read_input_tokens":0,"cache_creation_input_tokens":0}
+        }}),
+        json!({"type":"assistant","message":{"id":"answer","stop_reason":"end_turn","content":[{"type":"text","text":"Actual answer"}]}}),
+    ];
+    fs::write(
+        &path,
+        records
+            .iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .unwrap();
+
+    let parsed = parse_session("claude", &path).unwrap().unwrap();
+    assert_eq!(parsed.title, "/inspect brief");
+    let mixed = format!("First authored block\n\n/toolkit:review {args}\n\n{unknown}");
+    assert_eq!(
+        parsed
+            .events
+            .iter()
+            .map(|event| (
+                event.source_line,
+                event.role.as_deref(),
+                event.text.as_deref()
+            ))
+            .collect::<Vec<_>>(),
+        [
+            (3, Some("user"), Some("/inspect brief")),
+            (6, Some("user"), Some(mixed.as_str())),
+            (7, Some("user"), Some(quoted_output)),
+            (8, Some("user"), Some(continuation)),
+            (10, Some("assistant"), Some("Actual answer")),
+        ]
+    );
+    assert_eq!(
+        parsed.events[4].message_phase.as_deref(),
+        Some("final_answer")
+    );
+    assert_eq!(parsed.usage_records.len(), 1);
+    assert_eq!(
+        parsed.usage_records[0].raw_model.as_deref(),
+        Some("<synthetic>")
+    );
+    assert_eq!(parsed.reference_candidates.len(), 1);
+    assert_eq!(parsed.reference_candidates[0].source_line, 6);
+    assert_eq!(
+        parsed.reference_candidates[0].reference,
+        "https://example.test/authored"
+    );
+}

@@ -238,7 +238,9 @@ the simulation's 30-day derived state retain separate lifecycles.
 
 ## Build An Installable Distribution
 
-Build a standalone native web directory from a reviewed source checkout:
+Build a standalone native web directory from a reviewed source checkout. Use
+this command when `dist/api` is unused. For a live bundle, follow
+[Local Runtime Delivery](#local-runtime-delivery).
 
 ```bash
 ./scripts/check-repo-privacy.sh
@@ -260,6 +262,33 @@ there; a checkout test alone does not establish distribution behavior. Runtime
 data, local settings, exports, generated reports and weights stay outside the
 checkout and deliverable. A local build does not publish a release or establish
 that a downloadable artifact already exists.
+
+### Local Runtime Delivery
+
+When a feature or fix changes runtime code, packaged assets, migrations, or
+embedded data such as the pricing catalog, include the local deliverable in
+the same work. Resolve the actual launcher first. For an `lb` alias that points
+to `dist/api/bin/lb`, the deliverable is the web bundle in `dist/api`.
+
+- After the relevant checks pass, rebuild the chosen repository-owned
+  executable or bundle as part of the task. Update that local artifact without
+  a separate rebuild request. Policy and test changes outside the build inputs
+  use their relevant source checks.
+- Stage a web bundle with `scripts/build-api.py --output <separate-candidate-path>`.
+  When the current bundle includes Terminal, pass its `terminal/runtime`
+  directory through `--terminal-bundle`. Verify the candidate's startup and
+  affected route with isolated data. Check that the owned destination and build
+  inputs are current before replacing it.
+- For a live replacement, verify that the running process can use the shared
+  assets during the switch. Use an atomic replacement and keep the prior
+  bundle while any process can still use it. If compatibility is unresolved,
+  validate the candidate and keep the active destination in place until the
+  running process stops. Clean up the prior bundle once its use ends, following
+  [Build And Test Output Cleanup](#build-and-test-output-cleanup).
+- Restart a task-owned server as needed. The owner controls interruption of an
+  interactive `lb` process. Report the rebuilt path, whether the running process
+  has loaded it, and any remaining restart or synchronization step. System
+  installation and release publication use their separate authorization.
 
 ### Build The macOS App
 

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub const CODEX_SESSION_REVISION: i64 = 15;
-pub const CLAUDE_SESSION_REVISION: i64 = 8;
+pub const CLAUDE_SESSION_REVISION: i64 = 9;
 pub const CODEX_USAGE_CONTRACT_VERSION: &str =
     "codex-last-token-usage-v8-official-dated-service-tier";
 pub const CLAUDE_USAGE_CONTRACT_VERSION: &str = "claude-message-usage-v3-official-pricing";
