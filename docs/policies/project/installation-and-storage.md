@@ -48,6 +48,8 @@ settings or search index. Keep private runtime state under its
 [storage owners](#storage-ownership-and-configuration). Shared public model
 weights also remain separate; building optional-model execution code is not permission
 to download a model. Settings storage totals do not include all build-tool caches.
+See [Build And Test Output Cleanup](developer-guide.md#build-and-test-output-cleanup)
+for checkout build and test artifacts.
 
 For updates, quit the app and any separate backend using the same data, preserve
 local changes while updating to the chosen source revision, then repeat the
@@ -223,6 +225,12 @@ while use verifies integrity. Local inference does not fine-tune private weights
 Claude/Codex-backed actions have their own CLI/authentication requirements and
 explicit external-service boundary; installing local models does not satisfy
 those requirements.
+
+Model downloads and removals require the user's explicit selection. Before
+removing shared weights, identify the exact model and every affected revision.
+Check which local apps or projects use those weights and report any affected
+consumers so the user can decide the removal scope. Keep shared model weights
+outside build and test cleanup and [app storage cleanup](#bounded-recovery-and-cleanup).
 
 The former Laya and Qwen3-Reranker-0.6B comparison tools are retired. Their
 separate pinned public snapshots may remain in the shared Hub cache. The

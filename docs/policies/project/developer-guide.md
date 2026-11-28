@@ -347,6 +347,42 @@ application Python backend. Native runtime, model and packaging checks remain
 required. Other architectures and operating systems need their own execution
 evidence. [Retired research procedures](../../plans/research/retired-python-research-tools.md)
 
+## Build And Test Output Cleanup
+
+Use the toolchain and build profile required by each check and keep them
+consistent across repeat runs. Reuse the configured Cargo target for routine
+builds and tests. When isolation is needed, reuse one task-owned output directory
+across related runs and retries.
+
+Keep temporary builds, fixtures, browser profiles, staging files and diagnostics
+in task-owned locations. Save required evidence with its documented owner before
+removing temporary copies. Remove only confirmed task-owned paths after their
+purpose has ended and no process still uses them. At closeout, report the path,
+purpose and removal condition of any temporary artifact retained for recovery
+or because its ownership or use remains uncertain.
+
+Review output sizes when alternate toolchains or profiles leave obsolete builds,
+or when reclaiming space. Resolve the effective Cargo target from the build
+flags, `CARGO_TARGET_DIR` and Cargo configuration. The default locations are
+`target/` for the root workspace and `apps/desktop/src-tauri/target/` for the
+desktop workspace.
+
+Before clearing shared output, confirm the authorized paths, how to rebuild
+them and whether any build, test or app is using them. Verify the app's actual
+launch or installation path. A desktop target can contain a runnable
+`LocalBrain.app`, and `dist/api` can be the web installation. Preserve the
+selected installation and any deliverables or evidence that must be retained.
+
+Choose the smallest idle, rebuildable scope that meets the space goal. Common
+scopes are `debug/incremental`, `debug/`, or a whole target whose contents are all
+eligible for removal. Verify the removal and report the measured free-space
+change when reclaiming space. The next affected build regenerates its outputs.
+
+Keep shared dependency caches, private runtime data and application caches
+under their respective lifecycle rules. Follow
+[Optional Local Models](installation-and-storage.md#optional-local-models) for
+model registrations and shared weights.
+
 ## Configuration
 
 LocalBrain reads these environment variables at process startup:
