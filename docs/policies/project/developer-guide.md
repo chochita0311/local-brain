@@ -26,30 +26,36 @@ Activate the repository-owned pre-commit hook after cloning:
 git config core.hooksPath .githooks
 ```
 
-Build the locked native workspace:
+Start the development web server from the checkout.
+
+```bash
+cargo run --locked -p localbrain-api --bin lb -- serve --access-log
+```
+
+Each `cargo run` checks build inputs and reuses the configured target directory,
+compiling changes as needed before the server starts. The checkout command uses
+`apps/web` for templates and static files by default. Restart the development
+command to load changed Rust code or templates. Open `http://127.0.0.1:8000`.
+The server accepts loopback hosts only. See
+[Build And Test Output Cleanup](#build-and-test-output-cleanup).
+
+For a full workspace build and a readiness check, use these commands.
 
 ```bash
 cargo build --workspace --locked
+cargo run --locked -p localbrain-api --bin lb -- doctor
 ```
 
-Inspect readiness, then start the development web server:
+With registered sources, explicitly initialize or refresh their collected content.
 
 ```bash
-./target/debug/localbrain doctor
-./target/debug/localbrain serve --access-log
+cargo run --locked -p localbrain-api --bin lb -- scan --full
 ```
 
-Open `http://127.0.0.1:8000`. The server accepts loopback hosts only. With registered
-sources, explicitly initialize or refresh their collected content using:
+The `lb` and `localbrain` binaries expose the same CLI commands. Select either
+name with `--bin` when using Cargo, or run it from a native web bundle's `bin/`
+directory.
 
-```bash
-./target/debug/localbrain scan --full
-```
-
-The same commands are available through
-`cargo run --locked -p localbrain-api --bin localbrain -- <command>` or an installed
-native bundle's `bin/localbrain`. `lb` is the corresponding CLI alias. Rebuild and
-restart after source changes; the native host has no Uvicorn/Python reload process.
 The root workspace contains the shared core, pinned-model crate, Terminal helper
 and API/CLI host. Normal settings execute in process; no separate common-runtime
 build, interpreter callback or Python dependency installation is required.
@@ -238,12 +244,12 @@ the simulation's 30-day derived state retain separate lifecycles.
 
 ## Build An Installable Distribution
 
-Build a standalone native web directory from a reviewed source checkout. Use
-this command when `dist/api` is unused. For a live bundle, follow
-[Local Runtime Delivery](#local-runtime-delivery).
+Build a standalone native web directory from a reviewed source checkout or a
+prepared source archive. In a Git checkout, run `./scripts/check-repo-privacy.sh`
+before packaging. Use the build command below when `dist/api` is unused. For a
+live bundle, follow [Local Runtime Delivery](#local-runtime-delivery).
 
 ```bash
-./scripts/check-repo-privacy.sh
 python3 scripts/build-api.py --output dist/api
 ```
 
@@ -265,20 +271,23 @@ that a downloadable artifact already exists.
 
 ### Local Runtime Delivery
 
-When a feature or fix changes runtime code, packaged assets, migrations, or
-embedded data such as the pricing catalog, include the local deliverable in
-the same work. Resolve the actual launcher first. For an `lb` alias that points
-to `dist/api/bin/lb`, the deliverable is the web bundle in `dist/api`.
+When a feature or fix changes runtime code, web or other packaged assets,
+migrations, or embedded data such as the pricing catalog, verify the change
+through the actual local launcher in the same work.
 
-- After the relevant checks pass, rebuild the chosen repository-owned
-  executable or bundle as part of the task. Update that local artifact without
-  a separate rebuild request. Policy and test changes outside the build inputs
-  use their relevant source checks.
-- Stage a web bundle with `scripts/build-api.py --output <separate-candidate-path>`.
-  When the current bundle includes Terminal, pass its `terminal/runtime`
-  directory through `--terminal-bundle`. Verify the candidate's startup and
-  affected route with isolated data. Check that the owned destination and build
-  inputs are current before replacing it.
+- After the relevant checks pass, use the selected `cargo run` launcher to build
+  and start the checkout server. See [Setup And Run](#setup-and-run). For a
+  launcher that starts an already built executable or bundle, rebuild and update
+  the selected repository-owned output as part of the task. For
+  `dist/api/bin/lb`, that output is `dist/api`. Policy and test changes outside
+  the build inputs use their relevant source checks.
+- Stage a web bundle in a separate task-owned path with
+  `python3 scripts/build-api.py --output <candidate-path>`. Place a candidate for
+  atomic replacement on the same filesystem as the installed bundle. When the
+  current bundle includes Terminal, pass its `terminal/runtime` directory
+  through `--terminal-bundle`. Verify the candidate's startup and affected route
+  with isolated data. Check that the owned destination and build inputs are
+  current before replacing it.
 - For a live replacement, verify that the running process can use the shared
   assets during the switch. Use an atomic replacement and keep the prior
   bundle while any process can still use it. If compatibility is unresolved,
@@ -286,9 +295,10 @@ to `dist/api/bin/lb`, the deliverable is the web bundle in `dist/api`.
   running process stops. Clean up the prior bundle once its use ends, following
   [Build And Test Output Cleanup](#build-and-test-output-cleanup).
 - Restart a task-owned server as needed. The owner controls interruption of an
-  interactive `lb` process. Report the rebuilt path, whether the running process
-  has loaded it, and any remaining restart or synchronization step. System
-  installation and release publication use their separate authorization.
+  interactive `lb` process. Report the executable path, whether the running
+  process has loaded the verified version, and any remaining restart or
+  synchronization step. System installation and release publication use their
+  separate authorization.
 
 ### Build The macOS App
 

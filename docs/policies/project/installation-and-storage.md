@@ -133,11 +133,12 @@ reports protected live/unknown/loss-marked state while clearing eligible other c
 
 ### Build A Native Web Distribution
 
-From a prepared source checkout or source archive with Cargo, Xcode Command Line
-Tools and build-script Python available:
+Build `dist/api` from a prepared source checkout or source archive with Cargo,
+Xcode Command Line Tools and build-script Python. Follow the build and live
+replacement procedure in [Build An Installable Distribution](developer-guide.md#build-an-installable-distribution).
+Then use the bundled executable to check readiness and start the server.
 
 ```bash
-python3 scripts/build-api.py --output dist/api
 ./dist/api/bin/localbrain doctor
 ./dist/api/bin/localbrain serve
 ```
@@ -151,16 +152,12 @@ inventing provenance. No compiler or checkout is needed to run the finished bund
 
 ### Source Checkout And Development
 
-```bash
-cargo build --locked -p localbrain-api
-./target/debug/localbrain doctor
-./target/debug/localbrain serve
-```
-
-See the [Developer Guide](developer-guide.md) for source setup, native optional
-model behavior, Terminal payload preparation and all configured checks. Choose
-one app or web installation for normal use; both use the configured runtime data
-location. Rebuilding a checkout does not update an installed app.
+Follow the [Developer Guide's checkout setup](developer-guide.md#setup-and-run)
+for the development launcher and readiness check. The same guide covers native
+optional models, Terminal payload preparation and configured checks. Choose one
+app or web installation for normal use. Both use the configured runtime data
+location. An installed app gets code changes when it is replaced with an updated
+package.
 
 ### TLS And Historical Python Environments
 

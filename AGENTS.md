@@ -66,7 +66,7 @@ Agent harness experience uses the separate, ignored [consumer evidence layout](d
 - Keep generated Suggestions reversible and require explicit acceptance before changing Workstream organization.
 - Do not revert unrelated user changes.
 - Run the smallest relevant verification and state clearly when required checks cannot run.
-- Finish runtime-affecting features and fixes by rebuilding and verifying the local artifact the user runs. Follow [Local Runtime Delivery](docs/policies/project/developer-guide.md#local-runtime-delivery).
+- Verify runtime-affecting features and fixes through the local launcher the user runs. Follow [Local Runtime Delivery](docs/policies/project/developer-guide.md#local-runtime-delivery) for the build and delivery steps.
 - Follow [Build And Test Output Cleanup](docs/policies/project/developer-guide.md#build-and-test-output-cleanup) for cache reuse, task-owned scratch and cleanup of existing build outputs.
 
 ## Planning And Execution Gate

@@ -46,9 +46,9 @@ repair leaves current Usage unchanged.
 [Source Registry And Scans](data-model/source-registry-and-scans.md) owns the
 storage constraint, exact legacy conversion and bounded failure contract.
 
-Source edits update a development server only after its process reloads or
-restarts. A packaged native backend contains its own code copy and must be
-rebuilt and replaced. New revision admission does not retrofit old executables.
+Rebuild and restart the development server to use parser changes. For a packaged
+backend, rebuild and replace its bundle, then start the updated executable. The
+running executable determines which revision admission rules apply.
 See [Local Runtime Delivery](developer-guide.md#local-runtime-delivery).
 
 ### Core Invariants

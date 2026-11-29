@@ -118,8 +118,8 @@ Before completion:
 2. Update each changed fact's owner and leave earlier execution evidence intact.
    Do not rewrite a settled requirement merely to make a failing test pass.
 3. Apply [Local Runtime Delivery](developer-guide.md#local-runtime-delivery)
-   when the task changes runtime inputs. Verify the rebuilt artifact against the
-   intended code, assets and persisted contract. Record the executable path and
+   when the task changes runtime inputs. Verify the actual local runtime against
+   the intended code, assets and persisted contract. Record the executable path and
    the state of any running process that needs to load the new build.
 4. Report what changed, what evidence passed, what remains unverified, and any
    recovery dependency. Distinguish a restored behavior from an unlocated source
