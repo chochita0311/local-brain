@@ -42,3 +42,11 @@ num-bigint = "=0.4.8"
 num-traits = "=0.2.19"
 reqwest = { version = "=0.13.5", default-features = false, features = ["blocking", "json", "rustls"] }
 md-5 = "=0.10.6"
+
+# Development builds (`cargo run`) optimize every dependency and leave the workspace crates
+# unoptimized for fast incremental builds and debugging. Unoptimized dependencies made the
+# daily-use debug server slow: the bundled SQLite C code ran at -O0 (Sessions Dashboard scopes
+# took seconds) and SHA-256 verification of the 123MB terminal runtime delayed terminal start.
+# Dependencies rebuild once after this change and are then reused.
+[profile.dev.package."*"]
+opt-level = 3

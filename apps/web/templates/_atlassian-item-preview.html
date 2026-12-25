@@ -89,7 +89,7 @@
         {% if item.metadata_summary %}
           <dl class="atlassian-preview-metadata">
             {% for entry in item.metadata_summary %}
-              <div><dt class="mono"{% if entry.path_truncated %} title="경로가 잘렸습니다"{% endif %}>{{ entry.path }}</dt><dd{% if entry.value_truncated %} title="값이 잘렸습니다"{% endif %}>{{ entry.value }}</dd></div>
+              <div><dt class="mono"{% if entry.path_truncated %} data-shell-tooltip="경로가 잘렸습니다"{% endif %}>{{ entry.path }}</dt><dd{% if entry.value_truncated %} data-shell-tooltip="값이 잘렸습니다"{% endif %}>{{ entry.value }}</dd></div>
             {% endfor %}
           </dl>
           {% if item.metadata_summary_truncated %}<p class="atlassian-preview-bound">{{ item.metadata_summary_total }}개 중 {{ item.metadata_summary | length }}개 표시</p>{% endif %}

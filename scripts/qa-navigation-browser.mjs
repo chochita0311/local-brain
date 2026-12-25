@@ -152,7 +152,8 @@ try {
   assert(await evaluate('(()=>{const b=document.querySelector("[data-app-back]");b.focus();return document.activeElement!==b;})()'),'disabled Back is excluded from keyboard focus');
   assert(await evaluate('!document.querySelector(".page-location") && !!document.querySelector("h1")'),'toolbar replaces location label and retains body heading');
   const sessionHref=await evaluate(`Array.from(document.querySelectorAll('a[href^="/sessions/"]')).find(a=>new URL(a.href).pathname==='/sessions/1').getAttribute('href')`);
-  await click(`a[href=${JSON.stringify(sessionHref)}]`);
+  // A list title is an in-place editor, so open the Session from its path line, which belongs to the row link.
+  await click(`a[href=${JSON.stringify(sessionHref)}] ~ .session-row-content .session-subline`);
   await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');
   assert(await evaluate('!document.querySelector("[data-app-back]").disabled'),'detail can go back');
   await evaluate('document.querySelector("[data-app-back]").focus()');

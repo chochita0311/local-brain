@@ -84,7 +84,7 @@ pub fn group_pinned_sessions(rows: &[Value], config: &Config) -> Vec<Value> {
                 .as_str()
                 .filter(|s| !s.is_empty())
                 .or(path)
-                .unwrap_or("작업 경로 없음");
+                .unwrap_or("No working path");
             groups.push(json!({"identity":identity,"workspace_name":name,"workspace_path":path,"is_git":row["workspace_git_root"].as_str().is_some_and(|s|!s.is_empty()),"sessions":[]}));
             groups.len() - 1
         };

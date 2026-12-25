@@ -36,6 +36,12 @@ Each `cargo run` checks build inputs and reuses the configured target directory,
 compiling changes as needed before the server starts. The checkout command uses
 `apps/web` for templates and static files by default. Restart the development
 command to load changed Rust code or templates. Open `http://127.0.0.1:8000`.
+Development builds optimize every dependency (`[profile.dev.package."*"]`,
+`opt-level = 3`) and leave the workspace crates unoptimized for fast incremental
+builds and debugging. The debug server is used daily: unoptimized, the bundled
+SQLite ran at `-O0` and made Sessions Dashboard scopes take seconds, and SHA-256
+verification of the 123MB terminal runtime delayed the first terminal after an
+idle exit. Dependencies rebuild once after a profile change and are then reused.
 The server accepts loopback hosts only. See
 [Build And Test Output Cleanup](#build-and-test-output-cleanup).
 
@@ -215,7 +221,7 @@ owns its private index and public model cache.
 ### Browse The Full-History Affinity Map
 
 Prepare the result with the [full-history simulation commands](development/session-simulation.md#operations),
-then open **자동 작업** above **Workstreams**, or `/auto-work`.
+then open **Auto Work** above **Workstreams**, or `/auto-work`.
 
 - **전체 이력 지도** runs left-to-right in actual message time. Select a strand
   for its full evidence or a knot for that period's original passages.
@@ -566,7 +572,7 @@ npm run check:mermaid
 npm run test:mermaid
 ```
 
-- Application screens consume `apps/web/static/mermaid-adapter.js`, not npm paths directly. The adapter initializes Mermaid once with strict security, registers the locally bundled official ELK loaders, never scans the page automatically, and renders only application-owned nodes marked `data-localbrain-mermaid="owned"` whose source is LocalBrain-authored markup. Schema-owned nodes additionally request ELK; one failed ELK attempt retries the unchanged source with Dagre, then preserves the textual fallback. Other Mermaid consumers remain on their existing default. Imported documents, Session content, persisted rows, request/query values, and arbitrary user text must never be inserted into those source nodes.
+- Application screens consume `apps/web/static/mermaid-adapter.js`, not npm paths directly. The adapter initializes Mermaid once with strict security and the `base` theme, whose variables it reads from the page's semantic color and type tokens at that first render so diagrams match the active light or dark theme, registers the locally bundled official ELK loaders, never scans the page automatically, and renders only application-owned nodes marked `data-localbrain-mermaid="owned"` whose source is LocalBrain-authored markup. Schema-owned nodes additionally request ELK; one failed ELK attempt retries the unchanged source with Dagre, then preserves the textual fallback. Other Mermaid consumers remain on their existing default. Imported documents, Session content, persisted rows, request/query values, and arbitrary user text must never be inserted into those source nodes.
 - To update Mermaid, change its exact version in `package.json`, regenerate `package-lock.json` against the public npm registry, run the build and test commands, review dependency and license changes, then commit the manifest and all generated outputs together. Never commit `node_modules`, npm caches, temporary builds, or browser downloads.
 
 ### Schema Presentation Data
@@ -620,7 +626,7 @@ Run the repository privacy check before tests or staging:
 
 The check scans tracked and non-ignored untracked candidates, blocks runtime and credential file types, checks common personal-path and secret patterns, and requires explicit review for binary or media files. The repository's pre-commit hook runs the same command after `core.hooksPath` is configured as shown above.
 
-For private names, project titles, URLs, or phrases that generic detection cannot identify, create `.privacy-patterns.local` from `.privacy-patterns.local.example`. The local denylist uses one literal phrase per line and is excluded from Git. Add a binary or media path to `.privacy-allowlist` only after verifying that its contents are synthetic or approved for publication.
+For private names, project titles, URLs, or phrases that generic detection cannot identify, create `.privacy-patterns.local` from `.privacy-patterns.local.example`. The local denylist uses one literal phrase per line and is excluded from Git. Add a binary or media path to `.privacy-allowlist` only after verifying that its contents are synthetic or approved for publication. When a reviewed match must stay in a file (an address in public license text, the synthetic address a test uses on purpose), add one `path<TAB>match` line for exactly that match; a path line alone does not lift the content checks. Find the exact match with the scanner's pattern, for example `rg -o -a '<pattern>' <path>`. [Repository Enforcement](privacy-and-data.md#repository-enforcement) owns the rules.
 
 Run the full current suite:
 

@@ -160,7 +160,7 @@ fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
                 })
             })
             .map(|scope| scope["display_label"].clone())
-            .unwrap_or_else(|| json!("전체"));
+            .unwrap_or_else(|| json!("All"));
         let missing = projects
             .iter()
             .filter(|project| project["exists_now"] == 0)
@@ -231,8 +231,12 @@ fn show(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -
             }
             list = url("/sessions", &pairs);
         }
-        let events =
-            reading::conversation_event_views(&sessions::session_conversation_events(conn, id)?)?;
+        // Long Sessions open with their first messages; the reader fetches the rest as it scrolls.
+        let all = sessions::session_conversation_events(conn, id)?;
+        let first = all.len().min(CONVERSATION_PAGE);
+        let events = reading::conversation_event_views(&all[..first])?;
+        let questions = conversation_questions(&all);
+        let next_offset = (first < all.len()).then_some(first);
         let parent = sessions::session_parent(conn, id)?;
         let mut children = sessions::session_subsessions(conn, id)?;
         for child in &mut children {
@@ -286,7 +290,7 @@ fn show(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -
             }
         }
         Ok(
-            json!({"active_page":"sessions","short_session_id":sessions::session_id_prefix(conn,session["external_id"].as_str().unwrap())?,"session":session,"events":events,"parent":parent,"subsessions":children,"related_context":related,"selected_source":source,"selected_workspace":workspace,"navigation_query":navigation,"workflow_available":workflow,"session_list_url":list,"parent_url":parent.as_ref().map(|parent|format!("/sessions/{}{navigation}",parent["id"]))}),
+            json!({"active_page":"sessions","short_session_id":sessions::session_id_prefix(conn,session["external_id"].as_str().unwrap())?,"session":session,"events":events,"events_total":all.len(),"next_offset":next_offset,"questions":questions,"parent":parent,"subsessions":children,"related_context":related,"selected_source":source,"selected_workspace":workspace,"navigation_query":navigation,"workflow_available":workflow,"session_list_url":list,"parent_url":parent.as_ref().map(|parent|format!("/sessions/{}{navigation}",parent["id"]))}),
         )
     })?;
     data["search_return"] = json!(request
@@ -295,6 +299,44 @@ fn show(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -
         .filter(|s| !s.is_empty())
         .map(|s| search::presentation::safe_return(s)));
     state.render(request, "session.html", data, 200)
+}
+const CONVERSATION_PAGE: usize = 40;
+/// Every user message, for the reader's question list, without rendering message bodies.
+fn conversation_questions(events: &[Value]) -> Vec<Value> {
+    events
+        .iter()
+        .filter(|event| event["role"] == "user")
+        .map(|event| json!({"id": event["id"], "occurred_at": event["occurred_at"], "text": event["text"]}))
+        .collect()
+}
+/// The next messages of a Session conversation as HTML. `until` names a message id the reader
+/// needs (a question-list target); the response then extends through that message.
+fn conversation(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -> Result<Response> {
+    let id = identifier(params, "session_id")?;
+    let offset = query(request, "offset", "0");
+    let offset = offset
+        .parse::<usize>()
+        .map_err(|_| BackendError::new(422, "query", "Invalid offset"))?;
+    let until = query(request, "until", "");
+    let data = database(&state.config, false, |conn| {
+        let session = sessions::session_detail(conn, id)?
+            .ok_or_else(|| BackendError::not_found("Session not found"))?;
+        let all = sessions::session_conversation_events(conn, id)?;
+        let start = offset.min(all.len());
+        let mut end = (start + CONVERSATION_PAGE).min(all.len());
+        if !until.is_empty() {
+            if let Some(index) = all.iter().position(|event| event["id"].as_str() == Some(until.as_str())) {
+                end = end.max(index + 1);
+            }
+        }
+        Ok(json!({
+            "session": session,
+            "parent": sessions::session_parent(conn, id)?,
+            "events": reading::conversation_event_views(&all[start..end])?,
+            "next_offset": (end < all.len()).then_some(end),
+        }))
+    })?;
+    state.render(request, "_conversation_page.html", data, 200)
 }
 fn child(
     state: &AppState,
@@ -487,7 +529,7 @@ fn title(
     })
     .map_err(|error| {
         if error.code == "database" {
-            BackendError::unavailable("제목을 저장하지 못했습니다. 다시 시도해 주세요.")
+            BackendError::unavailable("Couldn't save the title. Try again.")
         } else if error.code == "session-not-found" {
             BackendError::not_found(error.code)
         } else {
@@ -574,6 +616,7 @@ pub fn install(mut router: Router<AppState>) -> Router<AppState> {
         ("/projects", inventory),
         ("/sessions/{session_id}", show),
         ("/sessions/{session_id}/chart-activity", activity),
+        ("/sessions/{session_id}/conversation", conversation),
         ("/sessions/{session_id}/subsessions/{file_name}", child),
         ("/sessions/{session_id}/subagents/{file_name}", legacy),
     ] {

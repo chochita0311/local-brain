@@ -12,14 +12,14 @@
       <header class="terminal-rail-heading">
         <h2 id="terminal-groups-title">작업 공간</h2>
         <div class="terminal-rail-heading-actions">
-          <button class="shell-icon-button" type="button" data-terminal-folder-open aria-label="작업공간 추가" title="작업공간 추가" disabled>{{ icon('add') }}</button>
-          <button class="shell-icon-button" type="button" data-terminal-rail-close aria-label="터미널 작업 탐색 접기" title="터미널 작업 탐색 접기">{{ icon('left_panel_close') }}</button>
+          <button class="shell-icon-button" type="button" data-terminal-folder-open aria-label="작업공간 추가" data-shell-tooltip="작업공간 추가" disabled>{{ icon('add') }}</button>
+          <button class="shell-icon-button" type="button" data-terminal-rail-close aria-label="터미널 작업 탐색 접기" data-shell-tooltip="터미널 작업 탐색 접기">{{ icon('left_panel_close') }}</button>
         </div>
       </header>
       <nav class="terminal-groups" aria-label="폴더별 터미널" data-terminal-groups></nav>
     </section>
     <section class="terminal-tasks-section" aria-labelledby="terminal-tasks-title">
-      <header class="terminal-rail-heading"><h2 id="terminal-tasks-title">작업 현황</h2><span class="terminal-rail-count" data-terminal-task-count>—</span></header>
+      <header class="terminal-rail-heading"><h2 id="terminal-tasks-title">Agents</h2><span class="terminal-rail-heading-actions"><span class="terminal-rail-count" data-terminal-task-count>—</span><button class="terminal-agent-sort" type="button" data-terminal-agent-sort aria-label="에이전트 순서: 작업 공간별. 우선순위로 바꾸기">grouped</button></span></header>
       <div class="terminal-tasks" data-terminal-tasks></div>
     </section>
     <footer class="terminal-rail-footer">
@@ -28,19 +28,19 @@
         <div class="terminal-background-list" id="terminal-background-list" data-terminal-hidden-list role="group" aria-label="백그라운드 탭" hidden></div>
       </div>
       <div class="terminal-rail-utilities">
-        <button class="shell-icon-button" type="button" data-settings-open="terminal" aria-label="터미널 설정" title="터미널 설정">{{ icon('settings') }}</button>
-        <button class="shell-icon-button" type="button" data-terminal-manage aria-label="터미널 및 서비스 관리" title="터미널 및 서비스 관리">{{ icon('tune') }}</button>
+        <button class="shell-icon-button" type="button" data-settings-open="terminal" aria-label="터미널 설정" data-shell-tooltip="터미널 설정">{{ icon('settings') }}</button>
+        <button class="shell-icon-button" type="button" data-terminal-manage aria-label="터미널 및 서비스 관리" data-shell-tooltip="터미널 및 서비스 관리">{{ icon('tune') }}</button>
         <span class="terminal-rail-service" data-terminal-rail-service>확인 중</span>
       </div>
     </footer>
   </aside>
   <div class="terminal-stage">
     <div class="terminal-toolbar">
-      <button class="shell-icon-button" type="button" data-terminal-rail-toggle aria-label="터미널 작업 탐색 펼치기" aria-controls="terminal-rail" aria-expanded="false" title="작업 공간 · 작업 현황" hidden>{{ icon('left_panel_open') }}</button>
+      <button class="shell-icon-button" type="button" data-terminal-rail-toggle aria-label="터미널 작업 탐색 펼치기" aria-controls="terminal-rail" aria-expanded="false" data-shell-tooltip="작업 공간 · Agents" hidden>{{ icon('left_panel_open') }}</button>
       <div class="terminal-tabs" role="tablist" aria-label="작업 공간의 터미널 탭" data-terminal-tabs></div>
-      <button class="shell-icon-button" type="button" data-terminal-new aria-label="새 터미널 탭" title="새 터미널 탭" disabled>{{ icon('add') }}</button>
+      <button class="shell-icon-button" type="button" data-terminal-new aria-label="새 터미널 탭" data-shell-tooltip="새 터미널 탭" disabled>{{ icon('add') }}</button>
       <details class="terminal-menu" data-terminal-tab-menu hidden>
-        <summary aria-label="현재 탭 메뉴" title="현재 탭 메뉴" aria-haspopup="menu" aria-expanded="false">{{ icon('more_horiz') }}</summary>
+        <summary aria-label="현재 탭 메뉴" data-shell-tooltip="현재 탭 메뉴" aria-haspopup="menu" aria-expanded="false">{{ icon('more_horiz') }}</summary>
         <div class="terminal-menu-items" role="menu" aria-label="탭 동작">
           <div class="terminal-menu-view" data-terminal-tab-actions>
             <button type="button" data-terminal-folder-tab>다른 폴더에서 새 탭…</button>
@@ -71,10 +71,11 @@
     </div>
     <div class="terminal-workspace" data-terminal-workspace></div>
     <footer class="terminal-statusbar" aria-label="현재 터미널 상태">
-      <span class="terminal-status-location" data-terminal-location>이 컴퓨터</span>
-      <span class="terminal-status-command" data-terminal-command></span>
-      <span data-terminal-connection>확인 중</span>
-      <span class="terminal-live-count" title="살아 있는 셸 수">{{ icon('terminal') }}<span data-terminal-count>—</span></span>
+      <span class="terminal-status-connection" data-terminal-connection role="status" hidden></span>
+      <span class="terminal-status-name" data-terminal-command></span>
+      <span class="terminal-status-location" data-terminal-location data-tooltip-overflow>이 컴퓨터</span>
+      <span class="terminal-status-summary" data-terminal-summary></span>
+      <span class="terminal-live-count" data-shell-tooltip="살아 있는 셸 수">{{ icon('terminal') }}<span data-terminal-count>—</span></span>
     </footer>
   </div>
   <dialog class="terminal-dialog terminal-folder-dialog" data-terminal-folder-dialog aria-labelledby="terminal-folder-title">

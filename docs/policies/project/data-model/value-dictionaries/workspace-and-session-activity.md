@@ -17,7 +17,7 @@ This companion owns bounded physical/logical/presentation mappings only. It does
 - Consumers: `crates/core/src/backend/sessions/queries.rs`, `apps/web/templates/sessions.html`, `apps/web/templates/session.html`
 - Consequence: Missing paths remain historical but cannot be opened locally.
 - Presentation mode: `logical-label`
-- Labels: `0` → 현재 경로 없음; `1` → 현재 경로 있음
+- Labels: `0` → Missing; `1` → Available
 - Help: 마지막 스캔 시점의 로컬 경로 존재 여부입니다.
 - Visible consumer inventory: `apps/web/templates/sessions.html` (registry-backed); `apps/web/templates/session.html` (registry-backed)
 

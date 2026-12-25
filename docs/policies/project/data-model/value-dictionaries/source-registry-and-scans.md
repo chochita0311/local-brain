@@ -44,13 +44,13 @@ This companion owns bounded physical/logical/presentation mappings only. It does
 - Enforcement: `schema-check`
 - Logical axis: latest source synchronization outcome
 - Default: `NULL`
-- Fallbacks: `null`: label → 동기화 전; `unknown`: label → 상태 확인 필요; `invalid`: reject; `future`: label → 새 상태
+- Fallbacks: `null`: label → Not synced yet; `unknown`: label → Check the status; `invalid`: reject; `future`: label → New status
 - Producers: `crates/core/src/backend/ingest/scanner.rs`
 - Consumers: `crates/core/src/backend/sources/mod.rs`, `crates/core/src/backend/usage/queries.rs`, `apps/web/templates/sessions.html`, `apps/web/templates/sessions_dashboard.html`, `apps/web/templates/sources.html`
 - Consequence: Distinguishes successful, empty, unavailable, configuration, and scan-failure outcomes without changing retained source ownership.
 - Presentation mode: `logical-label`
-- Labels: `completed` → 완료; `empty` → 비어 있음; `unavailable` → 경로 확인 필요; `configuration_error` → 설정 확인 필요; `scan_failed` → 동기화 실패
-- Help: 마지막 동기화 시도에서 이 소스가 처리된 결과입니다.
+- Labels: `completed` → Synced; `empty` → Empty; `unavailable` → Check the path; `configuration_error` → Check the settings; `scan_failed` → Sync failed
+- Help: How this source came out of its last sync attempt.
 - Visible consumer inventory: `apps/web/templates/sessions.html` (registry-backed); `apps/web/templates/sources.html` (registry-backed)
 
 ## `source-file.status`
@@ -76,12 +76,12 @@ This companion owns bounded physical/logical/presentation mappings only. It does
 - Enforcement: `schema-check`
 - Logical axis: last verified native Session original presence
 - Default: `UNKNOWN`
-- Fallbacks: `null`: reject; `unknown`: label → 원본 확인 불가; `invalid`: reject; `future`: label → 새 원본 상태
+- Fallbacks: `null`: reject; `unknown`: label → Unverified; `invalid`: reject; `future`: label → New source state
 - Producers: `crates/core/src/backend/ingest/storage.rs`
 - Consumers: `crates/core/src/backend/sessions/metadata.rs`, `apps/web/templates/_session_source_presence.html`, `crates/core/src/backend/insights/skills.rs`
 - Consequence: Original absence or failed inspection preserves stored Session history and never establishes a parser upgrade.
 - Presentation mode: `logical-label`
-- Labels: `PRESENT` → 원본 있음; `MISSING` → 원본 없음; `UNKNOWN` → 원본 확인 불가
+- Labels: `PRESENT` → Available; `MISSING` → Missing; `UNKNOWN` → Unverified
 - Help: 마지막으로 확인한 원본 파일 상태이며 수집 성공 여부와 별개입니다.
 - Visible consumer inventory: `apps/web/templates/_session_source_presence.html` (registry-backed)
 

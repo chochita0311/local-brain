@@ -24,6 +24,7 @@ mod context_search;
 mod documents;
 mod google_drive;
 mod guides;
+mod home;
 mod insights;
 mod learning;
 mod payload;
@@ -201,6 +202,7 @@ pub fn router(state: AppState) -> Router {
         );
     }
     router = settings::install(router);
+    router = home::install(router);
     router = documents::install(router);
     router = guides::install(router);
     router = sessions::install(router);

@@ -765,3 +765,102 @@ fn yaml_matches_frozen_pyyaml_603_safe_loader_fixtures() {
         assert!(safe_load(source).is_err(), "{source}");
     }
 }
+
+#[test]
+fn emphasis_beside_cjk_text_follows_the_cjk_friendly_amendment() {
+    // CommonMark leaves these asterisks as text: a run between punctuation and a CJK letter is
+    // not flanking on that side. The amendment closes and opens them.
+    for (source, expected) in [
+        (
+            "2차 시안 **‘초록 화면과 연속 용지’**를 완성했습니다.",
+            "<p>2차 시안 <strong>‘초록 화면과 연속 용지’</strong>를 완성했습니다.</p>",
+        ),
+        ("이것은**‘강조’**입니다", "<p>이것은<strong>‘강조’</strong>입니다</p>"),
+        (
+            "**이 괄호(parenthesis)**가 있는 바람에",
+            "<p><strong>이 괄호(parenthesis)</strong>가 있는 바람에</p>",
+        ),
+        (
+            "**このアスタリスクは強調記号として認識されず、そのまま表示されます。**この文のせいで。",
+            "<p><strong>このアスタリスクは強調記号として認識されず、そのまま表示されます。</strong>この文のせいで。</p>",
+        ),
+        (
+            "**这些星号不会被识别为强调标记，而是就这么原样显示出来。**都是因为这个句子。",
+            "<p><strong>这些星号不会被识别为强调标记，而是就这么原样显示出来。</strong>都是因为这个句子。</p>",
+        ),
+        ("*‘인용’*을 보았다", "<p><em>‘인용’</em>을 보았다</p>"),
+        (
+            "**`preset1` 결과(성공)**를 보고 **결론**을 냈다",
+            "<p><strong><code>preset1</code> 결과(성공)</strong>를 보고 <strong>결론</strong>을 냈다</p>",
+        ),
+        (
+            "[**‘링크 안’**을 연다](https://example.test/a)",
+            "<strong>‘링크 안’</strong>을 연다</a>",
+        ),
+    ] {
+        let html = render(source);
+        assert!(html.contains(expected), "{source}: {html}");
+    }
+    // A wrapped list item keeps its line break and pairs on both lines.
+    let html = render("- 항목 **‘a’**를\n  이어진 줄 **‘b’**를\n- next");
+    assert!(html.contains("항목 <strong>‘a’</strong>를<br />"), "{html}");
+    assert!(html.contains("이어진 줄 <strong>‘b’</strong>를"), "{html}");
+    let html = render("> 인용 **‘a’**를\n> 다음 줄 **‘b’**를");
+    assert!(html.contains("<strong>‘b’</strong>를"), "{html}");
+    // Everything else keeps CommonMark: escapes, code, Latin text, paths and unmatched runs.
+    for (source, expected) in [
+        ("\\*\\*‘a’\\*\\*를", "<p>**‘a’**를</p>"),
+        ("`**‘a’**를` 그대로", "<code>**‘a’**를</code>"),
+        ("**\"quoted\"**text", "<p>**&quot;quoted&quot;**text</p>"),
+        ("경로 src/**/*.rs를 본다", "<p>경로 src/**/*.rs를 본다</p>"),
+        ("**‘닫히지 않음’ 문장", "<p>**‘닫히지 않음’ 문장</p>"),
+        ("값은 2**3을 넘지 않는다", "<p>값은 2**3을 넘지 않는다</p>"),
+    ] {
+        let html = render(source);
+        assert!(html.contains(expected), "{source}: {html}");
+        assert!(!html.contains("<strong>") && !html.contains("<em>"), "{source}: {html}");
+    }
+    // Inline footnotes share the amendment.
+    let html = render("본문^[**‘각주’**를 본다]");
+    assert!(html.contains("<strong>‘각주’</strong>를 본다"), "{html}");
+}
+
+#[test]
+fn bare_web_addresses_follow_gfm_literal_autolinks() {
+    let external = |href: &str, text: &str| {
+        format!("<a class=\"markdown-reference markdown-reference-external\" data-reference-state=\"external\" data-external-link=\"true\" href=\"{href}\" target=\"_blank\" rel=\"noopener noreferrer external\">{text}</a>")
+    };
+    for (source, expected) in [
+        (
+            "자료는 https://example.test/a/b?c=1 에 있다.",
+            external("https://example.test/a/b?c=1", "https://example.test/a/b?c=1"),
+        ),
+        (
+            "See https://example.test/path.",
+            format!("See {}.", external("https://example.test/path", "https://example.test/path")),
+        ),
+        (
+            "(https://example.test/x)",
+            format!("({})", external("https://example.test/x", "https://example.test/x")),
+        ),
+        (
+            "www.example.test/docs 참고",
+            external("http://www.example.test/docs", "www.example.test/docs"),
+        ),
+    ] {
+        let html = render(source);
+        assert!(html.contains(&expected), "{source}: {html}");
+    }
+    // Paths, code, e-mail addresses and non-web schemes stay prose. The address is the one synthetic address the
+    // privacy check accepts in rendering tests (.privacy-allowlist).
+    for source in [
+        "file:///tmp/notes.md 를 열었다",
+        "`https://example.test/code` 그대로",
+        "contact person@example.test today",
+        "xmpp:person@example.test 그대로",
+    ] {
+        let html = render(source);
+        assert!(!html.contains("<a "), "{source}: {html}");
+        assert!(!html.contains("data-reference-state"), "{source}: {html}");
+    }
+}

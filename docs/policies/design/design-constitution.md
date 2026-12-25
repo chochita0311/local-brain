@@ -14,26 +14,28 @@ Keep reusable law here. Do not add implementation sequencing, migration notes, p
 - **Primary user:** one developer, PM, or analyst organizing their own sessions, projects, documents, sources, Workstreams, and maintenance activity.
 - **Primary jobs:** learn from personal work evidence, resume interrupted work, reconstruct a Session-backed work flow, organize evidence into Workstreams and Threads, inspect source activity, search local context, review Suggestions, and monitor maintenance Runs.
 - **Interaction character:** workflow-heavy and read-heavy. The interface must support fast scanning and sustained detail reading without separating evidence from state.
-- **Device priority:** desktop-first local browser UI. Narrow viewports preserve access and comprehension but do not redefine the product as mobile-first.
+- **Device priority:** desktop-first local web UI shared by the browser and the macOS app window. Every route remains usable from 1440px down to the 320px floor; narrow viewports preserve access and comprehension without redefining the product as mobile-first.
 - **Technical constraints:** native Axum, server-rendered MiniJinja with the retained HTML templates, small JSON interactions, SQLite and FTS5, locally served assets, no external CDN, and no interface that implies unsupported backend behavior.
 - **Starting source-set type:** screen-plus-context.
 
 ## 2. Source Reconciliation And Provenance
 
-The design baseline reconciles three source roles:
+The design baseline reconciles four source roles:
 
 | Source role | Contribution | Boundary |
 |---|---|---|
-| Initial upstream design system (AI) | neutral scale, warm brand direction, typography scale, spacing rhythm, radius and component cues | visual input only; commerce concepts and unsupported states do not transfer |
+| Phosphor Desk brand direction ([plan](../../plans/design/session-brand-directions.md)) | light and dark identity, palette, forest-gray terminal stage, green signal, ink-inverted primary action, typography, pixel labels and icons, D2 inverted-B mark, tile favicon, Home sand sculpture, quiet status layers, motion character | visual base; its studies are local synthetic specimens, and every adopted value is restated below |
+| Initial upstream design system (AI) | spacing rhythm, type scale, restrained radius and component cues | structural input only; its palette, typography and icons are not used, and commerce concepts and unsupported states do not transfer |
 | LocalBrain product policies and code | entities, navigation, status values, privacy, provenance, routes, validation, and runtime behavior | implementation and product compatibility truth |
 | Existing LocalBrain templates and CSS | proven shell shape, density pressure, content patterns, and responsive evidence | starting artifact; near-equivalent ad hoc values are normalized into this constitution |
 
-The initial upstream review occurred through authenticated Figma access on 2026-07-15. External file keys and private URLs are not durable dependencies. The imported source remains identifiable by its stable public alias, review date, scope and contribution, while the rules below are self-contained.
+External file keys, private URLs and local study files are not durable dependencies; the rules below are self-contained.
 
 Classification of the resulting system:
 
-- **Imported direction:** cool neutral workspace, warm red brand accent, SF Pro-oriented typography, compact spacing, restrained radii, and low elevation.
-- **Adapted rules:** accessible foreground and feedback colors, separate danger semantics, dark navigation, semantic spacing and elevation roles, reduced motion, and responsive transformations.
+- **Phosphor Desk direction:** bright light paper and near-black night, both faintly green and never warm, as one identity; a forest-gray terminal stage that stays dark in both themes; green as the single identity and live-signal color; an ink-inverted primary action; bundled Noto Sans KR, Neo둥근모 for short pixel labels and D2Coding for code; 9×9 pixel icons; quiet status that appears only when something is not ordinary.
+- **Retained structure:** compact spacing, restrained radii, semantic roles and responsive transformations.
+- **Adapted rules:** accessible foreground and feedback colors in both themes, separate danger semantics, semantic spacing and elevation roles, reduced motion, and responsive transformations.
 - **LocalBrain-specific rules:** learning-first home and Workstream-centered organization, source provenance, long-path handling, reviewable Suggestions, Local Context health, Run execution states, split-pane exploration, and technical console treatment.
 
 ## 3. Compatibility Constraints
@@ -76,60 +78,110 @@ Classification of the resulting system:
 
 ## 4. Design DNA
 
-- **Tone keywords:** professional clarity, structured depth, calm hierarchy, neutral workspace, evidence-rich, quiet authority, precise recovery.
+- **Tone keywords:** quiet console, phosphor calm, evidence-rich, precise recovery, crafted pixels, one green signal.
 - **Visual principles:**
-  - Use whitespace and typography before decoration.
-  - Make state, source, and consequence legible at the point of action.
-  - Keep one dominant action per action group, not one accent on every control.
-  - Let neutral surfaces carry density; reserve strong color for action, status, and focus.
+  - Light and dark are one identity: the same structure, roles and green signal; only the ground changes.
+  - The live console (Terminal stage, Run output, code reading) stays dark in both themes.
+  - Green marks what is alive, current or resumable: running work, the current item, the resume point, the cursor and the mark. It is never a decorative fill.
+  - Body text stays neutral. Color is reserved for action, status, focus and provenance.
+  - State appears only when it is not ordinary. Normal connection, input readiness and idle states carry no badge.
+  - Pixel type and pixel icons are a signature used sparingly: short labels, group names, the wordmark and icons; never body text, long names or content.
+  - Keep one dominant action per action group. The primary action is ink-inverted, not colored.
+  - Use whitespace, typography and thin structural lines before boxes and shadows.
+  - Motion confirms a change or marks a moment; it never carries meaning alone.
   - Preserve shell continuity while content changes.
-  - Normalize repeated spacing and geometry instead of preserving incidental screen values.
-- **Anti-principles:**
-  - No commerce, loyalty, marketing, or promotional patterns.
-  - No generic widget wall without a learning, Workstream or source-inspection purpose.
-  - No decorative gradients on structural surfaces.
-  - No state communicated by color alone.
-  - No mixed radius or shadow language inside one component family.
-  - No page-specific raw design values.
-  - No animation-dependent meaning or attention-seeking motion.
+- **Anti-principles (anti-slop):**
+  - No commerce, loyalty, marketing, hero or promotional patterns inside the app shell.
+  - No generic widget wall, stat-card grid or dashboard filler without a work purpose.
+  - No gradients, glows, glass or blur on structural surfaces. Glow is limited to the dark-theme signal roles in Section 6.
+  - No emoji, decorative icon rows, or icons that repeat a visible label without adding meaning.
+  - No accent color sprinkled across controls and no second identity hue.
+  - No rounded-pill everything, oversized radii or soft card stacks.
+  - No state communicated by color alone or by animation alone.
+  - No page-specific raw design values or private breakpoints.
+  - No looping or attention-seeking motion outside live activity indicators.
 
 ## 5. Primitive Tokens
 
-Primitive tokens are raw constants. They do not describe components or screen roles.
+Primitive tokens are raw constants. They do not describe components or screen roles. Values come from the owner-reviewed Phosphor Desk studies; contrast ratios quoted in Section 6 are WCAG values computed against the owning surfaces.
 
 ```css
 :root {
-  /* Neutral */
-  --color-neutral-0: #ffffff;
-  --color-neutral-100: #fcfcfd;
-  --color-neutral-200: #f9f9fb;
-  --color-neutral-300: #f7f7fa;
-  --color-neutral-400: #f1f1f3;
-  --color-neutral-450: #e8e9ed;
-  --color-neutral-500: #dcdde2;
-  --color-neutral-550: #c1c4cc;
-  --color-neutral-600: #989ca5;
-  --color-neutral-700: #7e8189;
-  --color-neutral-750: #73767e;
-  --color-neutral-800: #6d6f76;
-  --color-neutral-900: #4e5054;
-  --color-neutral-950: #37383c;
-  --color-neutral-1000: #191919;
+  /* Paper: light neutrals, faintly green like Night (OKLCH hue 155), never warm */
+  --color-paper-0: #ffffff;
+  --color-paper-50: #f8fbf9;
+  --color-paper-100: #f3f5f4;
+  --color-paper-150: #f0f2f1;
+  --color-paper-175: #f0f1ef;
+  --color-paper-190: #eff1ef;
+  --color-paper-200: #e7eae8;
+  --color-paper-250: #e1e4e1;
+  --color-paper-300: #dee2df;
+  --color-paper-400: #c2c6c3;
+  --color-paper-500: #a2a7a3;
+  --color-paper-600: #7d837e;
+  --color-paper-700: #59605b;
+  --color-paper-800: #3e4440;
+  --color-paper-900: #131614;
+  --color-paper-950: #0a0c0b;
 
-  /* Brand and feedback */
-  --color-brand-100: #fff4f5;
-  --color-brand-500: #fd4752;
-  --color-brand-700: #da1e28;
-  --color-blue-50: #fdfeff;
+  /* Night: dark neutrals, faintly green */
+  --color-night-0: #070a08;
+  --color-night-50: #0a0e0b;
+  --color-night-100: #0b100d;
+  --color-night-110: #0b120e;
+  --color-night-125: #0c110e;
+  --color-night-150: #0d1511;
+  --color-night-175: #0e1611;
+  --color-night-200: #121a15;
+  --color-night-250: #17221b;
+  --color-night-300: #1b261f;
+  --color-night-400: #2c3b32;
+  --color-night-500: #4f5d53;
+  --color-night-600: #5d7064;
+  --color-night-700: #7f9286;
+  --color-night-800: #a6b5aa;
+  --color-night-900: #dce5dd;
+  --color-night-950: #f1f6f1;
+
+  /* Forest: the terminal stage, identical in both themes */
+  --color-forest-chrome: #101412;
+  --color-forest-bg: #151a18;
+  --color-forest-head: #1b211e;
+  --color-forest-line: #262e2a;
+  --color-forest-dim: #8a958e;
+  --color-forest-ink: #c6cfc9;
+  --color-forest-user: #edf1ee;
+  --color-forest-accent: #8fd6a3;
+  --color-forest-info: #8db3e8;
+  --color-forest-warn: #ddb96e;
+  --color-forest-err: #ef8f80;
+
+  /* Signal green */
+  --color-signal-100: #d9eedd;
+  --color-signal-300: #7fe0a2;
+  --color-signal-400: #4fdc84;
+  --color-signal-500: #2f8a52;
+  --color-signal-600: #13883f;
+  --color-signal-700: #0d6b31;
+  --color-signal-900: #0f2b1a;
+  --color-signal-focus: #7cf7a4;
+
+  /* Feedback */
   --color-blue-100: #e9f0fb;
-  --color-blue-600: #315ea8;
-  --color-green-100: #e5f4ee;
-  --color-green-600: #13795b;
+  --color-blue-400: #86b4f0;
+  --color-blue-600: #1f5fbf;
+  --color-blue-900: #10192a;
   --color-amber-100: #fff3d6;
-  --color-amber-600: #9a6700;
-  --color-amber-700: #875a00;
+  --color-amber-400: #e0b558;
+  --color-amber-700: #8a5a00;
+  --color-amber-900: #2a2210;
   --color-red-100: #feeceb;
+  --color-red-300: #ef8f80;
   --color-red-700: #b42318;
+  --color-red-900: #2a1714;
+
+  /* Code reading */
   --color-code-blue-500: #9bbcf4;
   --color-code-cyan-500: #8fd3df;
   --color-code-green-500: #9ed6bd;
@@ -138,20 +190,27 @@ Primitive tokens are raw constants. They do not describe components or screen ro
 
   /* Source provenance */
   --color-claude-100: #f9ece7;
+  --color-claude-300: #f0a487;
   --color-claude-700: #a7492b;
+  --color-claude-900: #2a1a13;
   --color-codex-100: #e5f4ee;
+  --color-codex-300: #8fd6b8;
   --color-codex-700: #2f6b57;
+  --color-codex-900: #0f2620;
 
   /* Alpha */
-  --color-black-5: rgb(25 25 26 / 5%);
-  --color-black-10: rgb(25 25 26 / 10%);
-  --color-black-35: rgb(25 25 26 / 35%);
-  --color-white-96: rgb(255 255 255 / 96%);
+  --color-black-5: rgb(10 12 11 / 5%);
+  --color-black-10: rgb(10 12 11 / 10%);
+  --color-black-35: rgb(10 12 11 / 35%);
+  --color-black-60: rgb(0 0 0 / 60%);
+  --color-signal-glow-strong: rgb(79 220 132 / 45%);
+  --color-signal-glow-soft: rgb(79 220 132 / 16%);
 
-  /* Type families */
-  --font-display: "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-body: "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  /* Type families: bundled locally, never loaded from the network. Noto Sans KR, Neo둥근모 and D2Coding are
+     SIL Open Font License 1.1 fonts shipped unmodified with their license text and a provenance record beside the files. */
+  --font-sans: "LB Noto Sans KR", "Apple SD Gothic Neo", system-ui, sans-serif;
+  --font-pixel: "LB Neo Dunggeunmo", "LB D2Coding", ui-monospace, monospace;
+  --font-mono: "LB D2Coding", ui-monospace, "LB Noto Sans KR", monospace;
 
   /* Type sizes */
   --size-10: 0.625rem;
@@ -165,6 +224,9 @@ Primitive tokens are raw constants. They do not describe components or screen ro
   --size-24: 1.5rem;
   --size-28: 1.75rem;
   --size-32: 2rem;
+  --size-15: 0.9375rem;
+  --size-30: 1.875rem;
+  --size-34: 2.125rem;
 
   --weight-regular: 400;
   --weight-medium: 500;
@@ -174,6 +236,7 @@ Primitive tokens are raw constants. They do not describe components or screen ro
   --line-compact: 1.4;
   --line-body: 1.55;
   --line-reading: 1.65;
+  --line-conversation: 1.7;
 
   /* Spacing */
   --space-0: 0;
@@ -193,11 +256,11 @@ Primitive tokens are raw constants. They do not describe components or screen ro
   /* Shape and stroke */
   --radius-0: 0;
   --radius-2: 2px;
+  --radius-3: 3px;
   --radius-4: 4px;
+  --radius-6: 6px;
   --radius-8: 8px;
-  --radius-12: 12px;
-  --radius-16: 16px;
-  --radius-20: 20px;
+  --radius-10: 10px;
   --radius-full: 9999px;
   --stroke-0: 0;
   --stroke-1: 1px;
@@ -207,16 +270,32 @@ Primitive tokens are raw constants. They do not describe components or screen ro
   /* Elevation */
   --shadow-rest: 0 1px 2px var(--color-black-5);
   --shadow-raised: 0 4px 12px var(--color-black-10);
-  --shadow-overlay: 0 8px 24px var(--color-black-10);
+  --shadow-overlay: 0 12px 32px var(--color-black-10);
+  --shadow-overlay-dark: 0 12px 32px var(--color-black-60);
 
-  /* Motion and state */
+  /* Motion */
   --duration-instant: 0ms;
   --duration-fast: 120ms;
   --duration-standard: 180ms;
   --duration-deliberate: 240ms;
+  --duration-entrance: 320ms;
+  --duration-spinner-frame: 80ms;
+  --duration-stagger-step: 30ms;
+  --duration-bar-rise: 480ms;
+  --duration-bar-step: 14ms;
+  --duration-count: 600ms;
+  --duration-sculpture: 6200ms;
+  --duration-located: 1400ms;
+  --duration-busy-delay: 150ms;
+  --duration-scan: 1400ms;
+  --duration-hover: 150ms;
+  --duration-press: 90ms;
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.45, 0.05, 0.25, 1);
   --opacity-disabled: 0.38;
   --opacity-muted: 0.68;
+  --opacity-unfocused-pane: 0.66;
 }
 ```
 
@@ -225,28 +304,31 @@ Primitive tokens are raw constants. They do not describe components or screen ro
 Components consume semantic roles only. Color, type, spacing, radius, elevation, and motion aliases reference primitive tokens. Role-specific shell dimensions live here because their meaning is inherently semantic.
 
 ```css
+/* Light theme: the default mapping */
 :root {
   /* Canvas and surfaces */
-  --page-bg: var(--color-neutral-100);
-  --surface-default: var(--color-neutral-0);
-  --surface-conversation-input: var(--color-blue-50);
-  --surface-subtle: var(--color-neutral-200);
-  --surface-muted: var(--color-neutral-300);
-  --surface-disabled: var(--color-neutral-400);
-  --surface-navigation: var(--color-neutral-950);
-  --surface-navigation-active: var(--color-neutral-900);
-  --surface-code: var(--color-neutral-1000);
-  --surface-code-reading: var(--color-neutral-950);
-  --surface-code-reading-header: var(--color-neutral-900);
-  --surface-overlay: var(--color-neutral-0);
+  --page-bg: var(--color-paper-50);
+  --surface-default: var(--color-paper-0);
+  --surface-conversation-input: var(--color-paper-190);
+  --surface-subtle: var(--color-paper-100);
+  --surface-muted: var(--color-paper-150);
+  --surface-band: var(--color-paper-50);
+  --surface-disabled: var(--color-paper-200);
+  --surface-hover: var(--color-paper-250);
+  --surface-navigation: var(--color-paper-100);
+  --surface-navigation-active: var(--color-paper-200);
+  --surface-code: var(--color-forest-bg);
+  --surface-code-reading: var(--color-forest-bg);
+  --surface-code-reading-header: var(--color-forest-head);
+  --surface-overlay: var(--color-paper-0);
   --surface-scrim: var(--color-black-35);
 
   /* Feedback surfaces */
   --surface-info: var(--color-blue-100);
-  --surface-success: var(--color-green-100);
+  --surface-success: var(--color-signal-100);
   --surface-warning: var(--color-amber-100);
   --surface-danger: var(--color-red-100);
-  --surface-brand-soft: var(--color-brand-100);
+  --surface-brand-soft: var(--color-signal-100);
   --surface-profile-green: var(--color-codex-100);
   --text-profile-green: var(--color-codex-700);
   --surface-profile-blue: var(--color-blue-100);
@@ -257,73 +339,105 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --text-profile-yellow: var(--color-amber-700);
   --surface-profile-red: var(--color-red-100);
   --text-profile-red: var(--color-red-700);
-  --surface-profile-gray: var(--color-neutral-400);
-  --text-profile-gray: var(--color-neutral-900);
+  --surface-profile-gray: var(--color-paper-200);
+  --text-profile-gray: var(--color-paper-800);
   --surface-source-claude: var(--color-claude-100);
   --surface-source-codex: var(--color-codex-100);
 
   /* Text */
-  --text-primary: var(--color-neutral-1000);
-  --text-secondary: var(--color-neutral-800);
-  --text-tertiary: var(--color-neutral-750);
-  --text-disabled: var(--color-neutral-600);
-  --text-inverse: var(--color-neutral-0);
-  --text-navigation-muted: var(--color-neutral-550);
-  --text-brand: var(--color-brand-700);
+  --text-primary: var(--color-paper-900);
+  --text-strong: var(--color-paper-950);
+  --text-secondary: var(--color-paper-800);
+  --text-tertiary: var(--color-paper-700);
+  --text-disabled: var(--color-paper-500);
+  --text-inverse: var(--color-forest-user); /* text on always-dark stage, code and console surfaces */
+  --text-navigation: var(--color-paper-900);
+  --text-navigation-muted: var(--color-paper-800);
+  --text-brand: var(--color-signal-700);
   --text-link: var(--color-blue-600);
   --text-info: var(--color-blue-600);
-  --text-success: var(--color-green-600);
+  --text-success: var(--color-signal-700);
   --text-warning: var(--color-amber-700);
   --text-danger: var(--color-red-700);
   --text-source-claude: var(--color-claude-700);
   --text-source-codex: var(--color-codex-700);
-  --text-code-reading: var(--color-neutral-100);
-  --text-code-muted: var(--color-neutral-550);
+  --text-code-reading: var(--color-forest-ink);
+  --text-code-muted: var(--color-forest-dim);
   --text-code-keyword: var(--color-code-blue-500);
   --text-code-name: var(--color-code-cyan-500);
   --text-code-string: var(--color-code-green-500);
   --text-code-number: var(--color-code-amber-500);
   --text-code-attribute: var(--color-code-violet-500);
 
+  /* Signal: green as a graphic (icons, lines, cursor) and as text */
+  --signal: var(--color-signal-600);
+  --signal-text: var(--color-signal-700);
+  --signal-line: var(--color-signal-600);
+  --signal-glow: none;
+  --signal-glow-soft: none;
+
+  /* Data marks: single-series bars and columns */
+  --chart-mark: var(--color-paper-600);
+
   /* Borders, dividers, and focus */
-  --border-subtle: var(--color-neutral-450);
-  --border-default: var(--color-neutral-700);
-  --border-strong: var(--color-neutral-800);
-  --border-navigation: var(--color-neutral-900);
-  --border-code-reading: var(--color-neutral-800);
-  --border-brand: var(--color-brand-500);
+  --border-subtle: var(--color-paper-300);
+  --border-default: var(--color-paper-600);
+  --border-section: var(--color-paper-400);
+  --border-strong: var(--color-paper-700);
+  --border-navigation: var(--color-paper-300);
+  --border-code-reading: var(--color-forest-line);
+  --border-brand: var(--color-signal-600);
   --border-info: var(--color-blue-600);
-  --border-success: var(--color-green-600);
-  --border-warning: var(--color-amber-600);
+  --border-success: var(--color-signal-600);
+  --border-warning: var(--color-amber-700);
   --border-danger: var(--color-red-700);
   --border-source-claude: var(--color-claude-700);
   --border-source-codex: var(--color-codex-700);
-  --focus-ring: var(--color-blue-600);
-  --focus-ring-soft: var(--color-blue-100);
-  --divider-row: var(--color-neutral-450);
+  --focus-ring: var(--color-signal-700);
+  --focus-ring-soft: var(--color-signal-100);
+  --scrollbar-thumb: var(--color-paper-400);
+  --divider-row: var(--color-paper-300);
 
   /* Actions */
-  --action-primary-bg: var(--color-brand-700);
-  --action-primary-fg: var(--color-neutral-0);
-  --action-primary-accent: var(--color-brand-500);
-  --action-secondary-bg: var(--color-neutral-0);
-  --action-secondary-fg: var(--color-neutral-1000);
-  --action-secondary-border: var(--color-neutral-700);
-  --action-ghost-fg: var(--color-neutral-800);
+  --action-primary-bg: var(--color-paper-950);
+  --action-primary-fg: var(--color-paper-50);
+  --action-primary-accent: var(--color-signal-600);
+  --action-secondary-bg: var(--color-paper-0);
+  --action-secondary-fg: var(--color-paper-900);
+  --action-secondary-border: var(--color-paper-400);
+  --action-ghost-fg: var(--color-paper-800);
   --action-danger-bg: var(--color-red-700);
-  --action-danger-fg: var(--color-neutral-0);
-  --action-disabled-bg: var(--color-neutral-400);
-  --action-disabled-fg: var(--color-neutral-600);
+  --action-danger-fg: var(--color-paper-0);
+  --action-disabled-bg: var(--color-paper-200);
+  --action-disabled-fg: var(--color-paper-600);
+
+  /* Terminal stage: identical in both themes */
+  --stage-chrome: var(--color-forest-chrome);
+  --stage-bg: var(--color-forest-bg);
+  --stage-head: var(--color-forest-head);
+  --stage-line: var(--color-forest-line);
+  --stage-ink: var(--color-forest-ink);
+  --stage-dim: var(--color-forest-dim);
+  --stage-user: var(--color-forest-user);
+  --stage-accent: var(--color-forest-accent);
+  --stage-info: var(--color-forest-info);
+  --stage-warn: var(--color-forest-warn);
+  --stage-err: var(--color-forest-err);
 
   /* Type roles */
-  --type-display-font: var(--font-display);
-  --type-body-font: var(--font-body);
+  --type-display-font: var(--font-sans);
+  --type-body-font: var(--font-sans);
   --type-mono-font: var(--font-mono);
-  --type-page-size: var(--size-28);
+  --type-pixel-font: var(--font-pixel);
+  --type-pixel-size: var(--size-16);
+  --type-page-size: var(--size-34);
+  --type-reader-title-size: var(--size-30);
+  --type-row-title-size: var(--size-15);
   --type-section-size: var(--size-18);
   --type-title-size: var(--size-16);
   --type-body-size: var(--size-14);
   --type-prose-size: var(--size-16);
+  --type-conversation-size: var(--size-13);
   --type-body-small-size: var(--size-13);
   --type-label-size: var(--size-12);
   --type-caption-size: var(--size-11);
@@ -336,6 +450,7 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --type-line-ui: var(--line-compact);
   --type-line-body: var(--line-body);
   --type-line-reading: var(--line-reading);
+  --type-line-conversation: var(--line-conversation);
 
   /* Spacing roles */
   --space-none: var(--space-0);
@@ -353,7 +468,9 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --space-section: var(--space-24);
   --space-page-inline: var(--space-32);
   --space-page-inline-narrow: var(--space-14);
-  --space-page-start: var(--space-32);
+  --space-page-start: var(--space-24);
+  --space-page-gutter: clamp(var(--space-20), 4vw, var(--space-48));
+  --space-layout-gap: var(--space-32);
   --space-page-start-narrow: var(--space-24);
   --space-page-end: var(--space-64);
   --space-empty-block: var(--space-48);
@@ -361,10 +478,19 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
 
   /* Shape and depth roles */
   --radius-control: var(--radius-4);
-  --radius-card: var(--radius-8);
-  --radius-panel: var(--radius-8);
-  --radius-dialog: var(--radius-16);
-  --radius-sheet: var(--radius-20);
+  --radius-badge: var(--radius-3);
+  --radius-card: var(--radius-6);
+  --radius-panel: var(--radius-6);
+  --radius-dialog: var(--radius-8);
+  --radius-flat: var(--radius-0);
+  --layout-side-width: 260px;
+  --control-compact-height: 1.75rem;
+  /* Toolbar controls are slim: menus, toolbar buttons, date fields and segmented trays share one 28px edge;
+     a tray's choices sit inside its 2px inset and 1px outline. */
+  --control-toolbar-height: var(--control-compact-height);
+  --control-segment-height: calc(var(--control-toolbar-height) - (var(--space-micro) + var(--border-width-control)) * 2);
+  --layer-menu: 15;
+  --radius-sheet: var(--radius-10);
   --radius-pill: var(--radius-full);
   --border-width-none: var(--stroke-0);
   --border-width-control: var(--stroke-1);
@@ -377,9 +503,9 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --elevation-outline: 0 0 0 var(--border-width-control) var(--border-default);
   --elevation-navigation-active: inset var(--border-width-accent) 0 0 var(--border-brand);
   --elevation-filter-active: inset var(--border-width-focus) 0 0 var(--border-brand), var(--elevation-card);
-  --elevation-current-record: inset var(--border-width-focus) 0 var(--text-link);
-  --elevation-conversation-input: inset var(--border-width-accent) 0 0 var(--border-info);
-  --elevation-conversation-result: inset 0 0 0 var(--border-width-control) var(--border-default);
+  --elevation-current-record: inset var(--border-width-focus) 0 var(--signal-line);
+  --elevation-conversation-input: inset var(--border-width-accent) 0 0 var(--signal-line);
+  --elevation-conversation-result: inset 0 0 0 var(--border-width-control) var(--border-strong);
   --state-disabled-opacity: var(--opacity-disabled);
   --state-muted-opacity: var(--opacity-muted);
 
@@ -387,20 +513,38 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --motion-state-duration: var(--duration-fast);
   --motion-standard-duration: var(--duration-standard);
   --motion-overlay-duration: var(--duration-deliberate);
+  --motion-entrance-duration: var(--duration-entrance);
   --motion-reduced-duration: var(--duration-instant);
   --motion-ease: var(--ease-standard);
+  --motion-ease-out: var(--ease-out);
+  --motion-ease-scene: var(--ease-in-out);
+  --motion-spinner-frame: var(--duration-spinner-frame);
+  --motion-stagger-step: var(--duration-stagger-step);
+  --motion-bar-duration: var(--duration-bar-rise);
+  --motion-bar-step: var(--duration-bar-step);
+  --motion-count-duration: var(--duration-count);
+  --motion-press-offset: var(--stroke-1);
+  --motion-located-duration: var(--duration-located);
+  --motion-busy-delay: var(--duration-busy-delay);
+  --motion-scan-duration: var(--duration-scan);
+  --motion-hover-duration: var(--duration-hover);
+  --motion-press-duration: var(--duration-press);
+  --motion-sculpture-duration: var(--duration-sculpture);
 
   /* Shell and component geometry */
   --shell-sidebar-width: 220px;
   --shell-sidebar-width-compact: 188px;
   --shell-sidebar-width-collapsed: 64px;
   --icon-size-navigation: 20px;
+  --icon-size-pixel: 18px;
+  /* An inline glyph: the 9x9 pixel icon at one CSS pixel per icon pixel, the pixel of the 16px pixel font. */
+  --icon-size-inline: 9px;
   --tooltip-max-width: 320px;
   --layer-tooltip: 80;
-  --shell-header-height: 58px;
+  --shell-header-height: 48px;
   --shell-header-min-height-narrow: 54px;
   --shell-sticky-offset: 80px;
-  --shell-content-max: 1440px;
+  --shell-content-max: 1180px;
   --content-reading-max: 1040px;
   --content-search-max: 980px;
   --rail-filter-width: 260px;
@@ -409,11 +553,156 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
   --control-min-height: 32px;
   --control-min-height-touch: 40px;
   --row-min-height: 48px;
+  --chart-bar-max-width: 24px;
+  --breakpoint-wide: 1100px;
   --breakpoint-compact: 920px;
   --breakpoint-narrow: 700px;
   --viewport-min-width: 320px;
 }
+
+/* Dark theme: applies when Dark is chosen, and when System is chosen and the OS appearance is dark.
+   Roles not listed keep their light-theme mapping (type, spacing, shape, motion, geometry, stage). */
+:root[data-theme="dark"] {
+  --page-bg: var(--color-night-0);
+  --surface-default: var(--color-night-100);
+  --surface-conversation-input: var(--color-night-175);
+  --surface-subtle: var(--color-night-125);
+  --surface-muted: var(--color-night-50);
+  --surface-band: var(--color-night-110);
+  --surface-disabled: var(--color-night-200);
+  --surface-hover: var(--color-night-250);
+  --surface-navigation: var(--color-night-50);
+  --surface-navigation-active: var(--color-night-200);
+  --surface-overlay: var(--color-night-100);
+  --surface-scrim: var(--color-black-60);
+
+  --surface-info: var(--color-blue-900);
+  --surface-success: var(--color-signal-900);
+  --surface-warning: var(--color-amber-900);
+  --surface-danger: var(--color-red-900);
+  --surface-brand-soft: var(--color-signal-900);
+  --surface-profile-green: var(--color-codex-900);
+  --text-profile-green: var(--color-codex-300);
+  --surface-profile-blue: var(--color-blue-900);
+  --text-profile-blue: var(--color-blue-400);
+  --surface-profile-orange: var(--color-claude-900);
+  --text-profile-orange: var(--color-claude-300);
+  --surface-profile-yellow: var(--color-amber-900);
+  --text-profile-yellow: var(--color-amber-400);
+  --surface-profile-red: var(--color-red-900);
+  --text-profile-red: var(--color-red-300);
+  --surface-profile-gray: var(--color-night-300);
+  --text-profile-gray: var(--color-night-800);
+  --surface-source-claude: var(--color-claude-900);
+  --surface-source-codex: var(--color-codex-900);
+
+  --text-primary: var(--color-night-900);
+  --text-strong: var(--color-night-950);
+  --text-secondary: var(--color-night-800);
+  --text-tertiary: var(--color-night-700);
+  --text-disabled: var(--color-night-500);
+  --text-navigation: var(--color-night-900);
+  --text-navigation-muted: var(--color-night-800);
+  --text-brand: var(--color-signal-300);
+  --text-link: var(--color-blue-400);
+  --text-info: var(--color-blue-400);
+  --text-success: var(--color-signal-300);
+  --text-warning: var(--color-amber-400);
+  --text-danger: var(--color-red-300);
+  --text-source-claude: var(--color-claude-300);
+  --text-source-codex: var(--color-codex-300);
+
+  --signal: var(--color-signal-400);
+  --signal-text: var(--color-signal-300);
+  --signal-line: var(--color-signal-500);
+  --signal-glow: 0 0 3px var(--color-signal-glow-strong), 0 0 9px var(--color-signal-glow-soft);
+  --signal-glow-soft: 0 0 4px var(--color-signal-glow-soft);
+  --chart-mark: var(--color-night-800);
+
+  --border-subtle: var(--color-night-300);
+  --border-default: var(--color-night-600);
+  --border-section: var(--color-night-400);
+  --border-strong: var(--color-night-700);
+  --border-navigation: var(--color-night-300);
+  --border-brand: var(--color-signal-400);
+  --border-info: var(--color-blue-400);
+  --border-success: var(--color-signal-500);
+  --border-warning: var(--color-amber-400);
+  --border-danger: var(--color-red-300);
+  --border-source-claude: var(--color-claude-300);
+  --border-source-codex: var(--color-codex-300);
+  --focus-ring: var(--color-signal-focus);
+  --focus-ring-soft: var(--color-signal-900);
+  --scrollbar-thumb: var(--color-night-500);
+  --divider-row: var(--color-night-300);
+
+  --action-primary-bg: var(--color-night-950);
+  --action-primary-fg: var(--color-night-0);
+  --action-primary-accent: var(--color-signal-400);
+  --action-secondary-bg: var(--color-night-100);
+  --action-secondary-fg: var(--color-night-900);
+  --action-secondary-border: var(--color-night-600);
+  --action-ghost-fg: var(--color-night-800);
+  --action-danger-bg: var(--color-red-300);
+  --action-danger-fg: var(--color-night-0);
+  --action-disabled-bg: var(--color-night-200);
+  --action-disabled-fg: var(--color-night-500);
+
+  --elevation-card: 0 0 #0000;
+  --elevation-raised: 0 0 #0000;
+  --elevation-overlay: var(--shadow-overlay-dark);
+}
 ```
+
+Theme selection:
+
+- The theme has three settings: System (default), Light and Dark. System follows the operating system appearance and updates when it changes; Light and Dark override it. The dark mapping applies under `[data-theme="dark"]` and, for System, under `prefers-color-scheme: dark`. The same choice applies to the browser and the macOS app window.
+- The Terminal stage roles (`--stage-*`), code reading surfaces and Run output stay dark in both themes. The app sidebar, header, lists, forms and reading surfaces follow the page theme.
+- Dark-theme layers separate by surface step and line rather than by shadow; only overlays keep a shadow. The dark card and raised elevations are transparent zero shadows, not `none`, so a shadow list that names one (the selected item's green start edge, `--elevation-filter-active`) still draws.
+- Both themes show the same structure: no ring, edge or shadow appears in one theme only, and a state reads the same way in both (pointing at an editable title shades it in both, never outlines it in one). Dark lines and large dark marks on paper read heavier than their light counterparts on night, so the light theme sets decorative outlines and large marks one step lighter: secondary actions and floating panels use the section-weight outline and single-series bars `--color-paper-600`. Form-field boundaries keep at least 3:1 in both themes.
+
+Signal use:
+
+- `--signal` is a graphic color for icons, indicator dots, the active navigation edge, the cursor and lines. In the light theme it measures 3.8:1 against light surfaces, so it never colors text; green text uses `--signal-text` (5.5:1 light, 11.1:1 dark).
+- `--signal-glow` exists only in the dark theme and only for the cursor, the running indicator and the active edge.
+- `--action-primary-accent` marks focus or progress inside a primary action; it is not a fill for ordinary controls.
+
+Data marks:
+
+- A single-series bar or column uses `--chart-mark`, a neutral ink (3.7:1 light, 8.3:1 dark against chart surfaces; the light bar sits a step lighter because a large dark mark on paper reads heavier), so a chart never reads as live state, selection or success. Values, dates and labels use text roles.
+- Bars are at most `--chart-bar-max-width` wide and centered in their slot, so the rest of the slot stays empty. They grow from one 1px `--border-subtle` baseline and round only their data end with `--radius-control`; no full-height track sits behind them.
+
+Brand and success share the green family, and live state (running work, the cursor) uses the `--signal` graphic outside both. Brand marks selection and the current item (active navigation edge, selected filter, current record); success marks a reported completed or healthy result and always carries its label or check glyph. A green element never relies on hue to say which of the two it is.
+
+For System, the same dark mapping is declared a second time inside `@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { … } }`, so no script is needed before first paint.
+
+Motion use sites:
+
+| Use | Duration | Easing | Reduced motion |
+|---|---|---|---|
+| Hover, focus, selection change | `--motion-hover-duration` in, `--motion-state-duration` out | `--motion-ease` | instant |
+| Press: buttons, segmented choices, menu triggers and reader actions sink by `--motion-press-offset` and scale to 0.985 | `--motion-press-duration` | `--motion-ease` | deeper tone only, no move |
+| A title that opens something (Sessions and Projects rows, pins, detail Subsessions) draws its 1px underline from the left when pointed at and lets it leave to the right; related materials in the reader rail change only their text, like question jumps | `--motion-hover-duration` in, `--motion-state-duration` out | `--motion-ease` | appears without travelling |
+| Disclosure, menu, tooltip, tab indicator and the panel a tab shows; a menu opens from its trigger's edge; a Subsession caret turns with its menu | `--motion-standard-duration` | `--motion-ease` | instant |
+| A segmented choice: one pill travels from the old choice to the pressed one at once, before any content it loads arrives; the reader rail's single underline travels between its tabs. Both move by transform alone: the indicator takes the new size at once, starts scaled to the old one and settles | `--motion-overlay-duration` | `--motion-ease-scene` | jumps into place |
+| A pin's head fills upward when pinned and empties when unpinned | `--motion-standard-duration` | `--motion-ease-out` | instant |
+| Content entrance after an in-app navigation (a link, filter, page or display change, or a GET form): the main region arrives once as one block, 4px up; sections and rows never rise one after another; never on the first screen, a reload or a history restore | `--motion-standard-duration` | `--motion-ease-out` | none |
+| Chart bars rise from the baseline with the content entrance, staggered by `--motion-bar-step` | `--motion-bar-duration` | `--motion-ease-out` | none |
+| A located message (question list, `#event-` link): nearby targets scroll smoothly, a target more than two viewports away jumps; the message outline and brand-soft surface fade | `--motion-located-duration` | `--motion-ease-out` | instant scroll, no fade |
+| Arriving conversation messages after a page fetch: the first eight settle in | `--motion-entrance-duration`, staggered by `--motion-stagger-step` | `--motion-ease-out` | none |
+| A Sessions Dashboard scope that loads in place: one signal scan head runs along the summary rule and slows while it waits (85% of the rule in `--motion-scan-duration`, then a slow trickle). When the figures arrive it finishes the pass at a speed set by the distance left, and the figures swap as it reaches the end, so the pass is never cut: a fast load is one quick pass. After `--motion-busy-delay` the old figures go quiet. Bars are keyed by date: over the same dates (Cost and Tokens, another source) they grow or shrink from their previous heights; over other dates (a new range or step) they rise again from the left with the entrance stagger. Headline numbers count from their previous values | approach `--motion-scan-duration`; finish 160–420ms by distance; bars `--motion-overlay-duration`; numbers `--motion-count-duration` | `--motion-ease-out` / `--motion-ease-scene` | no head; final figures at once |
+| Session Sync: the button keeps its label while its glyph is the working braille spinner, then a check that settles in; the list refreshes in place and rows it brought in are outlined like a located message | spinner `--motion-spinner-frame`; check `--motion-standard-duration`; rows `--motion-located-duration` | steps / `--motion-ease-out` | still dot, check, no outline |
+| Dialog, drawer, sheet | `--motion-overlay-duration` | `--motion-ease-out` | instant, no translation |
+| Headline numbers (readouts, the usage strip) count to their value: from zero the first time a browser tab shows that screen, afterwards from the value last seen there when it changed (after Sync or Scan, or on a later visit) | `--motion-count-duration` | ease-out cubic | final value only |
+| Toast: rises in at the bottom center and leaves after 5 seconds, or 8 with an action (undo); it holds while the pointer rests on it or focus is inside it and resumes with the time left. The toast takes its own clicks: its region lets clicks through to the page, the toast never does | `--motion-standard-duration` | `--motion-ease-out` | none |
+| A Pinned Session unpinned from its list slides out before the list updates; one restored by undo is outlined like a located message | `--motion-standard-duration`, then `--motion-located-duration` | `--motion-ease` / `--motion-ease-out` | instant |
+| Loading placeholder inside the owning region | no shimmer; static placeholder with text | — | same |
+| Live indicators (running dot, braille spinner, cursor) | `--motion-spinner-frame` per frame | steps | still glyph |
+| Home sculpture | `--motion-sculpture-duration`, once per entry | `--motion-ease-scene` | final frame |
+
+The entrance, rising bars, the segment glide, the rail underline, the scan pass and the dashboard's bar and number continuity run through the Web Animations API, so no class or style is written into the page. Counting numbers rewrite their text until they settle (`LocalBrainMotion.settled`); a screen that compares its rendered DOM with a fresh server copy, such as the Sessions Dashboard refresh, compares only after that.
+
+Measured contrast (WCAG, minimum against `--page-bg`, `--surface-default`, `--surface-muted` and `--surface-disabled`): light text primary 15.0, secondary 8.2, tertiary 5.3, warning 4.9, info 5.0, danger 5.4, control boundary 3.2; dark text primary 13.8, secondary 8.3, tertiary 5.4, warning 9.2, info 8.3, danger 7.5, control boundary 3.4. Each feedback and profile text color reaches at least 5.0 (light) and 7.2 (dark) on its own surface. Stage ink 10.3, dim 5.3, accent 9.6, warn 8.8, error 7.0 against stage surfaces. The primary action is 18.8 (light) and 18.2 (dark).
 
 Semantic status families are fixed:
 
@@ -445,7 +734,7 @@ Provider-only provenance roles apply to consumers without `data-profile-color`:
 Profile-aware Session record cues carry `data-profile-color`. A saved palette
 choice takes precedence; the default palette is Claude orange, Codex green, and
 unknown or missing profile gray. Their background and text use the profile roles
-above, and their border uses the same profile ink. These record-cue rules do not
+above, and their border uses the same profile ink; Sessions inventory rows and pins show the ink without the fill on a `--border-section` outline (study cue); the reader's location line shows the same cue as the lists, and detail Subsession rows show a cue only for a Subsession from another source. These record-cue rules do not
 replace the provider-only roles for consumers without that attribute.
 
 Provenance color identifies origin only. It never communicates health, success,
@@ -467,17 +756,28 @@ geometry, interaction and source-filter presentation.
 
 - Above 920px, the shell is a two-column grid with a 220px left navigation and a fluid workspace.
 - From 701px through 920px, the navigation narrows to 188px and supporting columns move into the main flow when they would compress primary content.
-- At 700px and below, the shell becomes a single block. Navigation becomes a horizontally scrollable top region and the workspace header remains sticky below it.
+- At 700px and below, the shell becomes a single block. Navigation becomes a horizontally scrollable top region and the workspace header remains sticky below it. A remembered collapsed rail applies only above that width, and the collapse toggle is not offered at it.
 - The sidebar is sticky and viewport-height on desktop. The document owns page scrolling; the main workspace does not create a competing page-level scroll container.
-- The workspace header is sticky, 58px on desktop, and at least 54px on narrow viewports.
+- The workspace header is sticky and 48px on desktop. On narrow web viewports it grows to at least 54px to contain 40px touch controls; native fixed titlebars keep their 48px frame. Its brand mark links to Home (`/`).
 - Its left slot provides icon-only Back and Forward controls with accessible names and shortcut tooltips. Direction controls keep their stable enabled/disabled slots; global search and its keyboard hint remain at right. On the macOS host this shared bar integrates into the overlay titlebar with native traffic-light space; it does not also occupy an in-content row. Browsers keep the page toolbar. The sidebar toggle sits beside the brand, outside the home link. Collapse is per-window state that retains a compact icon rail and an expand control, with all available destinations, active state and accessible names intact. The body owns the page h1. Repeating section-location labels are omitted. Back follows the [app navigation contract](../project/navigation-and-history.md). Docs contents use Contents/목차 beside their scoped language option.
 
 The sidebar footer contains Docs and Settings; omit decorative online/privacy slogans.
 
-Shared navigation uses locally bundled Google Material Symbols Outlined, with
-consistent20px glyphs and existing desktop/touch hit-area tokens. Docs uses a
-circled question-mark icon. Icons are decorative beside accessible destination names; numbers do not
-stand in for menu meaning.
+Shared navigation uses the bundled 9×9 pixel icon set: one 9×9 grid per icon,
+drawn at 18px (an integer 2× scale) inside the 20px icon slot with crisp edges
+and `currentColor`, plus the existing desktop/touch hit-area tokens. Docs uses a
+pixel question-mark icon. Icons are decorative beside accessible destination
+names; an icon without visible text carries its own accessible name. Numbers do
+not stand in for menu meaning. Each glyph pictures its destination's subject, such as
+rising bars for Dashboard and a usage gauge (a dome with a needle) for Sessions
+Dashboard. New icons are drawn on the same grid; mixing an
+outline or filled vector icon family into the shell is not allowed.
+
+The brand mark is the D2 inverted-B: a pixel `L` beside a solid green block with
+a `B` cut out of it, drawn on its own 16px grid for the favicon. The wordmark
+uses `--type-pixel-font`. The favicon is a forest-gray tile with corner pixels
+removed, the light `L` and the green block, in SVG, 16px and 32px PNG, ICO and
+a 180px touch icon; the tile keeps the mark visible on any tab-strip color.
 
 Shell hover help anchors to the control, never cursor coordinates. Present action
 text and individual shortcut keycaps separately, without parentheses. Use one
@@ -490,6 +790,12 @@ remain input-owned. The tooltip stays invisible during measurement; show it only
 after stylesheet readiness and valid control-relative coordinates. Use the layout
 viewport so scrollbars cannot squeeze an edge hint or change its wrapping. Its color, border, radius and elevation reuse shell tokens.
 
+Content hover help uses the same shared tooltip and appears only where something is
+hidden: an icon-only control's name, a value cut with an ellipsis (only while it is
+cut, `data-tooltip-overflow`), a shortened time's full stamp, or a reason that
+explains a state that is not ordinary. Status words, provenance cues and visible
+labels carry no hover, and screens use no native `title` tooltip.
+
 Shared-shell hint refinement: omit redundant help on the search field and Search
 submit/link; keep the visible search shortcut badge. Disabled Back/Forward use a
 not-allowed cursor while retaining the same short action/keycap hover help.
@@ -499,11 +805,15 @@ Omit no-screen explanation text; disabled directions remain non-actionable.
 
 The persistent navigation has three groups. Available destinations follow the edition and feature admission rules:
 
-- **Overview:** Dashboard, Sessions Dashboard
-- **Workspace:** 자동 작업, Workstreams, Terminal (supported macOS app/development web), Sessions, Atlassian, Local Contexts
+- **Overview:** Learning Dashboard, Sessions Dashboard. Home (`/`) is reached through the brand mark and is not a navigation row.
+- **Workspace:** Auto Work, Workstreams, Terminal (supported macOS app/development web), Sessions, Atlassian, Local Contexts
 - **System:** Sources, Schema
 
-Active navigation uses text, surface, and an accent indicator. Narrow navigation preserves every destination, supports horizontal scrolling, and keeps the active item visible.
+The shared chrome speaks English: navigation rows and their tooltips (including **Auto Work** and the footer's **Docs** and **Settings**), the brand's `Home` hint, the sidebar toggle (`Collapse sidebar`, `Expand sidebar`), **Back** and **Forward**, the breadcrumb landmark, the skip link and the header search field. The pages they open keep their own copy.
+
+Active navigation uses semibold text, the raised surface, a 3px green start-edge indicator and a green (`--signal`) icon. Pointing at another row uses the lighter hover surface, so a hovered row never reads as current. Group labels use the pixel label role. Narrow navigation preserves every destination, supports horizontal scrolling, and keeps the active item visible.
+
+Detail screens (Session, Subsession, Session workflow, Local Context document, Workstream, Run, Atlassian item, learning note and lesson, search evidence) show their location in the app header after the back and forward controls: the section, any parent, then the current item, separated by `/` in `--border-section`. Ancestors are links in `--text-tertiary` (at most 12rem each); the current item is `aria-current="page"` in `--text-secondary` and truncates first. The location hides at 920px and below, where in-page back links remain. List screens show none.
 
 The shared footer places Docs immediately above Settings. Compact layouts keep
 both utilities reachable while hiding nonessential footer status text. Product
@@ -525,6 +835,7 @@ an observation-only explorer under the same shell.
 - The application canvas is capped by `--shell-content-max` and centered inside the workspace.
 - Standard page padding uses the page spacing roles; narrow padding uses `--space-page-inline-narrow`.
 - Long-form Session and Document content uses `--content-reading-max`.
+- The Session reader's column is the Sessions list's column (the page frame less `--layout-side-width` and `--space-layout-gap`) and is also its line measure: conversation text fills each message frame, at its widest (792px, from about a 1400px window with the navigation open) about 58 Hangul widths (1em each) a line inside a final answer's frame and about 49 at a 1280px window with the navigation open, and no frame is wider than its text.
 - Search results use `--content-search-max`.
 - Filter rails use `--rail-filter-width`; contextual action rails use `--rail-context-width`.
 - Browse surfaces may be fluid. Reading surfaces must not stretch into an uncomfortable full-width line measure.
@@ -574,6 +885,8 @@ Every persisted or user-visible derived state has one semantic family and a text
 | Session original presence | `PRESENT` | neutral | original confirmed; ordinary detail label, independent from parsing success |
 | Session original presence | `MISSING` | warning | original absent; retained list/detail/pins remain usable |
 | Session original presence | `UNKNOWN` | neutral | unverified or inaccessible; bounded reason/check time, retained reading stays usable |
+| Session path presence | `1` | neutral | recorded path found at the last scan; detail `Path` reads `Available` in the same vocabulary as `Source` |
+| Session path presence | `0` | warning | recorded path gone; `Path missing` in rows, `Missing` under the detail `Path` label; reading and pins stay usable |
 | Local resource | available | success | normal link treatment |
 | Local resource | missing | warning | historical path remains visible |
 | Natural search | `disabled` | neutral | preparation action with local scope |
@@ -645,14 +958,17 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
 
 ### Buttons And Links
 
-- **Primary:** `--action-primary-bg`, `--action-primary-fg`, `--radius-control`, control spacing roles, and `--control-min-height`. One primary action is allowed per action group.
-- **Secondary:** `--action-secondary-bg`, `--action-secondary-fg`, and `--action-secondary-border`.
+- **Primary:** `--action-primary-bg`, `--action-primary-fg`, `--radius-control`, control spacing roles, and `--control-min-height`. One primary action is allowed per action group. Its hover moves one step toward its text color, never to the accent; disabled it shows no hover and a not-allowed cursor, and a busy action shows progress.
+- **Icon and text actions:** a disabled icon control (Back, Forward) is a bare glyph in `--text-disabled`, with no fill or fade. Pixel icons keep their 18px (2×) size inside icon buttons; a 9px (1×) glyph sits beside label text. Text actions and a section's own link are `--text-secondary` at label size, underlined when pointed at, with at least a `--control-target-min` (24px) target; no action is blue text.
+- **Secondary:** `--action-secondary-bg`, `--action-secondary-fg`, and `--action-secondary-border`. Its label identifies it, so the light outline is the section weight (`--color-paper-400`) rather than a field boundary.
 - **Ghost/text:** transparent surface with `--action-ghost-fg`; used for low-risk utilities and secondary navigation.
 - **Danger:** `--action-danger-bg` and `--action-danger-fg`; used only when the action is destructive or removes persisted organization.
 - **Disabled:** disabled action tokens; disabled state is never represented by opacity alone.
 - All variants use the shared focus ring. Link text uses `--text-link` and remains distinguishable without color alone when embedded in body copy.
 
 ### Inputs And Forms
+
+- Text, search and URL fields and selects are `--control-min-height` (32px) on desktop and the touch height at the narrow breakpoint; a focused field shows `--focus-ring` on its border.
 
 - Inputs use `--surface-default`, `--text-primary`, `--border-default`, `--radius-control`, and control spacing roles.
 - Focus uses `--focus-ring` and `--focus-ring-soft`; error uses danger text and border tokens.
@@ -665,16 +981,21 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
 
 - Cards use `--surface-default`, `--border-subtle`, `--radius-card`, `--space-card`, and `--elevation-card`.
 - Panels use `--surface-default`, `--radius-panel`, and `--space-panel`; they may omit elevation when the border or surrounding surface already establishes containment.
+- Page composition follows the Phosphor Desk study on every route. Each page heading is a masthead: a pixel eyebrow in `--text-tertiary`, the title, the description and one `--border-subtle` bottom hairline. Compact count summaries (`.metric-band.compact`) read as one readout line, Korean labels in the UI face and numbers in mono, with the hairline after the readout when it follows the heading. Page-level panels (explorers, rails, result panes, analysis and editor panels, source cards, tables), list bodies (search results, planned connectors, resource tables) and the idle Atlassian Sync region are flat sections under a `--border-section` top hairline with no side padding, background, radius or shadow. Empty and neutral states are a left-aligned paragraph under a `--border-subtle` rule, not a box. Headline numbers (the Sessions Dashboard usage summary) are one strip between `--border-section` rules, cells divided by `--border-subtle`, labels in `--text-tertiary` and values in mono at `--type-reader-title-size`. Contained surfaces remain for conversation messages, dialogs, menus, tooltips, status notices and inline cards inside a section. The first section after the masthead, or after the compact readout that follows it, starts without its own top rule, so one rule separates the head from the body; a heading inside a section is a plain row, and a sticky one sits on the page ground.
+- Sizes follow the study, not only its colors. Pages are capped by `--shell-content-max` (1180px) with `--space-page-gutter`; page titles use `--type-page-size` (34px, -0.04em) and the Session reader title `--type-reader-title-size` (30px). Navigation items are 34px with 13px medium text in `--text-navigation-muted`. Toolbar controls are slim and share one outer height, `--control-toolbar-height` (28px): link menus, toolbar and page-heading buttons, date fields and segmented trays, whose choices are `--control-segment-height` (22px) with 13px medium text in a `--surface-subtle` tray with a `--border-subtle` outline; the selected choice is `--surface-default` with a `--border-section` ring, not an elevation shadow, and no dividers separate choices. Other buttons and inputs keep `--control-min-height` (32px). Sessions rows keep one height and fixed right tracks, so every title ends at one edge and counts line up: the provider cue centered on the row, a 15px semibold title, then one mono 12px second line in `--text-tertiary`: the path, `Path missing` in warning ink when the path is gone, the branch after the inline branch glyph (`--icon-size-inline`, 9px), and `Source missing` or `Source unverified` when the original is not present (a state names its subject wherever no column label does). The right tracks are the Subsession menu (the Subsession count with a caret, an empty slot when the row has none), the question and event counts as number then unit (`58 questions`, `1 event`: mono numbers, UI-face units, singular for one), a mono 16-character date and a 28px pixel pin. A row has no native tooltip; pointing at it draws the title's underline instead of repainting the row, while pointing at the title itself shades it as an editable field (`--surface-hover`, never an outline, in both themes). Pinned rows, question-jump rows, related materials and rail tabs likewise change only their text when pointed at. A pinned pin is `--text-strong` with a filled head, an unpinned one `--text-tertiary`. Inventory provenance cues keep the saved profile color as ink without a fill, on a `--border-section` outline. The reader takes the Sessions list's frame: a fluid column beside a `--layout-side-width` (260px) rail, `--space-layout-gap` (32px) apart, so the conversation lines up with the list and the rail with Pinned Sessions at every width. Its location line, title, info strip, Subsession list, conversation and rail follow [Session Reading Design](surfaces/session-reading.md#reader-composition).
+- Browser surfaces carry the palette: selected text uses `--surface-brand-soft` with `--text-strong`, inputs use a `--signal` caret, and scrollbars take `--scrollbar-thumb` on a transparent track, thin in inner lists (pins, rail lists, menus, chart and table scrollers).
+- A filter whose choices can grow (Session sources and profiles) is a link menu, not a segmented control: a `<details>` trigger with the filter icon, the current choice and a caret, and a menu of links under `--layer-menu` with the current link marked by `aria-current` and the brand-soft surface. Profile colors are drawn by CSS dots so live profile updates can rewrite link text. Outside clicks and Escape close it. The Session display switch (List, Chart, later views) is a link menu too; Sessions/Projects stays segmented. A menu opens from its trigger's edge, start-aligned by default and end-aligned (`.align-end`) at a toolbar's end, and is as wide as its options with the trigger as minimum. With a side column, the toolbar shares the content grid: the filter ends at the list's right edge and the primary action sits over the side column.
 - Hover may move from resting to raised elevation without layout shift.
 - Selected cards use brand border treatment plus an explicit selected label or control state.
 
 ### Lists, Tables, And Grids
 
 - Lists use row spacing roles and `--divider-row`; the final row does not duplicate the next surface boundary.
-- Session profile and Local Context settings use separate, compact rows without an enclosing rounded
-  frame or shared dividers. Each row uses the white/default surface, subtle border
-  and resting card elevation. Keep the whole row untinted in hover, focus and drag;
-  control-level focus rings, row gaps, a visible
+- Session profile and Local Context settings list their rows open under one
+  `--border-section` rule, each closed by `--divider-row`, without a card surface,
+  border or elevation; a row being dragged lifts on `--surface-overlay` with the
+  floating-panel outline and overlay elevation. Keep the resting rows untinted in hover, focus and drag;
+  control-level focus rings, a visible
   drag handle and a clear insertion line expose independent movement. While dragging,
   the whole row follows the pointer over a reserved slot and neighboring rows
   transition into position using the shared motion roles. Scroll the pane near its
@@ -689,7 +1010,7 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
   Make agent home the primary path and show its derived record location. Keep
   custom session folders in a disclosure, open when an override exists; retain
   same-source confirmation beside a changed collection path. Use Tool, Profile name,
-  Home, Custom session folder and Session folder labels. Red textual required markers
+  Home, Custom session folder and Session folder labels. Required markers in `--text-danger`
   match actual input requirements. The name placeholder follows the selected tool,
   without replacing entered names. Unregister uses a compact named confirmation
   dialog with Cancel initially focused, explicit consequences and row-focus return.
@@ -703,6 +1024,10 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
   unregister uses the same named in-app confirmation family from settings and the
   explorer, preserving Cancel-first focus, busy/error behavior and focus return.
 - Dense tables use stable column zones, a subtle header surface, and row labels that remain available when secondary columns hide.
+- Text in different faces or sizes on one line shares a baseline. Flex rows align on the baseline
+  and table cells use `vertical-align: baseline`. A mono value centred beside UI-face labels
+  carries a zero-width UI-face strut. A boxed text cue (`CL`, `CX`) sets its text on that
+  baseline. Dots, icons and controls centre on the text.
 - At the narrow breakpoint, a table either keeps the minimum meaningful columns or converts each row into a labeled card. Horizontal scrolling is reserved for data whose column comparison is essential.
 - Variable titles and summaries truncate only inside an explicit bounded zone. Full values remain available through the destination, disclosure, or accessible label.
 - Repeated cards align footer metadata independently of variable body length.
@@ -710,6 +1035,7 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
 ### Navigation, Tabs, Chips, And Status Badges
 
 - Navigation items share one geometry and active-state treatment within their region.
+- In-content navigation and master lists (Docs contents, Schema areas and tables, document and Atlassian trees, selected result rows, chart and map selections) mark the current or selected item with `--surface-brand-soft`, a green start edge or brand border, and primary text; `--surface-info` belongs to the info status family and never marks selection. Hover uses a neutral surface, except the Sessions chart node hover, which keeps the information surface defined in its [companion](surfaces/sessions-chart.md#layout-and-interaction).
 - Tabs represent mutually exclusive views; filters or tags use chips. A visual chip must not imply filtering unless it is interactive.
 - Status badges use only the six semantic status families from Section 6 and always include readable text.
 - Pills are limited to counts, compact filters, and status tokens; ordinary buttons and fields use `--radius-control`.
@@ -758,9 +1084,16 @@ and preserves the active numeric filter.
 ### Dialogs And Drawers
 
 - Dialogs use `--surface-overlay`, `--surface-scrim`, `--radius-dialog`, and `--elevation-overlay`.
+- Floating panels (link menus, the Subsession dropdown, Terminal and Docs language menus, Settings selects and the toast) share `--surface-overlay` and one `--border-section` outline in both themes, with their raised or overlay elevation.
 - Drawers use `--radius-sheet` on exposed corners and `--drawer-max-width`.
 - Overlays trap focus, expose an accessible name, close through an explicit action, and restore focus to the trigger.
 - Destructive confirmation states state the affected object and consequence.
+- Settings speak in the app shell's voice: the dialog title uses the pixel panel
+  face, its rules have section weight, the category rail reads like the app
+  navigation (`--surface-navigation`, `--text-navigation-muted`, the current
+  category on `--surface-navigation-active` with the green start edge), and a
+  group of settings is open rows under one `--border-section` rule. Form fields
+  keep their 3:1 boundary.
 - Settings use a compact centered dialog: `--settings-width` and `--settings-height`
   cap it at 18 by 14 touch-control height units (720 by 560px at the default scale),
   shrinking within the viewport. The desktop category rail uses four such units
@@ -829,11 +1162,13 @@ and preserves the active numeric filter.
 
 ### Browse And Inventory
 
+- State shows only when it is not ordinary: an ordinary completed source scan carries no badge, and a Projects row says a missing path in words without a state dot. Sources cards use the outlined provenance cue, Projects rows name the folder over its full path, and inventory figures and times read in mono.
 - Session title overrides use the existing heading typography and baseline.
   Pointer activation keeps a collapsed caret at the clicked text position;
-  keyboard activation starts at the end. Hover and editing expose a local field
-  through existing surface, outline and elevation roles, with matching padded
-  hit bounds and stable surrounding geometry.
+  keyboard activation starts at the end. Pointing at a title shades only the
+  title, its text width plus `--space-compact` on each side, with `--surface-hover`
+  and no outline; editing widens the field to the line. Both keep the surrounding
+  geometry stable.
   Clicking the title edits in place, independently of card navigation, pin and
   Subsession controls. Normal and editing states keep row geometry; pending,
   cancellation, clear-to-source and failure/retry states have truthful feedback.
@@ -841,6 +1176,50 @@ and preserves the active numeric filter.
 
 - Headings, filters, counts, rows or cards, and bounded empty states form one
   scan path.
+- Sessions and Projects follow the Phosphor Desk study's inventory composition.
+  The masthead (pixel eyebrow in `--text-tertiary`, title, one-line description)
+  ends with a readout of inline counts instead of metric cards: labels in
+  the UI face, numbers in mono, and `--text-warning` only on a nonzero problem
+  count. One subtle hairline closes it. One toolbar row holds the view switch and
+  the display and source filters, with the primary action at its end; it wraps at
+  narrow widths with the filter and action sharing the last line. Rows sit flat
+  under a `--border-section` top hairline with `--border-subtle` row hairlines,
+  alternate `--surface-band` bands and `--surface-hover` on hover or focus, and
+  `--radius-flat` corners. A Sessions row is two lines. The title line ends in
+  fixed tracks for the Subsession menu, counts, date and pin, so every title ends
+  at one edge. Above the 700px breakpoint the second line runs the row's full width
+  in three mono tracks: the path, sized to the page's longest path (at most 40
+  characters and 45% of the line) and cut at its start so the project folder
+  stays; the branch, which so starts at one place on every row of the page and
+  ends with an ellipsis when cut; and, at the line's end in `--text-warning`, one
+  phrase for a missing path or original: `Path missing`, `Source missing`, or
+  `Path, source missing` when both (spoken "Path missing, source missing"). The
+  narrow layout stacks the state under the path. Provenance cues are compact and keep their profile
+  color. Side sections are flat under a `--border-section` hairline with pixel
+  headings in `--text-tertiary`. Mono is for numbers, paths and identifiers, not
+  labels. The Sessions list, Projects view, Chart and Session and Subsession
+  details speak English in their own labels, notices and accessible names;
+  owner and source content (titles, messages, paths, names) keeps its language.
+- Pinned Sessions follows the study's pin list: each workspace heading is a
+  disclosure button (a caret, the folder glyph, the home-abbreviated path in mono
+  `--text-secondary`, `Path missing` when the folder is gone, and the group's pin
+  count at its end), and it stays at the top of the scrolling list while its rows
+  pass. A folded group shows only its heading; this browser remembers folded groups
+  and keeps them folded when a pin change or Sync replaces the panel; each row is the source cue,
+  a 13px semibold title and one mono 11px line: the branch at the left, cut with
+  an ellipsis when long, a non-present original state, and a compact activity date in a right column of
+  that line (clock time today, month-day within the year, the full date before,
+  with the full stamp in its tooltip). The title ends before that column too, so
+  dates form one column and no title runs over them. Rows keep `--space-micro` between them and no row
+  rules; a `--border-subtle` rule separates groups. Each row has an unpin control
+  at its end, a slim 7px pixel `×` with the accessible name "Unpin <title>", shown while the
+  row has hover or focus and always on touch. Unpinning slides the row out,
+  replaces the list and every pin control of that Session in place, moves focus
+  to the row that took its place, and offers undo in a toast as wide as its
+  content and centered at the bottom: "Session unpinned" and an Undo button with
+  the pixel undo glyph. Undo restores the pin in place without leaving the page,
+  on any list page, and the toast holds while the pointer or focus is on it; the
+  list row's pin control stays the other way to restore it.
 - Pinned Sessions uses one compact workspace heading per group, places
   Git-backed Project groups before non-Git path groups, alphabetizes within
   those sections by the displayed home-abbreviated path (fallback: workspace
@@ -849,16 +1228,15 @@ and preserves the active numeric filter.
   optional Session branch, and activity date without an empty branch
   placeholder. Group boundaries and row boundaries have single ownership
   rather than forming a double divider.
-- A desktop Pinned Session list keeps its normal left card inset while its
-  grouped rows and boundaries own a `--space-section` right inset independent
-  of the scrollbar lane; narrow in-flow presentation drops the extra inset with
-  the nested scroller.
+- A desktop Pinned Session list scrolls within `min(37.5rem, 64vh)` and keeps a
+  `--space-compact` right inset beside the scrollbar lane; narrow in-flow
+  presentation drops the nested scroller.
 
 Sessions Chart follows the [Sessions Chart Design](surfaces/sessions-chart.md) companion for its complete layout, geometry, controls, interaction and fallback rules. [Sessions](../project/sessions.md) owns source, API and preference contracts.
 
 ### Detail And Read
 
-Session and Subsession metadata, copy feedback and conversation role/completion appearance follow [Session Reading Design](surfaces/session-reading.md).
+Session and Subsession reading (the reader's frame, location line, title, metadata strip, Subsession list, conversation and rail, copy feedback and conversation role/completion appearance) follows [Session Reading Design](surfaces/session-reading.md).
 
 - The Search family uses one shared-header query with the existing global
   placeholder and no visible mode labels. A visually hidden label preserves
@@ -882,7 +1260,7 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
 
 - Title and source metadata precede the body; evidence and actions stay
   adjacent without shrinking the reading column.
-- A primary Session's `관련 자료` rail presents only directly observed
+- A primary Session's `References` rail presents only directly observed
   references. Its title has no duplicate aggregate count; the direct group
   retains its total and initially shows up to 100 retained rows. Material kinds
   have one alphabetically ordered heading each, with references ordered by
@@ -892,14 +1270,31 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
 - The rail uses a descending heading scale from rail title to relationship
   group to material kind and ends each material-kind section with a stronger
   boundary while individual items rely on spacing instead of row rules.
-- On desktop, its material content owns a `--space-section` right inset
-  independent of the scrollbar lane while the normal left inset remains
-  `--space-card`; compact in-flow presentation drops the extra right inset with
-  the nested scroller. Retained overflow uses one reversible disclosure whose
-  collapse control follows the expanded rows in DOM, visual, and keyboard-focus
-  order. On desktop, the rail stays viewport-bounded and its material body
-  scrolls independently while the document continues to own the primary
-  reading scroll.
+- In the reader rail, `Questions` and `References` are two tabs over one
+  viewport-bounded panel, so neither list waits below the other; the questions
+  tab keeps its count and the related tab has none, since the direct group shows
+  its total. Arrow keys, Home and End move between tabs and every Session opens
+  on `Questions`; without script both lists stay visible in order. One
+  `--signal-line` underline travels to the selected tab. Material rows lead with
+  an inline glyph (`--icon-size-inline`) that says web link or document, then the name a reader recognizes
+  in the UI face at 13px medium (Jira issue key, Confluence page title or
+  `Page <id>`, web host, file name). The second line holds where it lives in mono
+  11px `--text-tertiary` (site and space, address path, folder) and ends with the
+  mentions as short marks (`You`, `Agent`, `Tool`, `MCP`, with a count above one)
+  whose full labels stay available to assistive technology. Kinds group under
+  plain headings (Confluence, Jira, Markdown, URL), the full address stays in the
+  tooltip, and the rows keep `--space-compact` insets on both sides of the `--layout-side-width` (260px) rail.
+  Past ten references one `Find in references` field heads the list outside its
+  scroll, in the global search field's language (`--surface-subtle`,
+  `--border-default`, the focus ring, `--control-compact-height`) with the pixel
+  find glyph and the placeholder `Find in N references`; a mono `--text-tertiary`
+  status under it reads `N of M` or `No references match` while a query is active.
+- Retained overflow uses one reversible disclosure whose collapse control
+  follows the expanded rows in DOM, visual, and keyboard-focus order. On desktop,
+  the rail stays viewport-bounded and its material body scrolls independently
+  while the document continues to own the primary reading scroll; at 920px and
+  below the rail enters normal flow after the info strip and drops the nested
+  scroller.
 
 ### Explorer
 
@@ -964,6 +1359,13 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
 
 ### Terminal Workspace
 
+- The Terminal stage (tab strip, pane headers, canvases and the Terminal status bar) uses the forest stage roles in both themes; inside the stage region the semantic text, surface, border, success, warning and danger roles resolve to the matching `--stage-*` roles, so shared components render as a dark island without page-specific values; the app sidebar, header and Terminal rail follow the page theme. Output body text uses `--stage-ink`; `--stage-accent` is limited to prompts, the running dot, success marks, the selected-tab edge and the cursor.
+- The Terminal status bar shows the focused pane's name and path (and branch when the product knows it) at the left and the tab summary (running, at prompt, shell counts) at the right. It does not show location, encoding or font settings.
+- The stage sets its own text color and stage values for the ghost-action, focus-halo and other roles its controls read, so its controls look the same in both themes. Its icon controls are 28px with 18px pixel glyphs; a workspace row pictures a folder, and the rail footer names the service only when it is not running normally.
+- Status is quiet and two-layered. Service-wide connection appears only when not ordinary, as the first item at the left of the Terminal status bar: `◐` in warning amber while connecting or reconnecting, `!` in stage error red when the service has stopped, each with its text (short text at 700px and below). Per-terminal state belongs to that pane's header.
+- Pane headers carry a signal, not words: the running dot and the prompt ring keep their meaning, while abnormal pane states replace the dot in the same slot — amber half circle (connecting, reconnecting, restoring screen), red `!` (service stopped), red `×` (exited), muted lock with a Take control action (read-only). The meaning is in the tooltip and accessible name. A lost connection turns every pane's signal amber at once.
+- With several panes in a tab, unfocused pane canvases use `--opacity-unfocused-pane` (0.66). This is the single recorded exception to the dim-output contrast rule; the focused pane meets it.
+
 - On supported macOS app/development web, Settings has a Terminal pane using the existing path, label,
   input and Save control family. It holds default folder/shell and one short
   future-instance hint. New and Split open directly without a per-launch form;
@@ -973,21 +1375,22 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
   All-background empty state leads to the retained-work list. These actions
   preserve the existing distinction between view removal and process termination.
 
-- Terminal extends the technical console family with an edge-to-edge workspace directly beside shared app navigation: named workspaces in the upper rail, foreground task status across groups below, background recovery/settings/management in its footer, compact top tabs and pane-header split actions, live canvas and small bottom status bar. A workspace has an optional default folder and may retain different-root tabs/panes or remain empty. Rail + creates a workspace; its ⋯ edits or removes an empty group. Retain the shared app header and an accessible logical heading; remove the large page-heading/action row. This viewport-contained Terminal exception does not change other reading routes. Its menu sits immediately above Sessions in the supported macOS app and development web.
+- Terminal extends the technical console family with an edge-to-edge workspace directly beside shared app navigation: named workspaces in the upper rail, the Agents list of foreground agent terminals across groups below, background recovery/settings/management in its footer, compact top tabs and pane-header split actions, live canvas and small bottom status bar. A workspace has an optional default folder and may retain different-root tabs/panes or remain empty. Rail + creates a workspace; its ⋯ edits or removes an empty group. Retain the shared app header and an accessible logical heading; remove the large page-heading/action row. This viewport-contained Terminal exception does not change other reading routes. Its menu sits immediately above Sessions in the supported macOS app and development web.
 - The live terminal's font alias uses the bundled, URL-only D2Coding faces, with
   the shared mono role for uncovered characters. Keep the13px default and2:1
   Hangul/Latin cell metrics without changing shell/UI typography. Disable coding
   ligatures. Wait for both faces before opening/measuring panes; a missing file
   exposes one contextual reload action rather than silently accepting fallback.
 - Each tab groups terminals and has distinct select and × actions; its toolbar + creates a tab. Right/down split icon controls belong in each pane header, beside its title, short state, folder-choice menu and ×, and inherit that clicked pane's cwd/shell. Tabs allow up to four panes: the first split chooses side-by-side or stacked panes, and three/four use a balanced2×2 grid. At the shared 700px breakpoint show one selected pane with a pane switcher, preserving the underlying processes and layout.
-- Tab background removes its strip entry and foreground task rows while retaining execution; the footer's expandable inline Background list restores/ends it and marks reported hidden completion/error; do not require a separate modal. The list owns bounded scrolling while its disclosure and utilities stay reachable. Explicit Hide reveals it; polling preserves manual collapse. Task rows expose ⋯ actions with explicit whole-tab background versus single-terminal End scope. Menus must escape rail clipping and preserve focus across refresh. Individual pane/tab × and task End are direct; service/bulk termination confirms its scope. Confirmed shell exit retires the GUI view regardless of exit code, while cleanup/input errors remain inspectable. Browser navigation never implies termination.
+- Tab background removes its strip entry and Agents rows while retaining execution; its agents stay in the footer's expandable inline Background list until the tab is restored. That list restores/ends it and marks reported hidden completion/error; do not require a separate modal. The list owns bounded scrolling while its disclosure and utilities stay reachable. Explicit Hide reveals it; polling preserves manual collapse. Agents rows expose ⋯ actions with explicit whole-tab background versus single-terminal End scope. Menus must escape rail clipping and preserve focus across refresh. Individual pane/tab × and Agents-row End are direct; service/bulk termination confirms its scope. Confirmed shell exit retires the GUI view regardless of exit code, while cleanup/input errors remain inspectable. Browser navigation never implies termination.
 - Active tab text edits inline using the Sessions editor's save/cancel/composition/failure conventions; inactive clicks select. Mouse drag, Alt+Shift+Left/Right and menu actions reorder within a workspace without changing running work. A separate tab-menu action moves membership between workspaces through a same-panel list with current check and back control; do not layer a native select over it. Terminal action rows use shared label type and compact block padding for32px desktop/40px narrow controls. Anchor the panel below its trigger when possible, flip above only for space, and bound/scroll long lists within the viewport. Preserve keyboard navigation, Escape/back, outside dismissal and focused destinations across polling. Choose-folder actions create a tab or split without changing group identity. Reuse shared focus/input/menu tokens.
 - A terminal owns input while focused. Shift+Escape moves focus to its pane menu without consuming ordinary Escape in a TUI. Other windows observe until explicit takeover. Reconnect restores supported screen state; unavailable connections and truncated history remain contextual and legible.
-- Reuse shell spacing, type, border, focus, icon and dialog roles. Terminal aliases own rail width (13rem), dialog width (36rem), tab label bound (12rem), menu minimum width (11rem), and code-surface foreground/background. Terminal shares the48px desktop header and32px search control with every other route. Its group/task controls remain32px with single-line nonredundant context; preserve40px touch controls at700px and below. The canvas fills the remaining height without a fixed cap. Its rail lists, tab strip and terminal scrollback own overflow; other routes retain their content density and page scroll. The Terminal rail collapses separately from global navigation, starts collapsed at1100px and below, and uses a closeable overlay at that width. Show one panel toggle per state: collapse in the open rail or reopen in the toolbar. Preserve narrow pane selection at700px.
+- Reuse shell spacing, type, border, focus, icon and dialog roles. Terminal aliases own rail width (13rem), dialog width (36rem), tab label bound (12rem), menu minimum width (11rem), code-surface foreground/background and the agent spinner's braille face (`--terminal-braille-font`, the system braille face because D2Coding has no braille). Terminal shares the48px desktop header and32px search control with every other route. Its group/task controls remain32px with single-line nonredundant context; preserve40px touch controls at700px and below. The canvas fills the remaining height without a fixed cap. Its rail lists, tab strip and terminal scrollback own overflow; other routes retain their content density and page scroll. The Terminal rail collapses separately from global navigation, starts collapsed at `--breakpoint-wide` (1100px) and below, and uses a closeable overlay at that width. Show one panel toggle per state: collapse in the open rail or reopen in the toolbar. Preserve narrow pane selection at700px.
 - Primary Terminal indicators share one20px slot: hidden ◇ and current selection ✓ take precedence; otherwise small filled ● requires a live reported command/program execution and same-outer-diameter hollow ◦ requires all represented panes to be live and report prompt. A group uses running if any pane reports it, prompt only if all do, otherwise an unpainted reserved slot. Unknown metadata must not fabricate idle or running, and no default question mark is shown. These marks do not assert agent thinking. Keep selection underlines/frames and neutral remembered borders in inactive windows. The tab title control retains its12rem width/ellipsis and actual × target through status updates.
-- Pass through a program-reported leading braille title glyph in a separate mono slot beside the name. Preserve manual tab names, exact reported frame changes and removal. A group represents its focused reporting pane, otherwise its first reporting pane. Update glyphs in place without disrupting title editing, drag or menu focus. A live CLI process, shell execution, output or silence does not establish agent activity. This adds no native Dock menu or inferred agent-thinking/needs-input state.
-- Shell command state is explicit in the status bar/descriptions, with completion/error/termination as separate badges when relevant. Hidden rows retain ◇ plus reported program and result indications. Use color with shape/text, preserve focus across refresh, and clear completion attention only after actual painted input focus in an active window; selection, hiding, headers or menus alone do not acknowledge it. [Terminal policy](../project/terminal.md#folder-workspace-and-status) owns metadata, lifecycle and priority.
-- On the dark pane header, use the shared light code blue/green/amber counterparts for activity/completion/error symbols; light-UI error red is insufficient there. The same glyph and accessible state name retain meaning across the two surface tones.
+- Agents lists the foreground terminals whose program reports its state (OSC 7501), never every open terminal. Each row shows the agent signal, `workspace · tab` and the app (plus the pane in a multi-pane tab) and focuses that pane. The heading keeps its count and one quiet mono toggle between `grouped`, the default workspace, tab and pane order, and `priority`: blocked, error, done, working, idle, most recent first. With no reporting agent the list says so in one line. [Terminal policy](../project/terminal.md#program-status) owns parsing, lifecycle and the seen rule.
+- Agent signals share the mono program slot beside the name in pane headers, tabs, Agents rows and Background rows: working is a braille spinner LocalBrain draws at `--motion-spinner-frame` from the program's report (a still dot under reduced motion), blocked a `?`, done a star, idle a ring and error a `!`. Working and done use the signal text role, blocked the warning role, error the danger role and idle the tertiary text role, so the stage resolves them to `--stage-accent`, `--stage-warn`, `--stage-err` and `--stage-dim`. The app, state and blocked kind live in the tooltip and accessible name. A tab or Background row shows its most urgent agent; an abnormal pane signal takes the pane header first. A program that does not report keeps its leading braille title glyph in the same slot as presentation only: preserve manual tab names, exact reported frame changes and removal, and represent a group's focused reporting pane, otherwise its first. Update signals in place without disrupting title editing, drag or menu focus. A live CLI process, shell execution, output, title text or silence never establishes agent state. This adds no native Dock menu.
+- Shell command state is explicit in pane descriptions and tooltips, with completion/error/termination as separate badges when relevant. Hidden rows retain ◇ plus reported program and result indications. Use color with shape/text, preserve focus across refresh, and clear completion attention only after actual painted input focus in an active window; selection, hiding, headers or menus alone do not acknowledge it. [Terminal policy](../project/terminal.md#folder-workspace-and-status) owns metadata, lifecycle and priority.
+- On the dark stage, symbols use the stage roles: `--stage-accent` for running and completion, `--stage-warn` for connecting, restoring and waiting, `--stage-err` for stopped, exited and failed, and `--stage-dim` for read-only. Light-theme feedback colors are not used on the stage. The same glyph and accessible state name keep their meaning on both surface tones.
 - Keep primary UI to actions and current state. Setup, failures, ownership and termination consequences appear only in their relevant region; detailed lifecycle and CLI usage belong in Docs.
 - An unclean manager loss warns that previous work may remain; an empty new list must not imply confirmed termination. Failed termination stays visible and retryable. Composition input retains ownership before the Shift+Escape menu shortcut is considered.
 
@@ -1030,9 +1433,13 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
 - Keyboard focus is always visible and follows the same order as the visual reading path.
 - Status, selection, validation, and availability never depend on color alone.
 - Touch-oriented controls use the narrow minimum control height and retain adequate separation.
-- `prefers-reduced-motion` removes nonessential translation, pulsing, and animated skeletons.
+- `prefers-reduced-motion` removes nonessential translation, pulsing, and animated skeletons. Live indicators stop on their still glyph, entrances end immediately, the Home sculpture shows only its final frame, and no information is lost.
+- Theme follows the operating system appearance by default; an explicit Light or Dark choice in Settings overrides it, and System returns to following the OS. The chosen theme applies before first paint, so no page flashes the other theme.
+- Both themes meet the same contrast rules. Body and secondary text reach 4.5:1 on their owning surfaces; control boundaries and essential graphics reach 3:1; disabled text is exempt but stays distinguishable from enabled text by more than color.
 - Shell, header, and content transitions do not flash a blank or intermediate implementation state during ordinary navigation.
 - Korean, English, long identifiers, and mixed-script content remain contained without clipping.
+- Dates and times use one numeric form in the saved time zone: `2026-11-17 15:19` (24-hour), shortened to `11-17`, `2026-11-17`, `11-17 15:19` or `15:19` where space or context calls for it, and read in mono beside other numbers.
+- Korean text wraps between words (`word-break: keep-all` on the document), so a word never splits across lines. Unbroken tokens such as paths, IDs and URLs keep their element's `overflow-wrap: anywhere` fallback.
 
 ## 13. Implementation Rules
 
@@ -1041,6 +1448,7 @@ Session and Subsession metadata, copy feedback and conversation role/completion 
 - Components consume semantic tokens only. If a role is missing, add a reusable semantic alias before implementing the component.
 - Templates contain structure, state classes, and content; they do not contain design values or page-local inline styling.
 - Breakpoint behavior follows Section 7 and Section 11. A page does not introduce a private breakpoint without a constitution update.
+- In the dark theme the body renders text with grayscale antialiasing (`-webkit-font-smoothing: antialiased`, `-moz-osx-font-smoothing: grayscale`), because macOS's default smoothing dilates light strokes on a dark ground and reads heavy. Light mode keeps the platform default, and pixel type keeps `none`.
 - New domain states are added to Section 8 before they are rendered.
 - Current code and schema remain implementation truth for behavior. A durable visual rule changes here before implementation adopts a different contract.
 
@@ -1055,9 +1463,13 @@ AI may:
 
 AI may not:
 
-- treat the Figma source, `DESIGN.md`, or one existing screen as the complete system
+- treat an upstream source, `DESIGN.md`, or one existing screen as the complete system
 - introduce commerce patterns, speculative controls, unsupported state values, or external write behavior
 - invent raw colors, spacing, radii, shadows, motion, or private breakpoints in a component
+- add gradients, glows, glass, blur, emoji, decorative illustration, stat-card grids, or a second accent hue to make a screen look finished
+- use the pixel font for body text, long names or content, or mix another icon family into the pixel icon set
+- add looping, bouncing or attention-seeking motion outside the live indicators defined in Section 6
+- show a status badge for an ordinary state (connected, ready, idle) that the quiet-status rule keeps hidden
 - replace LocalBrain's navigation or Workstream hierarchy with a generic dashboard pattern
 - hide provenance, errors, or unavailable evidence to make a screen look cleaner
 
@@ -1067,8 +1479,9 @@ Any durable change to visual DNA, primitive families, semantic roles, shell geom
 
 | Family | Current surfaces | Durable constraints |
 |---|---|---|
-| Overview and dashboard | Dashboard, Sessions Dashboard | Dashboard shows one daily work-based article: context, preserved code, numbered explanatory sections, takeaway, then a collapsed optional question. A desktop contents/reference rail supports reading; compact screens place references below. Explicit reading and assisted-practice actions retain their separate meanings; selection guidance and complete evidence belong to library/reader; metrics are not decorative |
-| Browse and inventory | 자동 작업, Workstreams, Sessions, Projects, Sources, Search | supports filtering, long labels, empty results, source identity, and stable row/card metadata; Auto Work keeps inferred groups separate from user-defined Workstreams and uses source-backed adjacent or sequential detail |
+| Home | Home (`/`) | one calm entry screen: the LOCAL BRAIN sand sculpture plays once on entry, its brightest strokes in `--signal-text` in both themes, then the mark, one line of purpose, at most three start actions and one quiet summary line. No feed, stat cards or promotion. |
+| Overview and dashboard | Learning Dashboard, Sessions Dashboard | Dashboard shows one daily work-based article: context, preserved code, numbered explanatory sections, takeaway, then a collapsed optional question. A desktop contents/reference rail supports reading; compact screens place references below. Explicit reading and assisted-practice actions retain their separate meanings; selection guidance and complete evidence belong to library/reader; metrics are not decorative |
+| Browse and inventory | Auto Work, Workstreams, Sessions, Projects, Sources, Search | supports filtering, long labels, empty results, source identity, and stable row/card metadata; Auto Work keeps inferred groups separate from user-defined Workstreams and uses source-backed adjacent or sequential detail |
 | Detail and read | Lesson, Session, Subsession, Document, local Resource | prioritizes readable body width, source metadata, deep links and long technical content; lesson response precedes feedback, with explicit explanation-first access and self-assessment; code/command lessons keep essential conditions and numbered source visible beside reasoning, stack at the shared compact breakpoint, contain long lines locally, and use document flow for tall content; unsaved draft and saved response states stay distinct |
 | Workstream workspace | Workstream detail | preserves Workstream → Thread → evidence hierarchy and separates confirmed organization from Suggestions |
 | Explorer | Auto Work full-history affinity, Atlassian, Local Contexts, Schema, Session Workflow Focus | preserves source, subject, or Episode selection; hierarchy/tree/table/time orientation; progressive preview or Trace; unreadable, missing, honestly unassigned, unconnected, partial, and diagram-unavailable states; affinity remains undirected observation rather than persisted work identity, Workflow Focus keeps artifacts subordinate to Episodes on fixed lanes, and Atlassian keeps top service scopes outside its domain-first hierarchy |

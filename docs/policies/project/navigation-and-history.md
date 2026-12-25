@@ -115,7 +115,7 @@ move its hint. Escape, blur, viewport movement, pagehide and modal ownership
 dismiss pointer help; hovering the help itself keeps it readable. Automatic
 keyboard scrolling reanchors a focused menu hint; explicit wheel/key movement
 dismisses it. Composition keys remain owned by the input/IME. Native title hints do
-not compete. Google Material Symbols SVGs and license are bundled locally.
+not compete. The 9×9 pixel icon set is bundled locally (`apps/web/static/icons/pixel-icons.svg`).
 
 Tooltip geometry is measured only after its fixed-position stylesheet applies.
 WKWebView may run the controller before CSS is ready: do not cache an absent

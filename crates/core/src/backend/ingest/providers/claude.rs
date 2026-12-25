@@ -54,6 +54,7 @@ fn user_text(text: &str, human_origin: bool) -> Cow<'_, str> {
             ("<local-command-stdout>", "</local-command-stdout>"),
             ("<local-command-stderr>", "</local-command-stderr>"),
             ("<local-command-caveat>", "</local-command-caveat>"),
+            ("<task-notification>", "</task-notification>"),
         ]
         .into_iter()
         .any(|(open, close)| text.starts_with(open) && text.ends_with(close))
@@ -63,9 +64,19 @@ fn user_text(text: &str, human_origin: bool) -> Cow<'_, str> {
     slash_command(text).unwrap_or(Cow::Borrowed(text))
 }
 
+/// Newer transcripts record where a user record came from. Records the harness wrote, such as
+/// background task notifications or messages from other sessions, are not a person's prompt.
+fn harness_record(record: &Value) -> bool {
+    record["promptSource"] == "system"
+        || matches!(
+            record["origin"]["kind"].as_str(),
+            Some("task-notification" | "peer")
+        )
+}
+
 fn user_content(record: &Value, content: &Value) -> String {
     // Compaction summaries may also have turnOrigin=human.
-    if record["isCompactSummary"] == true {
+    if record["isCompactSummary"] == true || harness_record(record) {
         return String::new();
     }
     let human_origin = record["origin"]["kind"] == "human";
@@ -81,6 +92,31 @@ fn user_content(record: &Value, content: &Value) -> String {
         .filter(|text| !text.is_empty())
         .collect::<Vec<_>>()
         .join("\n\n")
+}
+
+/// A prompt a person typed while the agent was working is recorded only as a `queued_command`
+/// attachment, which background task notifications and other sessions also use.
+fn queued_prompt(record: &Value) -> Option<String> {
+    let attachment = &record["attachment"];
+    if attachment["type"] != "queued_command"
+        || attachment["origin"]["kind"] != "human"
+        || truth(&attachment["isMeta"])
+        || truth(&record["isMeta"])
+        || attachment["commandMode"]
+            .as_str()
+            .is_some_and(|mode| mode != "prompt")
+    {
+        return None;
+    }
+    let text = user_text(&text_from_content(&attachment["prompt"]), true).into_owned();
+    (!text.is_empty()).then_some(text)
+}
+
+/// Claude user text stored under an earlier Session revision, read with the current rules when
+/// its original is gone; those records carried no origin, so wrappers count as generated.
+pub(crate) fn stored_user_text(text: &str) -> Option<String> {
+    let text = user_text(text, false);
+    (!text.is_empty()).then(|| text.into_owned())
 }
 
 pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession> {
@@ -111,6 +147,7 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
     let mut reasons: HashMap<(String, i64), HashSet<String>> = HashMap::new();
     let mut usages = HashMap::new();
     let mut calls: HashMap<String, ApprovedResourceCall> = HashMap::new();
+    let mut queued = Vec::new();
     let lines = JsonLines::new(path)?;
     let source_json = lines.source();
     let mut skills = skills::Collector::new("claude", source_json.clone());
@@ -125,18 +162,27 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
         if !sub && truth(&record["sessionId"]) {
             session.external_id = source_json.python_string(&record["sessionId"]);
         }
-        if truth(&record["cwd"]) {
-            session.cwd_raw = Some(
-                record["cwd"]
-                    .as_str()
-                    .ok_or_else(|| {
-                        BackendError::invalid("source_path", "Native cwd must be a string")
-                    })?
-                    .into(),
-            );
+        let cwd = if truth(&record["cwd"]) {
+            Some(record["cwd"].as_str().ok_or_else(|| {
+                BackendError::invalid("source_path", "Native cwd must be a string")
+            })?)
+        } else {
+            None
+        };
+        // A Session belongs to the folder it started in, where Claude keeps and resumes it; a later `cd`
+        // into a subfolder or an added directory does not move it. Its branch is the latest one recorded
+        // while it worked inside that folder.
+        if session.cwd_raw.is_none() {
+            session.cwd_raw = cwd.map(Into::into);
         }
         if let Some(branch) = nonempty(&record["gitBranch"]) {
-            session.git_branch = Some(branch);
+            let inside = match (cwd, session.cwd_raw.as_deref()) {
+                (Some(cwd), Some(start)) => Path::new(cwd).starts_with(start),
+                _ => true,
+            };
+            if inside {
+                session.git_branch = Some(branch);
+            }
         }
         let timestamp = string(&record["timestamp"]);
         if let Some(t) = &timestamp {
@@ -153,6 +199,13 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
                 if !prompt.is_empty() {
                     explicit = Some(title(&prompt, &stem));
                 }
+            }
+            continue;
+        }
+        if kind == "attachment" {
+            if let Some(text) = queued_prompt(&record) {
+                let fallback = stable_id(&["claude", &session.external_id, &line.to_string(), "queued"]);
+                queued.push((line, timestamp.clone(), native_event_id(&record, &fallback), text));
             }
             continue;
         }
@@ -341,6 +394,40 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
         for index in indexes {
             session.events[index].message_phase = phase.map(Into::into);
         }
+    }
+    // Queued prompts join the conversation at their own line unless the next user record repeats them
+    // (Claude Code sends the queued prompt as that record). The same words typed elsewhere in the Session,
+    // such as a recurring "continue", do not hide a queued prompt.
+    let users: Vec<(i64, Option<String>)> = session
+        .events
+        .iter()
+        .filter(|event| event.event_type == "message" && event.role.as_deref() == Some("user"))
+        .map(|event| (event.source_line, event.text.clone()))
+        .collect();
+    let mut joined = false;
+    for (line, timestamp, native, text) in queued {
+        let next = users
+            .iter()
+            .filter(|(user_line, _)| *user_line > line)
+            .min_by_key(|(user_line, _)| *user_line);
+        if next.is_some_and(|(_, user_text)| user_text.as_deref() == Some(text.as_str())) {
+            continue;
+        }
+        let event = message(
+            "claude",
+            &session.external_id,
+            line,
+            "user",
+            timestamp.clone(),
+            text.clone(),
+        );
+        let id = event.event_id.clone();
+        evidence::visible(&mut session, &text, "user", line, &id, &native, timestamp.as_deref());
+        session.events.push(event);
+        joined = true;
+    }
+    if joined {
+        session.events.sort_by_key(|event| (event.sequence, event.source_line));
     }
     let fallback = session
         .cwd_raw

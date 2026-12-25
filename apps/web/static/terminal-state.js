@@ -9,6 +9,41 @@ export function programTitle(name) {
   return prefix ? {indicator: prefix[1], title: name.slice(prefix[0].length)} : {indicator: '', title: name};
 }
 
+// A program's own OSC 7501 report. `seen` is the last change this view showed with painted input
+// focus: a seen result rests as idle while its program is in the foreground and leaves once it ended.
+const AGENT = {
+  blocked: {priority: 0, icon: 'question_mark', label: '에이전트 응답 대기'},
+  error: {priority: 1, icon: 'priority_high', label: '에이전트 오류'},
+  done: {priority: 2, icon: 'star', label: '에이전트 완료 · 확인 전'},
+  working: {priority: 3, icon: null, label: '에이전트 작업 중'},
+  idle: {priority: 4, icon: 'radio_button_unchecked', label: '에이전트 쉬는 중'},
+};
+const AGENT_KIND = {permission: '허락 필요', question: '질문', auth: '로그인 필요'};
+export function agentState(term, seen = 0) {
+  const program = term.program;
+  if (!program || term.state !== 'running' || term.error || term.inputError || term.closing) return null;
+  let key = program.state;
+  if ((key === 'done' || key === 'error') && program.change <= seen) {
+    if (program.ended) return null;
+    key = 'idle';
+  }
+  const agent = AGENT[key];
+  if (!agent) return null;
+  const kind = key === 'blocked' && AGENT_KIND[program.kind] ? ' · ' + AGENT_KIND[program.kind] : '';
+  return {key, icon: agent.icon, priority: agent.priority, label: agent.label + kind,
+    app: program.app || '', change: program.change};
+}
+
+// Agents rail order: grouped follows workspace, tab and pane order; priority puts the
+// states that need the user first and the most recent change first within a state.
+export function agentRows(entries, mode = 'grouped') {
+  const rows = [...entries];
+  if (mode === 'priority') {
+    rows.sort((a, b) => a.agent.priority - b.agent.priority || b.agent.change - a.agent.change);
+  }
+  return rows;
+}
+
 export function terminalIndicator(terms, {current = false, hidden = false} = {}) {
   if (hidden) return {key: 'hidden', icon: 'view_diamond', label: '백그라운드'};
   if (current) return {key: 'current', icon: 'check', label: '현재 선택'};

@@ -370,6 +370,12 @@ single linked checkbox in the detailed backlog below.
 - [ ] Add batch review, filters, sorting,
   and clear pending, accepted, rejected, restored, and superseded states.
 - [ ] Measure retrieval precision and missed-resource rates with synthetic local fixtures before changing ranking rules.
+- [ ] **Stable conversation paging (from the 2026-12-25 session closeout code
+  review).** The reader loads a long conversation by positional offset
+  ([FIX-0135](../fix/fix-0135-session-conversation-paging.md)). A Sync that inserts,
+  removes or reorders a Session's messages between page loads, such as a contract
+  repair reparse, can repeat or skip messages in an open reader. Page by a stable
+  cursor (the last loaded event's sequence and id) instead.
 
 ## P1 - External Sources
 
@@ -423,7 +429,7 @@ and execution from the shared ZIP remain distinct from local verification.
   or agent calls. AI indexing independent control remains deferred.
 
 - [ ] Close FEAT-0019's direct rendered evidence gap at `1440`, `700`, and `320`, including selector geometry, same-row containment, and the Session-only source summary.
-- [ ] Capture the Sessions `동기화` working, success, failure, focus, and scope-preservation states from a browser after a warm-cache revisit; versioned assets, local HTTP synchronization, and human PRD-0002 acceptance are complete, so this is non-blocking regression evidence.
+- [ ] Capture the Sessions **Sync** working, success, failure, focus, and scope-preservation states from a browser after a warm-cache revisit; versioned assets, local HTTP synchronization, and human PRD-0002 acceptance are complete, so this is non-blocking regression evidence.
 - [ ] Decide whether packaged development reload is needed. The native web bundle
   supports `localbrain serve` with loopback host and port options. Source changes
   use the explicit rebuild and restart in the [Developer Guide](../../policies/project/developer-guide.md).
@@ -432,6 +438,22 @@ and execution from the shared ZIP remain distinct from local verification.
 - [ ] Add performance tests using large synthetic Session and document sets.
 - [ ] Audit keyboard navigation, focus, contrast, empty states, long text, and narrow viewports.
 - [ ] Add a default `<meta name="description">` to the shared server-rendered shell and recheck Lighthouse SEO.
+- [ ] Stabilize two timing-sensitive Rust tests. In full parallel workspace runs,
+  `native_cli_entrypoints_doctor_and_passive_status_need_no_python_or_database`
+  (2026-12-07: `lb terminal list --json` reported the background service
+  unavailable) and `native_service_reuses_workers_switches_model_and_cancels_disconnected_job`
+  (2026-12-25: no worker event within its 3-second wait) each failed once and passed
+  when rerun alone; the 2026-12-25 closeout runs passed in full.
+- [ ] A terminal started by a build before [FIX-0132](../fix/fix-0132-zsh-shim-history-file.md)
+  keeps the earlier six-file zsh shim launcher as its shell. Splitting that pane
+  after an update fails with the shim check message, because the check now accepts
+  only the three-file shim. The documented update stops the Terminal service first;
+  if a running service across an update must be supported, start an earlier
+  launcher's zsh through the current shim instead (closeout code review, 2026-12-25).
+- [ ] Agent state ([FEAT-0183](../feature/feat-0183-agent-state-signals.md)): a second
+  `done` or `error` report that follows an already seen one without a `working`
+  report in between keeps the earlier change number, so the Agents rail can show it
+  as already seen (closeout code review, 2026-12-25; minor).
 - [ ] Add structured migrations and release compatibility checks before distributing builds.
 - [x] Build and locally exercise the original Tauri/Apple Silicon app with its
   bundled Python runtime. The later [native cutover](../evaluation/eval-0177-python-free-backend.md)
@@ -462,3 +484,9 @@ and execution from the shared ZIP remain distinct from local verification.
 - [ ] What evidence threshold permits an automatic Suggestion instead of requiring manual search.
 - [ ] Whether initial topic analysis should use deterministic rules, a local model, or an approved model.
 - [ ] Which minimum checkpoint fields provide enough resume value without becoming a documentation burden.
+- [ ] The language of the remaining Korean product copy and whether to add an i18n
+  mechanism. Under [PRD-0032](../prd/prd-0032-phosphor-desk-design-replacement.md)
+  the owner made the Sessions screens (2026-12-06) and the shared chrome (navigation,
+  header search, skip link and breadcrumb landmark; 2026-12-25) English. The Auto Work
+  page, the Settings dialog, the first-run setup notice, other screens and the macOS
+  app menu keep their copy; the in-app Docs stay bilingual.

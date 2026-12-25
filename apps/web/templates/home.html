@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}LocalBrain{% endblock %}
+{% block content %}
+<section class="home" aria-labelledby="home-title">
+  <h1 id="home-title" class="sr-only">LocalBrain</h1>
+  <div class="home-stage" data-home-sculpture>
+    <canvas role="img" aria-label="LOCAL BRAIN"></canvas>
+  </div>
+  <button type="button" class="home-replay shell-icon-button" data-home-replay aria-label="다시 보기" data-shell-tooltip="다시 보기">{{ icon('progress_activity') }}</button>
+  {{ brand_mark('home-mark') }}
+  <p class="home-purpose">Claude·Codex 세션과 문서, 터미널 작업을 이 컴퓨터에서 이어 갑니다.</p>
+  <nav class="home-actions" aria-label="시작">
+    {% if terminal_available | default(false) %}<a class="secondary-button" href="/terminal">{{ icon('terminal') }}Terminal</a>{% endif %}
+    <a class="secondary-button" href="/sessions">{{ icon('chat_bubble') }}Sessions</a>
+    <a class="secondary-button" href="/context">{{ icon('folder_open') }}Local Contexts</a>
+  </nav>
+  <p class="home-summary">모든 기록은 이 컴퓨터에만 저장됩니다.</p>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', path='/home-sculpture.js') }}?v={{ asset_version }}" defer></script>{% endblock %}

@@ -182,7 +182,7 @@ try {
   await navigate('/sessions');
   await evaluate('__qa.hold=true;__qa.watch()'); await click('.settings-gear');
   await wait('__qa.release.length>0 && __qa.frames.some(f=>f.pending)');
-  assert(await evaluate(`JSON.stringify([...document.querySelectorAll('[data-general-form] [data-select-value]')].map(n=>n.textContent))===JSON.stringify(['Local Context','Europe/Paris'])`),'resolved labels before settings read');
+  assert(await evaluate(`JSON.stringify([...document.querySelectorAll('[data-general-form] [data-select-value]')].map(n=>n.textContent))===JSON.stringify(['Local Context','시스템 설정','Europe/Paris'])`),'resolved labels before settings read');
   await capture('settings-pending');
   await evaluate('__qa.hold=false;__qa.release.splice(0).forEach(resolve=>resolve())');
   await wait('__qa.frames.some(f=>!f.pending) && __qa.frames.length>1');

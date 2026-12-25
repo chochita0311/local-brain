@@ -12,15 +12,18 @@ fi
 
 candidate_list="$(mktemp)"
 content_list="$(mktemp)"
-email_content_list="$(mktemp)"
+excepted_list="$(mktemp)"
 local_content_list="$(mktemp)"
 regex_patterns="$(mktemp)"
 fixed_patterns="$(mktemp)"
 local_patterns="$(mktemp)"
+exceptions="$(mktemp)"
+found="$(mktemp)"
+allowed="$(mktemp)"
 matches="$(mktemp)"
 
 cleanup() {
-  rm -f "$candidate_list" "$content_list" "$email_content_list" "$local_content_list" "$regex_patterns" "$fixed_patterns" "$local_patterns" "$matches"
+  rm -f "$candidate_list" "$content_list" "$excepted_list" "$local_content_list" "$regex_patterns" "$fixed_patterns" "$local_patterns" "$exceptions" "$found" "$allowed" "$matches"
 }
 trap cleanup EXIT
 
@@ -29,13 +32,22 @@ git ls-files --cached --others --exclude-standard -z > "$candidate_list"
 failed=0
 candidate_count=0
 email_pattern='[[:alnum:]._%+-]+@[[:alnum:].-]+\.[A-Za-z]{2,}'
-email_fixture=""
 
+# Reviewed file and match exceptions live in .privacy-allowlist; the fixed rules above and the script's own
+# exclusion below are the only others, and forbidden file types and runtime paths cannot be excepted.
+# A line without a tab is one exact path: it admits a reviewed binary or media file and skips the local denylist
+# for that file, while the secret, personal-path, email and Git identity checks still apply to it. A
+# "path<TAB>match" line accepts exactly that match of every content check in that one file; every other match
+# in the file is still reported.
 is_allowlisted() {
   local candidate="$1"
   [[ -f .privacy-allowlist ]] || return 1
-  awk 'NF && $1 !~ /^#/ { print }' .privacy-allowlist | grep -Fqx -- "$candidate"
+  awk -F '\t' 'NF == 1 && $1 !~ /^#/ { print }' .privacy-allowlist | grep -Fqx -- "$candidate"
 }
+if [[ -f .privacy-allowlist ]]; then
+  awk -F '\t' 'NF == 2 && $1 !~ /^#/ { print $1 "\t" $2 }' .privacy-allowlist > "$exceptions"
+fi
+exception_paths=$'\n'"$(cut -f1 "$exceptions" | sort -u)"$'\n'
 
 while IFS= read -r -d '' file; do
   # Removed tracked paths are history, not files in the publication candidate.
@@ -70,14 +82,14 @@ while IFS= read -r -d '' file; do
   esac
 
   if [[ "$file" != "scripts/check-repo-privacy.sh" ]]; then
-    printf '%s\0' "$file" >> "$content_list"
-    if [[ "$file" == "crates/core/tests/native_rendering_fixtures/code_literals.json" ]]; then
-      email_fixture="$file"
+    # The list itself names every reviewed match, so it is checked against all of them.
+    if [[ "$file" == ".privacy-allowlist" || "$exception_paths" == *$'\n'"$file"$'\n'* ]]; then
+      printf '%s\0' "$file" >> "$excepted_list"
     else
-      printf '%s\0' "$file" >> "$email_content_list"
-    fi
-    if ! is_allowlisted "$file"; then
-      printf '%s\0' "$file" >> "$local_content_list"
+      printf '%s\0' "$file" >> "$content_list"
+      if ! is_allowlisted "$file"; then
+        printf '%s\0' "$file" >> "$local_content_list"
+      fi
     fi
   fi
 done < "$candidate_list"
@@ -117,18 +129,29 @@ if [[ -s "$content_list" ]]; then
   if [[ -s "$local_patterns" && -s "$local_content_list" ]]; then
     xargs -0 rg -l -F -i -w --no-messages -f "$local_patterns" -- < "$local_content_list" >> "$matches" || true
   fi
+  xargs -0 rg -l --no-messages -- "$email_pattern" < "$content_list" >> "$matches" || true
 fi
 
-if [[ -s "$email_content_list" ]]; then
-  xargs -0 rg -l --no-messages -- "$email_pattern" < "$email_content_list" >> "$matches" || true
-fi
-if [[ -n "$email_fixture" ]]; then
-  # Review complete tokens so one allowed autolink cannot hide another address.
-  if rg -o --no-filename --no-messages -- "$email_pattern" "$email_fixture" \
-    | grep -Fvx -- 'person@example.test' >/dev/null; then
-    printf '%s\n' "$email_fixture" >> "$matches"
+# A file with reviewed matches is checked match by match, as text, so one reviewed match cannot hide another.
+while IFS= read -r -d '' file; do
+  : > "$found"
+  rg -a -o --no-filename --no-messages -f "$regex_patterns" -- "$file" >> "$found" || true
+  if [[ -s "$fixed_patterns" ]]; then
+    rg -a -o --no-filename --no-messages -F -f "$fixed_patterns" -- "$file" >> "$found" || true
   fi
-fi
+  if [[ -s "$local_patterns" ]] && ! is_allowlisted "$file"; then
+    rg -a -o --no-filename --no-messages -F -i -w -f "$local_patterns" -- "$file" >> "$found" || true
+  fi
+  rg -a -o --no-filename --no-messages -- "$email_pattern" "$file" >> "$found" || true
+  if [[ "$file" == ".privacy-allowlist" ]]; then
+    cut -f2 "$exceptions" > "$allowed"
+  else
+    awk -F '\t' -v path="$file" '$1 == path { print $2 }' "$exceptions" > "$allowed"
+  fi
+  if grep -Fvx -f "$allowed" "$found" >/dev/null; then
+    printf '%s\n' "$file" >> "$matches"
+  fi
+done < "$excepted_list"
 
 if [[ -s "$matches" ]]; then
   printf 'privacy check found sensitive content patterns in:\n' >&2

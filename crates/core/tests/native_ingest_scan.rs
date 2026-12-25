@@ -233,7 +233,10 @@ fn claude_revision_rebuilds_conversation_and_search_from_available_source() {
     assert_eq!(current["event_count"], 2);
     assert_eq!(f.one("activity_events"), command);
     assert_eq!(f.one("usage_records"), usage);
-    assert_eq!(f.one("source_files")["session_contract_version"], 9);
+    assert_eq!(
+        f.one("source_files")["session_contract_version"],
+        ingest::CLAUDE_SESSION_REVISION
+    );
     assert_eq!(
         f.one("session_reference_evidence")["normalized_url"],
         "https://example.test/authored"

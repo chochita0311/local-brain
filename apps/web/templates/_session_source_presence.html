@@ -1,6 +1,28 @@
-{% macro original_presence(session, show_present=false) -%}
+{# Original presence is one English word (Available, Missing, Unverified) with no hover. Under the detail
+   strip's Source label the word stands alone; inline in a row it names its subject (Source missing), so it
+   never reads as a second path state. When LocalBrain last looked is text for assistive technology; a
+   reason, when there is one, is also the word's only hover help (shared tooltip). #}
+{% macro original_presence(session, show_present=false, inline=false) -%}
   {% set state = session.source_presence_state | default('UNKNOWN', true) %}
   {% if show_present or state != 'PRESENT' %}
-    <span class="session-original-state is-{{ state | lower }}{% if state == 'MISSING' %} missing-label{% endif %}" data-original-presence="{{ state }}"{% if session.source_presence_error | default(none) and state != 'PRESENT' %} title="{{ session.source_presence_error }}"{% endif %}>{{ value_label('source-file.presence-state', state) }}</span>
+    {% set checked = session.source_presence_checked_at | default(none) %}
+    {% set reason = session.source_presence_error | default(none) if state != 'PRESENT' else none %}
+    {% set word = value_label('source-file.presence-state', state) %}
+    <span class="session-original-state is-{{ state | lower }}" data-original-presence="{{ state }}"{% if reason %} data-shell-tooltip="{{ reason }}"{% endif %}>{{ (('source ' if inline == 'lower' else 'Source ') ~ (word | lower)) if inline and state in ['MISSING', 'UNKNOWN'] else word }}{% if checked or reason %}<span class="sr-only">{% if reason %}, {{ reason }}{% endif %}{% if checked %}, last checked <time datetime="{{ checked }}" data-local-time>{{ checked }}</time>{% endif %}</span>{% endif %}</span>
   {% endif %}
+{%- endmacro %}
+{# A list row names what is missing in one phrase at the end of its second line: the recorded path, the
+   original Session file, or both as "Path, source missing", so two states never split the path and branch. #}
+{% macro row_state(session) -%}
+  {% set path_missing = session.exists_now == 0 %}
+  {% set source_state = session.source_presence_state | default('UNKNOWN', true) %}
+  {% if path_missing or source_state != 'PRESENT' -%}
+    <span class="session-row-state">
+      {%- if path_missing -%}
+        <span class="missing-label">{% if source_state == 'MISSING' %}Path<span class="sr-only"> missing</span>{% else %}Path missing{% endif %}</span>
+        {%- if source_state == 'MISSING' %}<span class="session-row-state-join">, </span>{% elif source_state == 'UNKNOWN' %}<span class="session-row-state-join"> · </span>{% endif -%}
+      {%- endif -%}
+      {{ original_presence(session, inline=('lower' if path_missing else true)) }}
+    </span>
+  {%- endif %}
 {%- endmacro %}

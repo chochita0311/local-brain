@@ -1,8 +1,8 @@
 'use strict';
 
-// Shared by headless reports and browser rendering; matches the design's code
-// surface/white foreground. Palette values are the pinned xterm6 defaults.
-const DEFAULT_THEME = Object.freeze({background: '#191919', foreground: '#ffffff', cursor: '#ffffff'});
+// Shared by headless reports and browser rendering; matches the design's forest
+// stage background, stage ink and accent cursor. Palette values are the pinned xterm6 defaults.
+const DEFAULT_THEME = Object.freeze({background: '#151a18', foreground: '#c6cfc9', cursor: '#8fd6a3'});
 const ANSI = [0x2e3436, 0xcc0000, 0x4e9a06, 0xc4a000, 0x3465a4, 0x75507b, 0x06989a, 0xd3d7cf,
   0x555753, 0xef2929, 0x8ae234, 0xfce94f, 0x729fcf, 0xad7fa8, 0x34e2e2, 0xeeeeec];
 const rgb = value => [value >>> 16 & 255, value >>> 8 & 255, value & 255];

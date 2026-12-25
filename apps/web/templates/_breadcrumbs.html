@@ -1,0 +1,10 @@
+{# App-header location for detail screens: the section, any parent, then the current item. #}
+{% macro breadcrumbs(items) -%}
+  <nav class="header-breadcrumbs" aria-label="Breadcrumb" data-tauri-drag-region="false">
+    <ol>
+      {% for item in items %}
+        <li>{% if item.href and not loop.last %}<a href="{{ item.href }}" data-shell-tooltip="{{ item.label }}" data-tooltip-overflow>{{ item.label }}</a>{% else %}<span aria-current="page" data-shell-tooltip="{{ item.label }}" data-tooltip-overflow>{{ item.label }}</span>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </nav>
+{%- endmacro %}

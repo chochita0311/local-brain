@@ -8,11 +8,16 @@ use localbrain_core::backend::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::{fs, os::unix::fs::MetadataExt, path::Path, sync::Mutex, time::SystemTime};
+use std::{
+    collections::VecDeque, fs, os::unix::fs::MetadataExt, path::Path, sync::Mutex,
+    time::SystemTime,
+};
 
 const CACHE_FILE: &str = "sessions-dashboard.json";
 const CACHE_VERSION: u32 = 1;
 const CACHE_LIMIT: u64 = 4 * 1024 * 1024;
+/// Other scopes recently viewed in this process; each holds one rendered usage summary.
+const SCOPE_LIMIT: usize = 12;
 
 #[derive(Serialize, Deserialize, PartialEq, Eq)]
 struct FileRevision {
@@ -115,9 +120,17 @@ impl Snapshot {
     }
 }
 
+struct ScopeEntry {
+    key: String,
+    day: NaiveDate,
+    database: DatabaseRevision,
+    usage: Value,
+}
+
 #[derive(Default)]
 pub(crate) struct UsageDashboardCache {
     writer: Mutex<()>,
+    scopes: Mutex<VecDeque<ScopeEntry>>,
 }
 
 impl UsageDashboardCache {
@@ -178,6 +191,52 @@ impl UsageDashboardCache {
                 let _ = snapshot.save(config);
                 return Ok(snapshot.usage);
             }
+        }
+        Ok(usage)
+    }
+
+    /// A scope other than the default (another view, source, metric, breakdown or range) keeps
+    /// its last summary in memory for the same database revision and local day, so returning to
+    /// it shows at once; any database write or a new day computes it again.
+    pub(crate) fn scope(
+        &self,
+        config: &Config,
+        options: &UsageOptions,
+        compute: impl FnOnce() -> Result<Value>,
+    ) -> Result<Value> {
+        let day = clock::local_day(Utc::now(), &options.timezone_name)?;
+        let key = format!(
+            "{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}\u{1f}{}",
+            options.view,
+            options.source,
+            options.metric,
+            options.breakdown,
+            options.from_value.as_deref().unwrap_or_default(),
+            options.to_value.as_deref().unwrap_or_default(),
+            options.timezone_name,
+            options.visible_only
+        );
+        let database = DatabaseRevision::read(&config.database_path)?;
+        let scopes = || self.scopes.lock().unwrap_or_else(|error| error.into_inner());
+        if let Some(entry) = scopes()
+            .iter()
+            .find(|entry| entry.key == key && entry.day == day && entry.database == database)
+        {
+            return Ok(entry.usage.clone());
+        }
+        let usage = compute()?;
+        if DatabaseRevision::read(&config.database_path).is_ok_and(|after| after == database) {
+            let mut scopes = scopes();
+            scopes.retain(|entry| entry.key != key);
+            if scopes.len() == SCOPE_LIMIT {
+                scopes.pop_front();
+            }
+            scopes.push_back(ScopeEntry {
+                key,
+                day,
+                database,
+                usage: usage.clone(),
+            });
         }
         Ok(usage)
     }

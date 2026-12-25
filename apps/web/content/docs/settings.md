@@ -1,17 +1,10 @@
-Settings manages application preferences, connected sources, search, synchronization, and storage. Open it with the gear (`설정`) or **⌘,**.
+Settings manages application preferences, connected sources, search, synchronization, and storage. Open it with the gear (**Settings**) or **⌘,**.
 
-Saved choices appear while Settings checks their current state. Controls that need the
-read result stay unavailable until it finishes. A read error remains visible when
-you change sections; after resolving the reported problem, choose **Reload**
-(`다시 불러오기`). An unreadable profile list does not mean that profiles were removed.
+Saved choices appear while Settings checks their current state. Controls that need the read result stay unavailable until it finishes. A read error remains visible when you change sections; after resolving the reported problem, choose **Reload** (`다시 불러오기`). An unreadable profile list does not mean that profiles were removed.
 
-If LocalBrain reports that settings are unavailable, check the application
-installation or development build, then reload. If a save result cannot be
-confirmed, reload and check the saved value before trying again. LocalBrain does
-not automatically repeat a save whose result is uncertain.
+If LocalBrain reports that settings are unavailable, check the application installation or development build, then reload. If a save result cannot be confirmed, reload and check the saved value before trying again. LocalBrain does not automatically repeat a save whose result is uncertain.
 
-If first-use setup cannot open, its preparation screen also offers **Reload**.
-This reloads the current setup page; it does not register sources or finish setup.
+If first-use setup cannot open, its preparation screen also offers **Reload**. This reloads the current setup page; it does not register sources or finish setup.
 
 ## At a glance
 
@@ -49,9 +42,7 @@ Canceling or leaving this category discards an unsaved editor; Back in first-use
 
 **Unregister** requires confirmation. It excludes the source from collection and ordinary search, while keeping imported records and original files. The retained source can be registered again.
 
-If Settings reports invalid profile values, correct the affected entries
-before editing profiles in the app. Other valid profiles remain eligible for
-sync. If the list changed since you opened it, reload it before saving.
+If Settings reports invalid profile values, correct the affected entries before editing profiles in the app. Other valid profiles remain eligible for sync. If the list changed since you opened it, reload it before saving.
 
 ## Local Context
 
@@ -67,8 +58,7 @@ Source order uses the same row-handle interaction. Canceling or leaving the edit
 
 Keyword search works without a model. After a successful embedding-model download, AI search preparation starts automatically. The [Search guide](/help/search) explains setup, download requirements, and preparation states.
 
-Model actions remain unavailable until their required model and search states are
-known. If search status cannot be checked, choose **Check again** (`다시 확인`). If all settings could not be loaded, use **Reload** (`다시 불러오기`) or allow the next status check to recover before starting an action.
+Model actions remain unavailable until their required model and search states are known. If search status cannot be checked, choose **Check again** (`다시 확인`). If all settings could not be loaded, use **Reload** (`다시 불러오기`) or allow the next status check to recover before starting an action.
 
 Set **Minimum relevance** (`최소 관련도`) to a number from 0 to 1. Completing the input saves it automatically; **Restore default** (`기본값 복원`) returns to 0.45. A save failure offers **Save again** (`다시 저장`) beside the input. Concurrent changes require checking the current settings before retrying. Saved values apply to the next search; see the [Search guide](/help/search) for their meaning.
 
@@ -92,13 +82,7 @@ Only connected sources are read while the application is running. **Quit** stops
 
 ## Storage
 
-Storage shows each configured location and its logical regular-file size in **GiB**
-(1024³ bytes), which can differ from allocated disk space. A missing location is
-empty; unreadable and partially counted locations are labeled separately. Free
-space belongs to each location's actual volume; shared-volume figures appear once.
-The shared public model cache can include other models and applications.
-The app executable, source checkout, Python/Node/Rust tools and build caches are
-outside this summary; source builds need their own additional disk space.
+Storage shows each configured location and its logical regular-file size in **GiB** (1024³ bytes), which can differ from allocated disk space. A missing location is empty; unreadable and partially counted locations are labeled separately. Free space belongs to each location's actual volume; shared-volume figures appear once. The shared public model cache can include other models and applications. The app executable, source checkout, Python/Node/Rust tools and build caches are outside this summary; source builds need their own additional disk space.
 
 | Stored material | Purpose |
 | --- | --- |

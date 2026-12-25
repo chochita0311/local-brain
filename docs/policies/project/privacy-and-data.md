@@ -505,6 +505,8 @@ Tracked examples, tests, screenshots, and documentation must use synthetic names
 - `scripts/check-repo-privacy.sh` scans every tracked and non-ignored untracked candidate before commit.
 - `.githooks/pre-commit` runs the same check through the repository-local `core.hooksPath` configuration.
 - `.privacy-patterns.local` provides a local-only literal denylist for private names and phrases that generic detection cannot identify.
-- `.privacy-allowlist` contains only exact paths of reviewed binary or media files approved for tracking.
+- `.privacy-allowlist` holds every reviewed file and match exception. The scanner keeps three fixed rules besides it: `.env.example` is allowed, `crates/core/src/backend/insights/runs/process.rs` is source rather than a runtime artifact, and the scanner does not scan itself. Forbidden environment, runtime-artifact and credential file types cannot be excepted.
+- A line with one exact path (no tab) admits a reviewed binary or media file, or public vendor text that may collide with the local denylist; the secret, personal-path, email and Git identity checks still apply to that file. A `path<TAB>match` line accepts exactly that match of the content checks in that one file; every other match in the file is still reported, and the list itself is checked against the matches it names. A binary or media file with a reviewed match needs both lines.
+- The list is published with the repository, so it records only public or synthetic values. Tests that need an address on purpose reuse the one synthetic address the list already records, with a `path<TAB>match` line for each file that carries it; tests that need a file path use a non-home path such as `/tmp/...`.
 - The scanner reports matching file paths without printing sensitive matching content.
 - Passing the scanner reduces accidental disclosure risk but does not replace human review of newly approved media, external connector output, or export behavior.

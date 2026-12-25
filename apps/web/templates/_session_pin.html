@@ -1,32 +1,38 @@
 {% macro session_pin_control(session, return_to, variant='inventory') -%}
   {% set pinned = session.pinned_at is not none %}
-  {% set action_label = '핀 해제' if pinned else '핀 고정' %}
+  {% set action_label = 'Unpin' if pinned else 'Pin' %}
   {% set inline_error = request.query_params.get('pin_error') == 'storage-unavailable' and request.query_params.get('pin_session') == (session.id ~ '') if request is defined else false %}
+  {# The Pinned Sessions list has its own unpin control; its id differs so a row and its pinned copy can share a page. #}
+  {% set control_id = ('pinned-unpin-' if variant == 'pinned' else 'session-pin-') ~ session.id %}
   <form
     class="session-pin-form {{ variant }}"
     action="/sessions/{{ session.id }}/{{ 'unpin' if pinned else 'pin' }}"
     method="post"
     data-session-pin-form
+    data-session-id="{{ session.id }}"
   >
     <input type="hidden" name="return_to" value="{{ return_to }}" data-session-pin-return>
+    {# Every variant is a glyph with an accessible name and tooltip; the detail page's sits at the reader's top right. #}
     <button
-      id="session-pin-{{ session.id }}"
+      id="{{ control_id }}"
       class="session-pin-button"
       type="submit"
-      aria-label="{{ action_label }}"
+      aria-label="{{ action_label ~ ' ' ~ (session.display_title or session.title) if variant == 'pinned' else action_label }}"
       aria-pressed="{{ 'true' if pinned else 'false' }}"
-      {% if inline_error %}aria-describedby="session-pin-error-{{ session.id }}"{% endif %}
-      title="{{ action_label }}"
+      {% if inline_error and variant != 'pinned' %}aria-describedby="session-pin-error-{{ session.id }}"{% endif %}
+      data-shell-tooltip="{{ action_label }}"
       data-session-pin-control
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-        <path class="session-pin-shape" d="M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6Z"></path>
-        <path class="session-pin-stem" d="M12 14v7"></path>
-      </svg>
+      {# Pixel glyphs from the study: the pin's head fills when pinned; the Pinned list unpins with a cross. #}
+      {% if variant == 'pinned' %}
+        <svg class="session-unpin-glyph" viewBox="0 0 7 7" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M0 0h1v1h-1zM6 0h1v1h-1zM1 1h1v1h-1zM5 1h1v1h-1zM2 2h1v1h-1zM4 2h1v1h-1zM3 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM1 5h1v1h-1zM5 5h1v1h-1zM0 6h1v1h-1zM6 6h1v1h-1z"/></svg>
+      {% else %}
+        <svg class="session-pin-glyph" viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M2 0h5v1h-5zM2 1h1v1h-1zM6 1h1v1h-1zM2 2h1v1h-1zM6 2h1v1h-1zM2 3h1v1h-1zM6 3h1v1h-1zM1 4h7v1h-7zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1z"/><path class="session-pin-head" d="M3 1h3v1h-3zM3 2h3v1h-3zM3 3h3v1h-3z"/></svg>
+      {% endif %}
       <span class="sr-only">{{ action_label }}</span>
     </button>
-    {% if inline_error %}
-      <span id="session-pin-error-{{ session.id }}" class="session-pin-inline-error" role="alert">핀 상태를 저장하지 못했습니다. 현재 상태는 변경되지 않았습니다.</span>
+    {% if inline_error and variant != 'pinned' %}
+      <span id="session-pin-error-{{ session.id }}" class="session-pin-inline-error" role="alert">Couldn't save the pin. Nothing changed.</span>
     {% endif %}
   </form>
 {%- endmacro %}

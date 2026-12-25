@@ -245,7 +245,18 @@ impl FromStr for Decimal {
         {
             return Err(());
         }
-        let mut coefficient = BigInt::from_str(&format!("{whole}{fraction}")).map_err(|_| ())?;
+        // Up to 19 digits fit a u64 exactly; stored amounts take this path, so only longer
+        // coefficients pay for text-to-BigInt conversion.
+        let mut coefficient = if whole.len() + fraction.len() <= 19 {
+            BigInt::from(
+                whole
+                    .bytes()
+                    .chain(fraction.bytes())
+                    .fold(0u64, |value, digit| value * 10 + u64::from(digit - b'0')),
+            )
+        } else {
+            BigInt::from_str(&format!("{whole}{fraction}")).map_err(|_| ())?
+        };
         if negative {
             coefficient = -coefficient;
         }

@@ -1,0 +1,5 @@
+{# Marks where a long conversation continues; the reader fetches the next messages when it nears view. #}
+<div class="conversation-more" data-conversation-more data-next="{{ next_offset }}" data-url="/sessions/{{ session.id }}/conversation">
+  <span class="conversation-more-text" role="status">Loading more…</span>
+  <button class="text-button" type="button" data-conversation-retry hidden>Retry</button>
+</div>

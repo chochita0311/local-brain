@@ -208,8 +208,50 @@ impl ParsedTimestamp {
 }
 
 pub fn parse_timestamp(value: &str) -> Option<DateTime<Utc>> {
-    parse_iso_datetime(value.trim_matches(super::unicode::python_space))
-        .and_then(ParsedTimestamp::utc)
+    parse_canonical_utc(value).or_else(|| {
+        parse_iso_datetime(value.trim_matches(super::unicode::python_space))
+            .and_then(ParsedTimestamp::utc)
+    })
+}
+/// Reads the stored UTC form `YYYY-MM-DDTHH:MM:SS[.fff|.ffffff](Z|+00:00)` directly; aggregation
+/// parses one per usage record. Anything else, including a value this form rejects, takes the
+/// full ISO grammar, which yields the same instant for every value accepted here.
+fn parse_canonical_utc(value: &str) -> Option<DateTime<Utc>> {
+    let bytes = value.as_bytes();
+    if bytes.len() < 20
+        || [(4, b'-'), (7, b'-'), (10, b'T'), (13, b':'), (16, b':')]
+            .iter()
+            .any(|&(index, byte)| bytes[index] != byte)
+    {
+        return None;
+    }
+    let number = |from: usize, to: usize| {
+        bytes.get(from..to)?.iter().try_fold(0u32, |value, &digit| {
+            digit
+                .is_ascii_digit()
+                .then(|| value * 10 + u32::from(digit - b'0'))
+        })
+    };
+    let (mut end, mut micros) = (19, 0);
+    if bytes[19] == b'.' {
+        let digits = bytes[20..]
+            .iter()
+            .take_while(|digit| digit.is_ascii_digit())
+            .count();
+        micros = match digits {
+            3 => number(20, 23)? * 1000,
+            6 => number(20, 26)?,
+            _ => return None,
+        };
+        end = 20 + digits;
+    }
+    // `get` rather than slicing: in a malformed value byte 19 can fall inside a multibyte character.
+    if !matches!(value.get(end..), Some("Z" | "+00:00")) {
+        return None;
+    }
+    let local = NaiveDate::from_ymd_opt(number(0, 4)? as i32, number(5, 7)?, number(8, 10)?)?
+        .and_hms_micro_opt(number(11, 13)?, number(14, 16)?, number(17, 19)?, micros)?;
+    (1..=9999).contains(&local.year()).then(|| local.and_utc())
 }
 pub fn naive_isoformat(value: NaiveDateTime) -> String {
     let mut result = value.format("%Y-%m-%dT%H:%M:%S").to_string();

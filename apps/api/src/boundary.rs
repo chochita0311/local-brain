@@ -49,7 +49,7 @@ fn desktop_path(path: &str) -> bool {
     static ALLOWED: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(r"^/(?:$|static/.*|desktop/(?:start|shutdown)|settings|onboarding|",
         r"help(?:/(?:settings|sessions-dashboard|sessions|local-contexts|search|terminal))?|terminal|",
-        r"sessions-dashboard(?:/refresh)?|projects|sessions(?:/\d+(?:/(?:pin|unpin|title|chart-activity)|/(?:subsessions|subagents)/[^/]+)?|/chart/project-visibility|/sync)?|",
+        r"sessions-dashboard(?:/refresh)?|projects|sessions(?:/\d+(?:/(?:pin|unpin|title|chart-activity|conversation)|/(?:subsessions|subagents)/[^/]+)?|/chart/project-visibility|/sync)?|",
         r"context(?:/.*)?|context-search|documents/\d+|natural-search(?:/.*)?|search|",
         r"api/(?:health|terminal(?:/.*)?|settings(?:/.*)?|sessions(?:/.*)?|session-chart(?:/.*)?|",
         r"context-(?:roots|files|sources)(?:/.*)?|context-search/(?:status|answer|unload)|natural-search/status))$"

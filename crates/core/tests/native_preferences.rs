@@ -97,6 +97,7 @@ fn defaults_reads_and_preflight_create_no_storage_or_cache() {
     assert_eq!(first["saved"]["session_sync_minutes"], 10);
     assert_eq!(first["saved"]["context_sync_minutes"], 30);
     assert_eq!(first["source"]["timezone"], "default");
+    assert_eq!(first["saved"]["theme"], "system");
     for changes in [Value::Null, json!([]), json!({"projects":{}})] {
         let error = f
             .call("common.preflight", json!({"changes":changes}))
@@ -140,6 +141,7 @@ fn ordered_unknown_values_save_to_the_actual_python_serializer_bytes() {
         "\"startup_screen\" = \"context\"\n\"timezone\" = \"UTC\"\n",
         "\"session_sync_enabled\" = true\n\"session_sync_minutes\" = 10\n",
         "\"context_sync_enabled\" = true\n\"context_sync_minutes\" = 30\n",
+        "\"theme\" = \"system\"\n",
         "\n[\"terminal\"]\n\"future\" = \"keep\"\n\n[\"nested\"]\n\n[[\"nested\".\"rows\"]]\n\"x\" = 17\n"
     );
     assert_eq!(f.bytes(), expected.as_bytes());
@@ -252,6 +254,11 @@ fn current_file_validation_precedes_revision_and_changed_values() {
         .unwrap_err()
         .message
         .contains("올바른 시간대"));
+    assert!(f
+        .save(json!({"theme":"sepia"}), current["revision"].clone())
+        .unwrap_err()
+        .message
+        .contains("테마"));
     assert!(f
         .save(
             json!({"session_sync_minutes":10.0}),

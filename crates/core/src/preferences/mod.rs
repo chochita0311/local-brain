@@ -20,7 +20,7 @@ pub use native::{
 pub(crate) use native::{decode_toml_for_validation, toml_schema_version};
 pub use wire::serve;
 pub type Result<T> = std::result::Result<T, Fault>;
-const KEYS: [&str; 7] = [
+const KEYS: [&str; 8] = [
     "startup_screen",
     "timezone",
     "session_sync_enabled",
@@ -28,6 +28,7 @@ const KEYS: [&str; 7] = [
     "context_sync_enabled",
     "context_sync_minutes",
     "onboarding_completed",
+    "theme",
 ];
 const READ_ERROR: &str = "로컬 설정을 읽지 못했습니다. 기존 파일을 확인해 주세요.";
 const CONFLICT: &str = "다른 창에서 설정이 변경되었습니다. 다시 불러온 뒤 저장해 주세요.";
@@ -140,6 +141,7 @@ fn defaults(scope: &Scope, codec: &mut dyn Codec) -> Result<Arena> {
         ("context_sync_enabled", "boolean", json!(true)),
         ("context_sync_minutes", "integer", json!("30")),
         ("onboarding_completed", "boolean", json!(false)),
+        ("theme", "string", json!("system")),
     ] {
         let id = result.add(kind, value);
         result.set(0, key, id)?;
@@ -150,6 +152,10 @@ fn validate(values: &Arena, codec: &mut dyn Codec) -> Result<()> {
     let startup = values.text(values.require("startup_screen")?);
     if !startup.is_some_and(|s| ["sessions", "sessions-dashboard", "context"].contains(&s)) {
         return Err(Fault::prefs("시작 화면을 선택해 주세요."));
+    }
+    let theme = values.text(values.require("theme")?);
+    if !theme.is_some_and(|t| ["system", "light", "dark"].contains(&t)) {
+        return Err(Fault::prefs("테마를 선택해 주세요."));
     }
     let zone = values.require("timezone")?;
     if !["string", "surrogate-string"].contains(&values.kind(zone)) {

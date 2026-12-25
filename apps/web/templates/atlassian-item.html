@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% block title %}{{ item.remote_key or item.display_title }} · Atlassian · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Atlassian', 'href': return_to | default('/atlassian')}, {'label': item.remote_key or item.display_title}]) }}{% endblock %}
 {% block content %}
   {% set content_kind = '링크' if item.service == 'jira' else '문서' %}
   {% set container_kind = item.container_kind or ('space' if item.space_name else 'unclassified') %}

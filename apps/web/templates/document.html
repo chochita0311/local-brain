@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_context_tree.html" import render_context_tree %}
 {% block title %}{{ document.title }} · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Local Contexts', 'href': return_href | default('/context')}, {'label': document.title}]) }}{% endblock %}
 {% block content %}
   <div class="document-reader{% if has_context_tree %} has-context-tree{% endif %}" data-document-reader data-document-reader-source-id="{{ context_source.id if context_source else '' }}">
     {% if search_return %}<a class="back-link" href="{{ search_return }}">검색 결과로 돌아가기</a>{% endif %}

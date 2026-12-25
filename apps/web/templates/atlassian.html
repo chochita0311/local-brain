@@ -19,11 +19,11 @@
     <div class="atlassian-hierarchy-sites">
       {% for site in browse.hierarchy.sites %}
         <div class="atlassian-hierarchy-site">
-          <a class="atlassian-hierarchy-site-link{% if site.active %} active{% endif %}" href="{{ site.href }}" {% if site.active %}aria-current="page"{% endif %}><span title="{{ site.normalized_domain }}">{{ site.normalized_domain or site.name }}</span><span class="atlassian-hierarchy-count">{{ split_count(site.item_count, site.reference_count, selected_view, site.count) }}</span></a>
+          <a class="atlassian-hierarchy-site-link{% if site.active %} active{% endif %}" href="{{ site.href }}" {% if site.active %}aria-current="page"{% endif %}><span data-shell-tooltip="{{ site.normalized_domain }}" data-tooltip-overflow>{{ site.normalized_domain or site.name }}</span><span class="atlassian-hierarchy-count">{{ split_count(site.item_count, site.reference_count, selected_view, site.count) }}</span></a>
           <div class="atlassian-hierarchy-children">
             {% for container in site.containers %}
               <a class="atlassian-hierarchy-container kind-{{ container.kind }}{% if container.active %} active{% endif %}" href="{{ container.href }}" {% if container.active %}aria-current="page"{% endif %}>
-                <span class="atlassian-hierarchy-node-label"><span title="{{ '소속 미확인' if container.kind == 'unclassified' else container.name }}">{{ '소속 미확인' if container.kind == 'unclassified' else container.name }}</span>{% if container.kind == 'url' %}<small>{{ container.cue if selected_view == 'all' and container.cue else 'URL 기준' }}</small>{% elif selected_view == 'all' and container.cue %}<small>{{ container.cue }}</small>{% endif %}</span>
+                <span class="atlassian-hierarchy-node-label"><span data-shell-tooltip="{{ '소속 미확인' if container.kind == 'unclassified' else container.name }}" data-tooltip-overflow>{{ '소속 미확인' if container.kind == 'unclassified' else container.name }}</span>{% if container.kind == 'url' %}<small>{{ container.cue if selected_view == 'all' and container.cue else 'URL 기준' }}</small>{% elif selected_view == 'all' and container.cue %}<small>{{ container.cue }}</small>{% endif %}</span>
                 <span class="atlassian-hierarchy-count">{{ split_count(container.item_count, container.reference_count, selected_view, container.count) }}</span>
               </a>
             {% endfor %}

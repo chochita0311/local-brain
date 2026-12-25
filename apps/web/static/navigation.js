@@ -48,9 +48,9 @@
       control.dataset.shellTooltip = label;
     };
     update(button, !!traversal || registry.cursor <= 0 || history.length <= 1,
-      '뒤로');
+      'Back');
     update(forwardButton, !!traversal || registry.cursor >= registry.entries.length - 1 || history.length <= 1,
-      '앞으로');
+      'Forward');
   }
 
   function save(leaving = false) {

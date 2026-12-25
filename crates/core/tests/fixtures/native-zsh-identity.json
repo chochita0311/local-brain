@@ -1,18 +1,18 @@
 [
   {
     "shell": "/bin/zsh",
-    "identity": "c10eace2afa250723a5ea538"
+    "identity": "9c7161f3d4889d8a6b5f36eb"
   },
   {
     "shell": "/Volumes/a b'가/zsh",
-    "identity": "a9e6a607c29a4164851ef54a"
+    "identity": "66d1ae8b56fa1dc13cc25134"
   },
   {
     "shell": "/Volumes/é/😀/zsh",
-    "identity": "994c461d2427433cc61c10eb"
+    "identity": "39bda867789d55ce24c261da"
   },
   {
     "shell": "/Volumes/$literal`q`/zsh",
-    "identity": "94e002fc25bb3cf42c41a5c3"
+    "identity": "531e158cf779a5e236dd2d88"
   }
 ]

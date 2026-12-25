@@ -108,7 +108,7 @@ See [Local Runtime Delivery](developer-guide.md#local-runtime-delivery).
   Project/Space hints drive read-only grouping consensus and never create a Space,
   Item, binding, access, remote state, local edit, classification, or organization
   row. A shared locator `site` result remains report-only and creates no entity.
-- Compose primary Session `관련 자료` only at the bounded SQLite read layer. It consumes directly observed Session evidence, shared resource identity and Local Context availability without organization-membership reads, hidden query expansion, writes, parsing, model work, or external I/O; the [Session detail contract](sessions.md#session-detail-and-related-evidence) owns group eligibility, ordering, counts, and disclosure behavior.
+- Compose primary Session `References` only at the bounded SQLite read layer. It consumes directly observed Session evidence, shared resource identity and Local Context availability without organization-membership reads, hidden query expansion, writes, parsing, model work, or external I/O; the [Session detail contract](sessions.md#session-detail-and-related-evidence) owns group eligibility, ordering, counts, and disclosure behavior.
 - Map every successfully parsed Session JSONL to its normalized Session and
   reference contract in `source_files`. Reconcile changed paths independently,
   then finalize one aggregate Session set; when a prior set is partial or errored,
@@ -252,8 +252,41 @@ eligibility corrections remain separate, evidence-backed cleanup branches.
   visible. Text with an unrecognized envelope stays literal. The original JSONL
   retains the provider records. The Claude-only Session revision refreshes
   available conversation, search, and reference projections.
+- Claude records name their author: a person's prompt has `origin.kind` `human`
+  (`promptSource` `typed`, `queued` and similar). A `user` record whose
+  `promptSource` is `system` or whose `origin.kind` is `task-notification` or
+  `peer` was written by the harness (background task notices, messages from other
+  sessions) and is not conversation, search or mention evidence. Without an
+  origin, a complete `task-notification` wrapper is generated content like the
+  local command wrappers.
+- A prompt a person types while the agent is working is recorded only as an
+  `attachment` of type `queued_command` with `origin.kind` `human` in prompt mode.
+  It joins the conversation as a user message at its own line unless the next
+  `user` record after it repeats the same text (Claude Code sends the queued
+  prompt as that record); the same words typed elsewhere in the Session, such as a
+  recurring "continue", do not hide it. Queued notices, other-session and meta
+  attachments, and every other attachment type stay out of the conversation.
+- Claude rows stored under an earlier Session revision cannot be parsed again
+  once the original is gone. The conversation read path applies the current
+  envelope rules to their user text (slash commands decoded, local command and
+  task-notification wrappers omitted); the stored rows stay unchanged.
 - Use the first Codex `session_meta` record as the file identity because a rollout file may contain older embedded metadata.
 - Read Codex parent and Git context from that same primary metadata record; later embedded metadata never replaces the file identity.
+- A Codex subagent rollout that copies its parent's context names its own start
+  in `subagent_history_start_ordinal` on the first `session_meta`: a 0-based record
+  ordinal in that file. The records before it are the parent's (messages, tool
+  calls, reasoning, compaction) and are skipped for messages, tools, usage, skills
+  and times. Several Codex versions write that boundary at or past the end of the
+  file, so it is trusted only when the record at the boundary is the child's own
+  `thread_settings_applied`; otherwise nothing is skipped.
+- Codex wraps each attached image in three user content items: an open tag
+  (`<image>`, `<image name=[Image #1]>` or `<image name=[Image #1] path="…">`), the
+  `input_image` data and `</image>`. Like Codex's own `user_message` event, the
+  message keeps only the typed text, which already carries its `[Image #N]`
+  placeholders, so it matches that event's text when both exist. A message that is
+  only attachments keeps one paragraph per image, its name and file name
+  (`[Image #2] screen.png`), so the turn stays in the conversation. An open tag
+  without its closing item stays ordinary text.
 - Treat first-record `source.subagent.other=guardian` as provider-internal approval activity. Retain its normalized Session identity, parent relation, and direct Usage Records under maintenance plus metadata-only policy while excluding its prompts and decisions from Activity Events and ordinary Session/Subsession presentation.
 - Index human and assistant message text plus tool names; do not index opaque tool arguments or result payloads. Approved Atlassian read results may be inspected ephemerally only through bounded URL, remote-ID, and title field/container allowlists, and only the resulting locator evidence is persisted.
 - Preserve historical `cwd_raw` independently from an optional resolved current Project relation.
@@ -271,6 +304,8 @@ Claude and Codex histories are parsed into normalized Sessions and Activity Even
 Provider-internal Codex guardian histories use the same maintenance and metadata-only exclusion boundary without a Run link. Their source metadata, parent relation, and direct Usage Records remain available for provenance and usage totals, while repeated approval-review prompts and decisions never appear as user questions, conversation events, or ordinary Subsessions.
 
 Claude and Codex subsessions are normalized as source-backed Session rows with a retained source parent identity and a nullable resolved parent self-reference. Unresolved, unsafe, and deeper child relations remain stored but do not fall back to top-level presentation. Only primary work Sessions contribute to global Search, Session-derived statistics, Workstream organization candidates, Workstream maintenance retrieval, or Atlassian URL evidence. Maintenance and subsession output can never rediscover its own external-sync targets.
+
+A Session's recorded working path (`cwd_raw`) is the folder it started in: Codex's first `session_meta` `cwd` (otherwise its first `turn_context` `cwd`) and Claude's first recorded `cwd`. A later `cd` into a subfolder or an added directory does not move the Session, because the native history stays filed and resumed under its starting folder; its Workspace, Projects grouping and pinned group follow that folder too. Claude's branch is the latest `gitBranch` recorded while the Session worked inside its starting folder (the folder itself or below it); Codex keeps its `session_meta` branch.
 
 Session branch metadata is stored per Session from authoritative JSONL. Workspaces retain the currently discovered canonical `git_root` of the containing repository and do not store a branch value; historical Project attribution belongs to Usage Record snapshots instead.
 

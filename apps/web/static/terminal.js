@@ -1,5 +1,5 @@
-import {Terminal, FitAddon, Unicode11Addon, checkpointVersion, restoreCheckpoint, attachKoreanInput, DEFAULT_THEME, suppressColorReports} from './vendor/xterm/terminal.esm.js?v=9f95fc72cd8f';
-import {terminalStatus, terminalIndicator, programTitle, workspaceGroups, latestTerminal, cleanShellExit, orderedTabs} from './terminal-state.js?v=e9569dec2fc8';
+import {Terminal, FitAddon, Unicode11Addon, checkpointVersion, restoreCheckpoint, attachKoreanInput, DEFAULT_THEME, suppressColorReports} from './vendor/xterm/terminal.esm.js?v=3cfdd20a4c13';
+import {terminalStatus, terminalIndicator, programTitle, agentState, agentRows, workspaceGroups, latestTerminal, cleanShellExit, orderedTabs} from './terminal-state.js?v=5211f0cf6595';
 
 const page = document.querySelector('[data-terminal-page]');
 const $ = name => page.querySelector('[data-terminal-' + name + ']');
@@ -22,6 +22,13 @@ let railKey = '';
 let attentionGeneration = null;
 let confirmedRead = 0;
 const seenCompletions = new Map();
+// The last program-reported result each terminal showed with painted input focus (view scope).
+const seenPrograms = new Map();
+let agentSort = 'grouped';
+const SPINNER_FRAMES = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏';
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let spinnerTimer = null;
+let spinnerFrame = 0;
 const workspaceTabs = new Map();
 let renameEditor = null;
 let dragState = null;
@@ -80,17 +87,55 @@ function groupForTab(id) { return groups().find(group => group.tabs.some(tab => 
 function currentWorkspace() { return groups().find(group => group.id === activeWorkspace); }
 function visibleTabs() { return currentWorkspace()?.tabs.filter(tab => !tab.hidden) || []; }
 function statusOf(term) { return terminalStatus(term, seenCompletions.get(term.id) || 0); }
+// Live updates touch only what changed, so icons and text are not rebuilt on every output frame.
+function setText(node, value) { if (node.textContent !== value) node.textContent = value; }
+// Hover help is the shared tooltip, never a native title; an empty value removes it.
+function setTooltip(node, value) {
+  if ((node.dataset.shellTooltip || '') === value) return;
+  if (value) node.dataset.shellTooltip = value; else delete node.dataset.shellTooltip;
+}
+function setLabel(node, value) { if (node.getAttribute('aria-label') !== value) node.setAttribute('aria-label', value); }
+function setHidden(node, value) { if (node.hidden !== value) node.hidden = value; }
+function syncIndicator(current, terms, options) {
+  const state = terminalIndicator(terms, options);
+  if (current.dataset.indicator === state.key + '|' + state.label) return current;
+  const next = indicatorSymbol(terms, options); current.replaceWith(next); return next;
+}
+// Output frames update the surrounding chrome once it settles, so a state or title that reverts
+// within the window (a fast command's running mark or title) is never drawn. Terminal text is not delayed.
+const CHROME_SETTLE_MS = 150, CHROME_MAX_WAIT_MS = 400;
+let chromeTimer = null, chromeDeadline = 0;
+function scheduleChrome() {
+  const now = performance.now();
+  if (!chromeDeadline) chromeDeadline = now + CHROME_MAX_WAIT_MS;
+  clearTimeout(chromeTimer);
+  chromeTimer = setTimeout(flushChrome, Math.max(0, Math.min(CHROME_SETTLE_MS, chromeDeadline - now)));
+}
+function flushChrome() {
+  clearTimeout(chromeTimer); chromeTimer = null; chromeDeadline = 0;
+  if (!model) return;
+  for (const view of views.values()) view.updateSymbol();
+  renderTabs(); renderRail(); updateStatusbar();
+}
+function agentOf(term) { return agentState(term, seenPrograms.get(term.id) || 0); }
 function indicatorSymbol(terms, options) {
   const state = terminalIndicator(terms, options), node = icon(state.icon, 'terminal-view-symbol terminal-view-' + state.key);
+  node.dataset.indicator = state.key + '|' + state.label;
   const title = document.createElementNS('http://www.w3.org/2000/svg', 'title');
   title.textContent = state.label; node.prepend(title);
   return node;
 }
+const PANE_SIGNALS = {
+  '연결 중': ['progress_activity', 'warn'], '연결 끊김': ['progress_activity', 'warn'], '화면 복원 중': ['progress_activity', 'warn'],
+  '종료 중': ['progress_activity', 'warn'], '읽기 전용': ['lock', 'muted'], '종료됨': ['close', 'err'],
+  '종료 확인 필요': ['priority_high', 'err'], '입력 오류': ['priority_high', 'err'],
+};
 function commandBadge(term) {
   const state = statusOf(term), node = element('span', 'terminal-command-state terminal-state-' + state.key);
   node.hidden = !['error', 'failed', 'done', 'closing', 'exited'].includes(state.key);
-  node.title = '셸 · ' + state.label;
-  node.setAttribute('role', 'img'); node.setAttribute('aria-label', node.title);
+  const label = '셸 · ' + state.label;
+  setTooltip(node, label);
+  node.setAttribute('role', 'img'); node.setAttribute('aria-label', label);
   if (!node.hidden) node.append(icon(state.icon, 'terminal-state-symbol'));
   return node;
 }
@@ -101,14 +146,46 @@ function programIndicator(terms) {
   updateProgramIndicator(node);
   return node;
 }
+// One shared frame clock for every working agent; reduced motion shows the still dot instead.
+function spinAgents() {
+  const nodes = page.querySelectorAll('.terminal-agent-spinner');
+  if (!nodes.length || reducedMotion.matches) { clearInterval(spinnerTimer); spinnerTimer = null; return; }
+  spinnerFrame = (spinnerFrame + 1) % SPINNER_FRAMES.length;
+  for (const node of nodes) node.textContent = SPINNER_FRAMES[spinnerFrame];
+}
+function startSpinner() {
+  if (spinnerTimer || reducedMotion.matches) return;
+  const frame = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--motion-spinner-frame'));
+  spinnerTimer = setInterval(spinAgents, frame > 0 ? frame : 80);
+}
+// A program-reported agent state takes the program slot; otherwise a leading title glyph stays.
 function updateProgramIndicator(node) {
   const ids = JSON.parse(node.dataset.terminalProgram);
   const terms = ids.map(id => model.terminals.find(term => term.id === id)).filter(Boolean);
+  const lead = terms.map(term => ({term, agent: agentOf(term)})).filter(item => item.agent)
+    .sort((a, b) => a.agent.priority - b.agent.priority || (b.term.id === focusedPane) - (a.term.id === focusedPane))[0];
+  if (lead) {
+    const {agent} = lead, motion = agent.key === 'working' && !reducedMotion.matches ? 'spin' : 'still';
+    const label = (agent.app ? agent.app + ' · ' : '') + agent.label;
+    setHidden(node, false);
+    setTooltip(node, label); setLabel(node, label);
+    if (node.dataset.agent !== agent.key || node.dataset.agentMotion !== motion) {
+      node.dataset.agent = agent.key; node.dataset.agentMotion = motion;
+      if (motion === 'spin') {
+        const spinner = element('span', 'terminal-agent-spinner', SPINNER_FRAMES[spinnerFrame]);
+        spinner.setAttribute('aria-hidden', 'true');
+        node.replaceChildren(spinner); startSpinner();
+      } else node.replaceChildren(icon(agent.key === 'working' ? 'circle' : agent.icon));
+    }
+    return;
+  }
+  if (node.dataset.agent) { delete node.dataset.agent; delete node.dataset.agentMotion; node.replaceChildren(); }
   const reporting = terms.filter(term => programTitle(term.name).indicator);
   const term = reporting.find(term => term.id === focusedPane) || reporting[0];
-  node.textContent = term ? programTitle(term.name).indicator : '';
-  node.hidden = !term;
-  node.title = term ? '프로그램 제목: ' + term.name : '';
+  setText(node, term ? programTitle(term.name).indicator : '');
+  setHidden(node, !term);
+  setTooltip(node, term ? '프로그램 제목: ' + term.name : '');
+  setLabel(node, '프로그램 제목의 활동 표시');
 }
 function updateProgramIndicators(root) {
   for (const node of root.querySelectorAll('[data-terminal-program]')) updateProgramIndicator(node);
@@ -136,21 +213,32 @@ function updateWindowFocus() {
 function updateStatusbar() {
   if (!model) return;
   const view = views.get(focusedPane), term = view?.info || model.terminals.find(term => term.id === focusedPane);
-  $('location').textContent = term?.cwd || currentWorkspace()?.cwd || '이 컴퓨터';
-  $('location').title = term?.cwd || currentWorkspace()?.cwd || '이 컴퓨터';
-  $('command').textContent = term ? '셸 · ' + statusOf(term).label : '';
-  $('command').title = $('command').textContent;
-  $('connection').textContent = view ? view.ws?.readyState === WebSocket.OPEN
-    ? !view.painted ? '화면 복원 중' : view.writable && !view.info.inputError ? '입력 가능' : '읽기 전용'
-    : '연결 중' : serviceState();
+  setText($('location'), term?.cwd || currentWorkspace()?.cwd || '이 컴퓨터');
+  setTooltip($('location'), term?.cwd || currentWorkspace()?.cwd || '이 컴퓨터');
+  setText($('command'), term ? programTitle(term.name).title : '');
+  setTooltip($('command'), term ? '셸 · ' + statusOf(term).label : '');
+  // Quiet status: the service-wide connection shows only when it is not ordinary.
+  const stopped = model.service.state !== 'running', connecting = Boolean(view) && view.ws?.readyState !== WebSocket.OPEN;
+  const connection = $('connection');
+  setHidden(connection, !stopped && !connecting);
+  if (connection.dataset.tone !== (stopped ? 'err' : 'warn')) connection.dataset.tone = stopped ? 'err' : 'warn';
+  setText(connection, stopped ? '! ' + serviceState() : connecting ? '◐ 연결 중' : '');
+  const tabTerms = model.terminals.filter(item => item.tabId === activeTab && item.state === 'running');
+  const running = tabTerms.filter(item => item.activity?.state === 'running').length;
+  const prompt = tabTerms.filter(item => item.activity?.state === 'prompt').length;
+  setText($('summary'), tabTerms.length ? '실행 ' + running + ' · 프롬프트 ' + prompt : '');
 }
-function markSeen(view) {
-  const completion = view.renderedCompletion;
-  if (!completion || !view.painted || document.hidden || !document.hasFocus()
+function markSeen(view, defer = false) {
+  if (!view.painted || document.hidden || !document.hasFocus()
     || focusedPane !== view.id || view.terminal.textarea !== document.activeElement) return;
-  if (completion <= (seenCompletions.get(view.id) || 0)) return;
-  seenCompletions.set(view.id, completion);
-  renderTabs(); renderRail(); view.updateSymbol();
+  let seen = false;
+  const completion = view.renderedCompletion;
+  if (completion > (seenCompletions.get(view.id) || 0)) { seenCompletions.set(view.id, completion); seen = true; }
+  const program = view.info.program;
+  if (program && ['done', 'error'].includes(program.state) && program.change > (seenPrograms.get(view.id) || 0)) {
+    seenPrograms.set(view.id, program.change); seen = true;
+  }
+  if (seen) { if (defer) scheduleChrome(); else { renderTabs(); renderRail(); view.updateSymbol(); } }
 }
 function selectGroup(id) {
   if (renameEditor) { saveTabName(false).then(saved => { if (saved) selectGroup(id); }); return; }
@@ -178,7 +266,8 @@ function renderRail() {
   updateProgramIndicators($('rail'));
   const folders = groups();
   const key = JSON.stringify([activeWorkspace, activeTab, focusedPane, folders, model.terminals.map(term =>
-    [term.id, programTitle(term.name).title, term.state, term.error, term.closing, term.inputError, term.activity, seenCompletions.get(term.id)])]);
+    [term.id, programTitle(term.name).title, term.state, term.error, term.closing, term.inputError, term.activity, seenCompletions.get(term.id),
+      term.program, seenPrograms.get(term.id)]), agentSort, reducedMotion.matches]);
   $('hidden-count').textContent = String(model.tabs.filter(tab => tab.hidden).length);
   if (!backgroundInitialized) {
     setBackgroundOpen(model.tabs.some(tab => tab.hidden)); backgroundInitialized = true;
@@ -191,21 +280,23 @@ function renderRail() {
   $('hidden-open').classList.toggle('has-completion', !errors && completions > 0);
   $('hidden-open').setAttribute('aria-label', '백그라운드 탭 ' + model.tabs.filter(tab => tab.hidden).length + '개'
     + (errors ? ' · 오류 ' + errors + '개' : '') + (completions ? ' · 새 완료 ' + completions + '개' : ''));
-  $('rail-service').textContent = serviceState();
+  $('rail-service').textContent = railServiceNote();
   if (key === railKey) return;
   railKey = key;
   const folderNodes = folders.map(group => {
     const node = button('', () => selectGroup(group.id), 'terminal-group' + (group.id === activeWorkspace ? ' selected' : ''));
-    node.title = group.name + (group.cwd ? ' · 기본 폴더 ' + group.cwd : '');
+    setTooltip(node, group.name + (group.cwd ? ' · 기본 폴더 ' + group.cwd : ''));
     node.setAttribute('aria-label', group.name + ' 작업공간');
     node.dataset.terminalFocus = 'workspace:' + group.id;
     node.setAttribute('aria-pressed', String(group.id === activeWorkspace));
     const visibleCount = group.tabs.filter(tab => !tab.hidden).length;
-    node.title += ' · 열린 탭 ' + visibleCount + '개 · 백그라운드 ' + (group.tabs.length - visibleCount) + '개';
-    node.append(icon('space_dashboard'), element('span', 'terminal-group-name', group.name), element('small', '', String(visibleCount)));
+    setTooltip(node, (node.dataset.shellTooltip || '') + ' · 열린 탭 ' + visibleCount + '개 · 백그라운드 ' + (group.tabs.length - visibleCount) + '개');
+    node.append(icon('folder_open'), element('span', 'terminal-group-name', group.name), element('small', '', String(visibleCount)));
     const row = element('div', 'terminal-group-row');
-    const edit = button('⋯', () => editWorkspace(group), 'shell-icon-button terminal-group-edit');
+    const edit = button('', () => editWorkspace(group), 'shell-icon-button terminal-group-edit');
+    edit.append(icon('more_horiz'));
     edit.setAttribute('aria-label', group.name + ' 작업공간 설정');
+    setTooltip(edit, group.name + ' 작업공간 설정');
     edit.dataset.terminalFocus = 'workspace-edit:' + group.id;
     row.append(node, edit);
     return row;
@@ -213,23 +304,26 @@ function renderRail() {
   if (!folderNodes.length) folderNodes.push(element('p', 'terminal-rail-empty', '작업공간을 추가하세요.'));
   replaceRows($('groups'), folderNodes);
   const openMenus = new Set([...$('tasks').querySelectorAll('details[open]')].map(node => node.dataset.terminalTaskMenu));
-  const foreground = new Set(model.tabs.filter(tab => !tab.hidden).flatMap(tab => tab.terminals));
-  const tasks = model.terminals.filter(term => foreground.has(term.id)).sort((a, b) => statusOf(a).priority - statusOf(b).priority);
+  // Agents: foreground terminals whose program reports its state, in workspace, tab and pane order.
+  const tasks = agentRows(folders.flatMap(group => group.tabs.filter(tab => !tab.hidden).flatMap(tab => tab.terminals
+    .map(id => model.terminals.find(term => term.id === id)).filter(Boolean)
+    .map(term => ({term, tab, group, agent: agentOf(term)})))).filter(entry => entry.agent), agentSort);
   $('task-count').textContent = String(tasks.length);
-  const taskNodes = tasks.map(term => {
-    const tab = model.tabs.find(tab => tab.terminals.includes(term.id)), group = groupForTab(tab?.id);
-    const state = statusOf(term);
-    const displayName = tab?.terminals.length === 1 ? tab.name : programTitle(term.name).title;
-    const node = button('', () => openExisting(tab, term.id), 'terminal-task' + (term.id === focusedPane ? ' selected' : ''));
-    node.title = displayName + ' · ' + terminalIndicator([term], {current: term.id === focusedPane}).label + ' · 셸 · ' + state.label + ' · ' + term.cwd;
-    node.setAttribute('aria-label', node.title);
+  const sort = $('agent-sort');
+  sort.textContent = agentSort;
+  sort.setAttribute('aria-label', agentSort === 'grouped' ? '에이전트 순서: 작업 공간별. 우선순위로 바꾸기' : '에이전트 순서: 우선순위. 작업 공간별로 바꾸기');
+  setTooltip(sort, sort.getAttribute('aria-label'));
+  const taskNodes = tasks.map(({term, tab, group, agent}) => {
+    const place = (group?.name || '작업 공간') + ' · ' + tab.name;
+    const displayName = [agent.app || '에이전트', tab.terminals.length > 1 ? programTitle(term.name).title : ''].filter(Boolean).join(' · ');
+    const node = button('', () => openExisting(tab, term.id), 'terminal-task terminal-agent' + (term.id === focusedPane ? ' selected' : ''));
+    const label = displayName + ' · ' + agent.label + ' · ' + place + ' · ' + term.cwd;
+    setTooltip(node, label);
+    node.setAttribute('aria-label', label);
     node.dataset.terminalFocus = 'task:' + term.id;
-    const copy = element('span', 'terminal-task-copy');
-    const context = [...new Set([tab?.terminals.length > 1 ? tab.name : '', group?.name || '작업 공간'])]
-      .filter(name => name && name !== displayName).join(' · ');
-    copy.append(element('span', 'terminal-task-name', displayName));
-    if (context && context !== displayName) copy.append(element('small', '', context));
-    node.append(indicatorSymbol([term], {current: term.id === focusedPane}), programIndicator([term]), copy, commandBadge(term));
+    const copy = element('span', 'terminal-agent-copy');
+    copy.append(element('span', 'terminal-task-name', place), element('small', '', displayName));
+    node.append(programIndicator([term]), copy);
     const row = element('div', 'terminal-task-row');
     const menu = element('details', 'terminal-menu terminal-task-menu');
     menu.dataset.terminalTaskMenu = term.id;
@@ -257,7 +351,7 @@ function renderRail() {
     row.append(node, menu);
     return row;
   });
-  if (!taskNodes.length) taskNodes.push(element('p', 'terminal-rail-empty', '열린 터미널 없음'));
+  if (!taskNodes.length) taskNodes.push(element('p', 'terminal-rail-empty', '상태를 보고한 에이전트 없음'));
   replaceRows($('tasks'), taskNodes);
   for (const menu of $('tasks').querySelectorAll('details[open]')) positionMenu(menu);
   const hidden = model.tabs.filter(tab => tab.hidden).map(tab => {
@@ -270,10 +364,11 @@ function renderRail() {
     const group = groupForTab(tab.id)?.name;
     const open = button('', () => openExisting(tab), 'terminal-task');
     open.dataset.terminalFocus = 'hidden:' + tab.id;
-    open.title = tab.name + ' 백그라운드 탭 다시 열기 · 터미널 ' + terms.length + '개'
+    const openLabel = tab.name + ' 백그라운드 탭 다시 열기 · 터미널 ' + terms.length + '개'
       + (group ? ' · 작업공간 ' + group : '')
       + (lead ? ' · 셸 · ' + statusOf(lead).label : '');
-    open.setAttribute('aria-label', open.title);
+    setTooltip(open, openLabel);
+    open.setAttribute('aria-label', openLabel);
     open.append(indicatorSymbol(terms, {hidden: true}), programIndicator(terms), copy);
     if (lead) {
       open.append(commandBadge(lead));
@@ -281,8 +376,9 @@ function renderRail() {
     if (terms.length > 1) open.append(element('small', 'terminal-tab-count', String(terms.length)));
     const end = button('×', () => closeTab(tab), 'shell-icon-button');
     end.dataset.terminalFocus = 'hidden-stop:' + tab.id;
-    end.title = tab.name + ' 백그라운드 탭 종료 · 터미널 ' + terms.length + '개';
-    end.setAttribute('aria-label', end.title);
+    const endLabel = tab.name + ' 백그라운드 탭 종료 · 터미널 ' + terms.length + '개';
+    setTooltip(end, endLabel);
+    end.setAttribute('aria-label', endLabel);
     row.append(open, end);
     return row;
   });
@@ -343,7 +439,7 @@ function renderWorkspaceDestinations() {
     row.setAttribute('role', 'menuitemradio');
     row.setAttribute('aria-checked', String(group.id === activeWorkspace));
     row.disabled = working;
-    row.title = group.name;
+    setTooltip(row, group.name); row.setAttribute('data-tooltip-overflow', '');
     row.append(element('span', '', group.name));
     if (group.id === activeWorkspace) row.append(icon('check'));
     return row;
@@ -467,13 +563,14 @@ async function refresh() {
     }
     if (data.generation !== attentionGeneration) {
       endTabDrag(false);
-      seenCompletions.clear(); workspaceTabs.clear(); attentionGeneration = data.generation;
+      seenCompletions.clear(); seenPrograms.clear(); workspaceTabs.clear(); attentionGeneration = data.generation;
       retiredAttempts.clear(); pendingOrder = null;
     }
     model = data;
     confirmedRead++;
     const ids = new Set(model.terminals.map(term => term.id));
     for (const id of seenCompletions.keys()) if (!ids.has(id)) seenCompletions.delete(id);
+    for (const id of seenPrograms.keys()) if (!ids.has(id)) seenPrograms.delete(id);
     for (const key of retiredAttempts) if (!ids.has(key.slice(33))) retiredAttempts.delete(key);
     const folders = new Set(groups().map(group => group.id));
     for (const cwd of workspaceTabs.keys()) if (!folders.has(cwd)) workspaceTabs.delete(cwd);
@@ -491,7 +588,7 @@ async function refresh() {
     if (model) {
       model.service = {...model.service, state: 'unknown', running: null};
       renderManagement(); updateStatusbar();
-      $('rail-service').textContent = serviceState();
+      $('rail-service').textContent = railServiceNote();
     }
     $('new').disabled = $('empty-action').disabled = true;
     $('count').textContent = '—';
@@ -579,17 +676,17 @@ function renderTabs() {
     if (!tab) continue;
     const terms = model.terminals.filter(term => tab.terminals.includes(term.id));
     const lead = [...terms].sort((a, b) => statusOf(a).priority - statusOf(b).priority)[0];
-    const marker = indicatorSymbol(terms, {current: tab.id === activeTab});
+    const marker = syncIndicator(holder.querySelector('[data-terminal-tab-indicator]'), terms, {current: tab.id === activeTab});
     marker.dataset.terminalTabIndicator = '';
-    holder.querySelector('[data-terminal-tab-indicator]').replaceWith(marker);
     const badge = holder.querySelector('[data-terminal-tab-command]');
-    if (lead && badge && badge.title !== '셸 · ' + statusOf(lead).label) {
+    if (lead && badge && badge.dataset.shellTooltip !== '셸 · ' + statusOf(lead).label) {
       const next = commandBadge(lead); next.dataset.terminalTabCommand = '';
       badge.replaceWith(next);
     }
     const select = holder.querySelector('[role="tab"]');
-    select.title = tab.name + ' · ' + terminalIndicator(terms, {current: tab.id === activeTab}).label + (lead ? ' · 셸 · ' + statusOf(lead).label : '');
-    select.setAttribute('aria-label', select.title);
+    const tabLabel = tab.name + ' · ' + terminalIndicator(terms, {current: tab.id === activeTab}).label + (lead ? ' · 셸 · ' + statusOf(lead).label : '');
+    setTooltip(select, tabLabel);
+    setLabel(select, tabLabel);
   }
   const tabs = visibleTabs();
   if (dragState) return;
@@ -623,8 +720,9 @@ function renderTabs() {
     select.dataset.terminalFocus = 'tab:' + tab.id;
     select.setAttribute('aria-selected', String(tab.id === activeTab));
     select.tabIndex = tab.id === activeTab ? 0 : -1;
-    select.title = tab.name + ' · ' + terminalIndicator(terms, {current: tab.id === activeTab}).label + (lead ? ' · 셸 · ' + statusOf(lead).label : '');
-    select.setAttribute('aria-label', select.title);
+    const tabLabel = tab.name + ' · ' + terminalIndicator(terms, {current: tab.id === activeTab}).label + (lead ? ' · 셸 · ' + statusOf(lead).label : '');
+    setTooltip(select, tabLabel);
+    setLabel(select, tabLabel);
     select.setAttribute('aria-keyshortcuts', 'F2 Alt+Shift+ArrowLeft Alt+Shift+ArrowRight');
     select.addEventListener('keydown', event => {
       if (event.key === 'F2') { event.preventDefault(); startTabRename(tab.id); return; }
@@ -773,6 +871,8 @@ function endTabDrag(commit = false) {
   if (commit && drag.target) reorderTab(drag.id, drag.target, drag.before);
   else { tabKey = ''; renderTabs(); }
 }
+// The rail footer stays empty while the service runs normally.
+function railServiceNote() { return model.service.state === 'running' && !model.service.unclean ? '' : serviceState(); }
 function serviceState() {
   if (model.service.unclean) return '이전 작업 확인 필요';
   return {running: '실행 중', stopped: '중지됨', unknown: '연결 실패',
@@ -888,7 +988,9 @@ function reconcile() {
   $('update-service').hidden = model.service.state !== 'incompatible';
   $('update-service').disabled = working;
   $('tab-menu').hidden = false;
-  $('tab-menu').querySelector('summary').setAttribute('aria-label', tab ? '현재 탭 메뉴' : '터미널 메뉴');
+  const tabMenuName = tab ? '현재 탭 메뉴' : '터미널 메뉴';
+  $('tab-menu').querySelector('summary').setAttribute('aria-label', tabMenuName);
+  setTooltip($('tab-menu').querySelector('summary'), tabMenuName);
   $('background').hidden = $('rename').hidden = !tab;
   page.querySelectorAll('[data-terminal-move]').forEach(node => { node.hidden = !tab; });
   if ($('tab-menu').open && $('tab-menu').dataset.tabId !== (tab?.id || '')) setMenuOpen($('tab-menu'), false);
@@ -934,11 +1036,14 @@ function reconcile() {
   }
   $('workspace').className = 'terminal-workspace' + (shown.length === 1 ? ' single' : '')
     + (tab?.direction === 'down' ? ' down' : '') + (shown.length > 2 ? ' multi' : '');
-  for (const term of shown) {
+  for (const [index, term] of shown.entries()) {
     if (!views.has(term.id)) {
       const view = new Pane(term);
       views.set(term.id, view);
-      $('workspace').append(view.node);
+      // Panes re-created after the narrow single-pane view return to their tab position, so the
+      // grid and Tab order keep the tab's order. Existing panes are never moved, which keeps focus.
+      const next = shown.slice(index + 1).map(item => views.get(item.id)?.node).find(Boolean);
+      $('workspace').insertBefore(view.node, next || null);
       view.open();
     }
     views.get(term.id).update(term, tab);
@@ -968,11 +1073,12 @@ class Pane {
     this.symbol = indicatorSymbol([term], {current: term.id === focusedPane});
     this.program = programIndicator([term]);
     this.command = commandBadge(term);
-    this.status = element('span', 'terminal-pane-status', '연결 중');
+    this.status = element('span', 'terminal-pane-status');
+    this.status.setAttribute('role', 'img');
     this.take = button('제어권 가져오기', () => this.send({type: 'claim'}), 'terminal-takeover');
     this.take.hidden = true;
     const menu = element('details', 'terminal-menu');
-    const summary = element('summary'); summary.setAttribute('aria-label', '터미널 메뉴'); summary.title = '터미널 메뉴';
+    const summary = element('summary'); summary.setAttribute('aria-label', '터미널 메뉴'); setTooltip(summary, '터미널 메뉴');
     summary.append(icon('more_horiz'));
     const actions = element('div', 'terminal-menu-items');
     this.right = button('', () => createTerminal(this.info, 'right'), 'shell-icon-button');
@@ -981,7 +1087,7 @@ class Pane {
     this.down = button('', () => createTerminal(this.info, 'down'), 'shell-icon-button');
     this.down.dataset.terminalSplit = 'down';
     this.down.append(icon('horizontal_split'));
-    this.down.setAttribute('aria-label', '아래쪽 분할'); this.down.title = '아래쪽 분할';
+    this.down.setAttribute('aria-label', '아래쪽 분할'); setTooltip(this.down, '아래쪽 분할');
     this.otherFolder = button('다른 폴더에서 분할…', () => { setMenuOpen(menu, false); openFolderDialog(this.info, 'right'); }, '');
     this.otherFolder.dataset.terminalSplitFolder = '';
     actions.append(this.otherFolder);
@@ -990,7 +1096,7 @@ class Pane {
     close.setAttribute('aria-label', '이 터미널 닫기 및 종료');
     const controls = element('div', 'terminal-pane-actions');
     controls.append(this.right, this.down, menu, close);
-    header.append(this.symbol, this.program, this.name, this.command, this.status, this.take, controls);
+    header.append(this.symbol, this.status, this.program, this.name, this.command, this.take, controls);
     this.body = element('div', 'terminal-pane-body');
     this.body.dataset.terminalInput = '';
     this.host = element('div', 'terminal-emulator');
@@ -1023,7 +1129,8 @@ class Pane {
       this.renderFrame = requestAnimationFrame(() => {
         if (!this.alive || this.ws !== connection || !this.painted) return;
         this.renderedCompletion = Math.max(this.renderedCompletion, completion);
-        markSeen(this);
+        // A render follows output, so its chrome waits for the same settle as the frame.
+        markSeen(this, true);
       });
     });
     this.terminal.attachCustomKeyEventHandler(event => {
@@ -1035,7 +1142,7 @@ class Pane {
       }
       return true;
     });
-    this.body.title = 'Shift+Esc: 터미널 메뉴로 이동';
+    this.body.setAttribute('aria-description', 'Shift+Esc: 터미널 메뉴로 이동');
     this.terminal.parser.registerOscHandler(52, () => true);
     suppressColorReports(this.terminal);
     this.terminal.parser.registerDcsHandler({intermediates: '$', final: 'q'}, () => true);
@@ -1079,7 +1186,7 @@ class Pane {
     }
     if (info.error) this.showStatus('종료 확인 필요');
     const splitLabel = tab?.terminals.length > 1 ? '분할 추가' : '오른쪽 분할';
-    this.right.setAttribute('aria-label', splitLabel); this.right.title = splitLabel;
+    this.right.setAttribute('aria-label', splitLabel); setTooltip(this.right, splitLabel);
     this.down.hidden = tab?.terminals.length > 1;
     this.right.disabled = this.down.disabled = this.otherFolder.disabled = !tab || tab.terminals.length >= 4 || working || Boolean(createTarget) || !fontReady
       || !['running', 'stopped'].includes(model.service.state);
@@ -1087,29 +1194,38 @@ class Pane {
     this.updateSymbol();
   }
   updateSymbol() {
-    const symbol = indicatorSymbol([this.info], {current: this.id === focusedPane});
-    this.symbol.replaceWith(symbol); this.symbol = symbol;
-    const command = commandBadge(this.info);
-    this.command.replaceWith(command); this.command = command;
-    this.name.textContent = programTitle(this.info.name).title;
-    this.name.title = this.info.name + ' · ' + this.info.cwd;
+    this.symbol = syncIndicator(this.symbol, [this.info], {current: this.id === focusedPane});
+    const state = statusOf(this.info);
+    if (this.command.dataset.shellTooltip !== '셸 · ' + state.label || !this.command.classList.contains('terminal-state-' + state.key)) {
+      const command = commandBadge(this.info);
+      this.command.replaceWith(command); this.command = command;
+    }
+    setText(this.name, programTitle(this.info.name).title);
+    setTooltip(this.name, this.info.name + ' · ' + this.info.cwd);
     updateProgramIndicator(this.program);
-    this.node.setAttribute('aria-label', programTitle(this.info.name).title + ' · ' + terminalIndicator([this.info], {current: this.id === focusedPane}).label + ' · 셸 · ' + statusOf(this.info).label);
+    setLabel(this.node, programTitle(this.info.name).title + ' · ' + terminalIndicator([this.info], {current: this.id === focusedPane}).label + ' · 셸 · ' + state.label);
   }
+  // Pane state is a signal in the indicator slot; its words live in the tooltip and accessible name.
   showStatus(text) {
-    this.status.textContent = text + (this.historyTruncated ? ' · 이력 생략' : '');
-    this.status.title = this.historyTruncated ? '화면 복원에서 이전 출력 일부를 생략했습니다.' : '';
+    const [name, tone] = PANE_SIGNALS[text] || ['progress_activity', 'warn'];
+    const label = text + (this.historyTruncated ? ' · 화면 복원에서 이전 출력 일부를 생략했습니다.' : '');
+    if (this.statusShown === label + '|' + tone) return;
+    this.statusShown = label + '|' + tone;
+    this.status.hidden = !text;
+    this.status.dataset.tone = tone;
+    setTooltip(this.status, label); this.status.setAttribute('aria-label', label);
+    this.status.replaceChildren(...(text ? [icon(name)] : []));
   }
-  control(writable) {
+  control(writable, deferChrome = false) {
     this.reportedWritable = writable;
     writable = writable && !this.closeRequested;
     this.writable = writable;
     this.terminal.options.disableStdin = !writable || !this.painted || Boolean(this.info.inputError);
     if (!writable || this.info.inputError) { this.koreanInput?.cancel(); this.discardInput(); }
-    this.take.hidden = this.closeRequested || writable || this.info.state !== 'running' || this.ws?.readyState !== WebSocket.OPEN;
+    setHidden(this.take, this.closeRequested || writable || this.info.state !== 'running' || this.ws?.readyState !== WebSocket.OPEN);
     this.showStatus(this.info.error ? '종료 확인 필요' : this.info.state === 'exited' ? '종료됨'
       : this.info.inputError ? '입력 오류' : this.closeRequested || this.info.closing ? '종료 중' : writable ? this.painted ? '' : '화면 복원 중' : '읽기 전용');
-    this.updateSymbol(); updateStatusbar();
+    if (deferChrome) scheduleChrome(); else { this.updateSymbol(); updateStatusbar(); }
     if (writable) this.fit();
   }
   send(value) {
@@ -1194,7 +1310,7 @@ class Pane {
       if (frame.type !== 'output') return;
       if (frame.snapshot) this.historyTruncated = Boolean(frame.truncated);
       this.info = latestTerminal(this.info, frame.terminal);
-      if (typeof frame.writable === 'boolean') this.control(frame.writable);
+      if (typeof frame.writable === 'boolean') this.control(frame.writable, true);
       this.painting = this.painting.then(async () => {
         if (this.ws !== ws || !this.alive) return;
         if (frame.checkpoint) restoreCheckpoint(this.terminal, frame.checkpoint);
@@ -1219,10 +1335,10 @@ class Pane {
         if (current >= 0 && frame.terminal.seq >= model.terminals[current].seq) model.terminals[current] = {...frame.terminal};
         if (this.info.inputError) feedback(this.info.inputError, 'stream:' + this.id);
         else if (feedbackSource === 'stream:' + this.id) feedback();
-        this.control(this.reportedWritable);
+        this.control(this.reportedWritable, true);
         this.send({type: 'ack', seq: frame.seq});
         this.fit();
-        markSeen(this); renderTabs(); renderRail();
+        markSeen(this, true); scheduleChrome();
       }).catch(() => {
         if (this.ws !== ws || !this.alive) return;
         feedback('터미널 화면을 복원하지 못했습니다. 다시 연결합니다.', 'stream:' + this.id);
@@ -1304,7 +1420,7 @@ async function editWorkspace(group = null) {
   $('workspace-submit').textContent = group ? '저장' : '추가';
   $('workspace-remove').hidden = !group;
   $('workspace-remove').disabled = Boolean(group?.tabs.length);
-  $('workspace-remove').title = group?.tabs.length ? '터미널을 모두 종료하면 목록에서 제거할 수 있습니다.' : '';
+  setTooltip($('workspace-remove'), group?.tabs.length ? '터미널을 모두 종료하면 목록에서 제거할 수 있습니다.' : '');
   $('workspace-dialog').showModal();
   $('workspace-name').focus(); $('workspace-name').select();
 }
@@ -1528,6 +1644,15 @@ narrow.addEventListener('change', () => {
 });
 compact.addEventListener('change', () => {
   if (compact.matches) { railCollapsed = true; applyRail(); }
+});
+$('agent-sort').addEventListener('click', () => {
+  agentSort = agentSort === 'grouped' ? 'priority' : 'grouped';
+  if (model) renderRail();
+});
+reducedMotion.addEventListener('change', () => {
+  if (!model) return;
+  renderTabs(); renderRail();
+  for (const view of views.values()) view.updateSymbol();
 });
 window.addEventListener('focus', () => { updateWindowFocus(); for (const view of views.values()) markSeen(view); });
 document.addEventListener('visibilitychange', () => {

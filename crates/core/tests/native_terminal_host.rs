@@ -203,6 +203,95 @@ fn native_zsh_shim_is_immutable_and_preserves_synthetic_startup_scope() {
         String::from_utf8(output.stdout).unwrap().trim(),
         "kept:unset:/bin/zsh"
     );
+    // Only the shim's .zshenv runs: it restores ZDOTDIR first, so later system and user startup
+    // files behave as in any terminal and no helper variable or shim path reaches child processes.
+    let plain = Command::new(path)
+        .args([
+            "-c",
+            "print -r -- \"${ZDOTDIR-unset}:$(env | grep -c __LOCALBRAIN_)\"",
+        ])
+        .env_clear()
+        .env("HOME", &config.home_dir)
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8(plain.stdout).unwrap().trim(), "unset:0");
+    let names: Vec<_> = std::fs::read_dir(dir)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .filter(|name| name.starts_with(".z"))
+        .collect();
+    assert_eq!(names, [".zshenv"]);
+    let hooks = Command::new(path)
+        .args([
+            "-ic",
+            "print -r -- ${precmd_functions[(Ie)__localbrain_precmd]}${preexec_functions[(Ie)__localbrain_preexec]}",
+        ])
+        .env_clear()
+        .env("HOME", &config.home_dir)
+        .env("PATH", "/usr/bin:/bin")
+        .output()
+        .unwrap();
+    assert_eq!(String::from_utf8(hooks.stdout).unwrap().trim(), "11");
+    // Interactive shells keep the user's history file: the system zshrc sees the user's ZDOTDIR
+    // (macOS derives HISTFILE from it), and a user's own value still wins.
+    let history = |zshrc: Option<&str>| {
+        match zshrc {
+            Some(text) => std::fs::write(config.home_dir.join(".zshrc"), text).unwrap(),
+            None => {
+                let _ = std::fs::remove_file(config.home_dir.join(".zshrc"));
+            }
+        }
+        let output = Command::new(path)
+            .args(["-ic", "print -r -- \"${HISTFILE-unset}\""])
+            .env_clear()
+            .env("HOME", &config.home_dir)
+            .env("PATH", "/usr/bin:/bin")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        String::from_utf8(output.stdout).unwrap().trim().to_owned()
+    };
+    let default = history(None);
+    assert_ne!(default, dir.join(".zsh_history").to_string_lossy());
+    if cfg!(target_os = "macos") {
+        assert_eq!(default, config.home_dir.join(".zsh_history").to_string_lossy());
+    }
+    assert_eq!(
+        history(Some("HISTFILE=\"$HOME/custom-history\"\n")),
+        config.home_dir.join("custom-history").to_string_lossy()
+    );
+    let _ = std::fs::remove_file(config.home_dir.join(".zshrc"));
+    // The system zshrc also looks for zkbd key codes under ZDOTDIR; the user's still apply.
+    let system = std::fs::read_to_string("/etc/zshrc").unwrap_or_default();
+    if system.contains("${ZDOTDIR:-$HOME}/.zkbd/${TERM}-${VENDOR}") {
+        let vendor = Command::new("/bin/zsh")
+            .args(["-fc", "print -r -- $VENDOR"])
+            .output()
+            .unwrap();
+        let vendor = String::from_utf8(vendor.stdout).unwrap().trim().to_owned();
+        let keys = config.home_dir.join(".zkbd");
+        std::fs::create_dir_all(&keys).unwrap();
+        std::fs::write(
+            keys.join(format!("xterm-256color-{vendor}")),
+            "typeset -g -A key\nkey[Home]='^X^Y'\n",
+        )
+        .unwrap();
+        let output = Command::new(path)
+            .args(["-ic", "bindkey '^X^Y'"])
+            .env_clear()
+            .env("HOME", &config.home_dir)
+            .env("PATH", "/usr/bin:/bin")
+            .env("TERM", "xterm-256color")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert_eq!(
+            String::from_utf8(output.stdout).unwrap().trim(),
+            "\"^X^Y\" beginning-of-line"
+        );
+        std::fs::remove_dir_all(&keys).unwrap();
+    }
     assert_eq!(
         shell::integrated_shell(&config, &launcher).unwrap(),
         launcher

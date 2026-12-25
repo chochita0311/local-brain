@@ -40,7 +40,7 @@
     return saving;
   }
   function date(value) {
-    return value ? new Intl.DateTimeFormat('ko', {timeZone: state.timezone, dateStyle: 'short', timeStyle: 'short'}).format(new Date(value)) : '없음';
+    return value ? window.LocalBrainTime.stamp(value, {timeZone: state.timezone}) || '없음' : '없음';
   }
   function report(root, job, progress) {
     const revision = JSON.stringify([job || {}, progress]);
@@ -70,7 +70,7 @@
           root.append(node('p', `최근 파일 수신 확인 ${progress.current_bytes.toLocaleString()} / ${progress.file_bytes.toLocaleString()} bytes`));
         }
         if (progress.last_activity_at) {
-          const time = new Intl.DateTimeFormat('ko', {timeZone: state.timezone, timeStyle: 'medium'}).format(new Date(progress.last_activity_at));
+          const time = window.LocalBrainTime.stamp(progress.last_activity_at, {date: false, seconds: true, timeZone: state.timezone});
           root.append(node('p', `최근 진행: ${time}`));
         }
       }

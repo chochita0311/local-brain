@@ -20,7 +20,7 @@
   overflow-wrap: anywhere;
 }
 .app-docs-topic:hover { color: var(--text-primary); background: var(--surface-subtle); }
-.app-docs-topic.active { color: var(--text-link); background: var(--surface-info); font-weight: var(--type-semibold); }
+.app-docs-topic.active { color: var(--text-primary); background: var(--surface-brand-soft); box-shadow: var(--elevation-navigation-active); font-weight: var(--type-semibold); }
 .app-docs-topic:focus-visible, .app-docs-pagination a:focus-visible {
   outline: var(--border-width-focus) solid var(--focus-ring);
   outline-offset: var(--space-micro);
@@ -33,13 +33,15 @@
 .app-docs-language summary:hover { color: var(--text-primary); background: var(--surface-subtle); }
 .app-docs-language-icon { width: var(--space-card); height: var(--space-card); }
 .app-docs-language-caret { width: var(--space-row-block); height: var(--space-row-block); }
-.app-docs-language-options { position: absolute; top: calc(100% + var(--space-compact)); right: 0; display: grid; gap: var(--space-compact); min-width: 100%; padding: var(--space-compact); border: var(--border-width-control) solid var(--border-subtle); border-radius: var(--radius-panel); background: var(--surface-overlay); box-shadow: var(--elevation-raised); }
+.app-docs-language-options { position: absolute; top: calc(100% + var(--space-compact)); right: 0; display: grid; gap: var(--space-compact); min-width: 100%; padding: var(--space-compact); border: var(--border-width-control) solid var(--border-section); border-radius: var(--radius-panel); background: var(--surface-overlay); box-shadow: var(--elevation-raised); }
 .app-docs-language a { display: flex; align-items: center; min-height: var(--control-min-height); padding: var(--space-control-gap) var(--space-row-block); border-radius: var(--radius-control); color: var(--text-secondary); font-size: var(--type-label-size); white-space: nowrap; }
 .app-docs-language a:hover { color: var(--text-primary); background: var(--surface-subtle); }
-.app-docs-language a[aria-current] { color: var(--text-link); background: var(--surface-info); font-weight: var(--type-semibold); }
+.app-docs-language a[aria-current] { color: var(--text-primary); background: var(--surface-brand-soft); font-weight: var(--type-semibold); }
 .app-docs-language :is(summary, a):focus-visible { outline: var(--border-width-focus) solid var(--focus-ring); outline-offset: var(--space-micro); }
 .app-docs-heading .heading-copy { max-width: none; line-height: var(--type-line-reading); }
 .app-docs-body { font-size: var(--type-prose-size); line-height: var(--type-line-reading); }
+/* Prose holds about 44 Hangul widths a line, as Korean reading pages do; code blocks and tables keep the column's width. */
+.app-docs-body > :is(p, ul, ol, dl, blockquote, h2, h3, h4) { max-width: calc(var(--type-prose-size) * 44); }
 .app-docs-body :is(h2, h3) { scroll-margin-top: var(--shell-sticky-offset); }
 .app-docs-pagination { display: flex; flex-wrap: wrap; gap: var(--space-section); margin-top: var(--space-page-start); padding-top: var(--space-section); border-top: var(--border-width-control) solid var(--border-subtle); }
 .app-docs-pagination a { display: grid; gap: var(--space-compact); min-height: var(--control-min-height); color: var(--text-link); font-size: var(--type-body-small-size); }

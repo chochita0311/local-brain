@@ -4,7 +4,7 @@ This contract owns explicit full-history simulation, passive affinity inspection
 
 ## Auto Work Inspection
 
-`자동 작업`, immediately above Workstreams in the sidebar, is a read-only
+`Auto Work`, immediately above Workstreams in the sidebar, is a read-only
 inspection destination. Its default full-history affinity map observes prepared
 coarse groups, finer subgroups and Session evidence without creating Workstream
 identity or an approval queue. Actual message time runs left-to-right; curved

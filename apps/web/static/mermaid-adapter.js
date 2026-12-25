@@ -6,6 +6,30 @@ const SCHEMA_LAYOUT_ATTRIBUTE = "data-localbrain-mermaid-layout";
 let initialized = false;
 let renderSequence = 0;
 
+// Diagrams take their colors from the constitution's semantic tokens, so they follow the page theme.
+function tokenThemeVariables() {
+  const style = getComputedStyle(document.documentElement);
+  const token = (name) => style.getPropertyValue(name).trim();
+  const surface = token("--surface-default");
+  const subtle = token("--surface-subtle");
+  return {
+    darkMode: style.colorScheme === "dark",
+    background: surface,
+    mainBkg: surface,
+    primaryColor: surface,
+    primaryTextColor: token("--text-primary"),
+    primaryBorderColor: token("--border-strong"),
+    secondaryColor: subtle,
+    tertiaryColor: subtle,
+    nodeBorder: token("--border-strong"),
+    lineColor: token("--text-secondary"),
+    textColor: token("--text-primary"),
+    attributeBackgroundColorOdd: surface,
+    attributeBackgroundColorEven: subtle,
+    fontFamily: token("--type-body-font"),
+  };
+}
+
 function initializeMermaid() {
   if (initialized) return;
   mermaid.registerLayoutLoaders(elkLayouts);
@@ -14,6 +38,8 @@ function initializeMermaid() {
     securityLevel: "strict",
     suppressErrorRendering: true,
     htmlLabels: false,
+    theme: "base",
+    themeVariables: tokenThemeVariables(),
   });
   initialized = true;
 }

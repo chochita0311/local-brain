@@ -521,8 +521,11 @@ async fn native_context_registration_reader_order_and_removal() {
 #[tokio::test]
 async fn existing_guides_static_bundle_and_empty_learning_render_natively() {
     let host = Host::new(false);
+    let home = host.request("GET", "/", Value::Null).await;
+    assert_eq!(home.status(), 200);
+    assert!(String::from_utf8_lossy(&bytes(home).await).contains("data-home-sculpture"));
     for path in [
-        "/",
+        "/learning/today",
         "/learning",
         "/help",
         "/help/settings?lang=en",
@@ -738,6 +741,42 @@ async fn desktop_launch_token_cookie_precedence_and_feature_boundary() {
     assert_eq!(response.status(), 403);
 }
 #[tokio::test]
+async fn claude_rows_from_an_earlier_revision_read_with_current_envelope_rules() {
+    let host = Host::features(false, &[]);
+    let conn = localbrain_core::backend::db::connect(&host.state.config).unwrap();
+    conn.execute("INSERT INTO sources(id,provider_kind,name,root_path) VALUES(98,'claude','Synthetic Claude','/synthetic-claude')",[]).unwrap();
+    for (session, revision) in [(93, 8), (94, localbrain_core::backend::ingest::CLAUDE_SESSION_REVISION)] {
+        conn.execute("INSERT INTO sessions(id,source_id,external_id,source_path,title,event_count,started_at,ended_at) VALUES(?1,98,?2,?3,'Synthetic Claude',5,'2026-11-18T00:00:00Z','2026-11-18T00:01:00Z')",rusqlite::params![session, format!("synthetic-claude-{session}"), format!("/synthetic-claude/{session}.jsonl")]).unwrap();
+        conn.execute("INSERT INTO source_files(source_id,session_id,path,size_bytes,mtime_ns,last_scanned_at,presence_state,session_contract_version) VALUES(98,?1,?2,1,1,'2026-11-18T00:02:00Z','MISSING',?3)",rusqlite::params![session, format!("/synthetic-claude/{session}.jsonl"), revision]).unwrap();
+        for (index, role, text) in [
+            (1, "user", "<command-name>/effort</command-name>\n<command-message>effort</command-message>\n<command-args>max</command-args>"),
+            (2, "user", "<local-command-stdout>Synthetic output</local-command-stdout>"),
+            (3, "user", "<task-notification>\n<task-id>synthetic</task-id>\n</task-notification>"),
+            (4, "user", "Typed question"),
+            (5, "assistant", "Synthetic answer"),
+        ] {
+            conn.execute("INSERT INTO activity_events(id,session_id,sequence,source_line,event_type,role,text,occurred_at) VALUES(?1,?2,?3,?3,'message',?4,?5,'2026-11-18T00:00:30Z')",rusqlite::params![format!("synthetic-{session}-{index}"), session, index, role, text]).unwrap();
+        }
+    }
+    drop(conn);
+    let page = |id: i64| {
+        let host = &host;
+        async move {
+            let response = host.request("GET", &format!("/sessions/{id}"), Value::Null).await;
+            assert_eq!(response.status(), 200);
+            String::from_utf8(bytes(response).await).unwrap()
+        }
+    };
+    // Revision 8 rows cannot be parsed again; the reader applies the current envelope rules.
+    let stale = page(93).await;
+    assert!(stale.contains("/effort max"), "{stale}");
+    assert!(stale.contains("Typed question"));
+    assert!(!stale.contains("Synthetic output") && !stale.contains("task-notification"), "{stale}");
+    // Rows already parsed by the current revision are shown as stored.
+    let current = page(94).await;
+    assert!(current.contains("Synthetic output"));
+}
+#[tokio::test]
 async fn inventory_dashboard_keyword_and_native_session_mutations_render_together() {
     let host = Host::features(false, &["workflow"]);
     let conn = localbrain_core::backend::db::connect(&host.state.config).unwrap();
@@ -799,6 +838,31 @@ async fn inventory_dashboard_keyword_and_native_session_mutations_render_togethe
             .await
             .status(),
         200
+    );
+    // Long conversations continue through a message-HTML page; offsets are validated.
+    let page = host
+        .request("GET", "/sessions/91/conversation?offset=0", Value::Null)
+        .await;
+    assert_eq!(page.status(), 200);
+    let page = String::from_utf8(bytes(page).await).unwrap();
+    assert!(page.contains("id=\"event-synthetic-message-91\""));
+    assert!(!page.contains("<script>no()"));
+    assert!(!page.contains("data-conversation-more"));
+    // A paged message renders its Markdown exactly as the Session page does, never as escaped tags.
+    assert!(page.contains("<strong>conversation</strong>"));
+    assert!(!page.contains("&lt;p&gt;"));
+    let detail = host.request("GET", "/sessions/91", Value::Null).await;
+    let detail = String::from_utf8(bytes(detail).await).unwrap();
+    let body = |html: &str| {
+        let start = html.find("data-conversation-markdown>").expect("message body");
+        html[start..start + html[start..].find("</div>").unwrap()].to_owned()
+    };
+    assert_eq!(body(&page), body(&detail));
+    assert_eq!(
+        host.request("GET", "/sessions/91/conversation?offset=bad", Value::Null)
+            .await
+            .status(),
+        422
     );
     let response = host.request("GET", "/sessions?page=bad", Value::Null).await;
     assert_eq!(response.status(), 303);

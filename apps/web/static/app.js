@@ -1,32 +1,44 @@
 const viewHistory = window.LocalBrainNavigation || window.history;
 
+// The shared time stamp comes from shell.js. If that script failed to load, times keep the text the server
+// rendered instead of stopping the rest of this script.
 function formatLocalTime(value) {
-  if (!value || value === "대기 중" || value === "-") return value;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return new Intl.DateTimeFormat("ko-KR", {
-    timeZone: document.body.dataset.timezone || undefined,
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
+  if (!value || value === "대기 중" || value === "-" || !window.LocalBrainTime) return value;
+  return window.LocalBrainTime.stamp(value) || value;
 }
 
 function formatCompactLocalDateTime(value) {
-  if (!value) return value;
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
-    timeZone: document.body.dataset.timezone || undefined, year: "numeric", month: "2-digit", day: "2-digit",
-    hour: "2-digit", minute: "2-digit", hourCycle: "h23",
-  }).formatToParts(date).map(part => [part.type, part.value]));
-  return `${parts.year}.${parts.month}.${parts.day} ${parts.hour}:${parts.minute}`;
+  if (!value || !window.LocalBrainTime) return value;
+  return window.LocalBrainTime.stamp(value) || value;
 }
 
 function formatLocalTimes(root = document) {
+  if (!window.LocalBrainTime) return;
   root.querySelectorAll("[data-local-time]").forEach((element) => {
     element.textContent = formatLocalTime(element.getAttribute("datetime") || element.textContent);
+  });
+
+  root.querySelectorAll("[data-local-clock]").forEach((element) => {
+    const value = element.getAttribute("datetime") || element.textContent;
+    const clock = window.LocalBrainTime.stamp(value, { date: false });
+    if (!clock) return;
+    element.textContent = clock;
+    element.dataset.shellTooltip = window.LocalBrainTime.stamp(value);
+  });
+
+  // A compact list date: the clock for today, month-day within this year and the full date before; the
+  // full stamp stays in the shared tooltip.
+  const today = window.LocalBrainTime.stamp(new Date(), { time: false });
+  root.querySelectorAll("[data-local-compact]").forEach((element) => {
+    const value = element.getAttribute("datetime") || element.textContent;
+    const day = window.LocalBrainTime.stamp(value, { time: false });
+    if (!day) return;
+    element.textContent = day === today
+      ? window.LocalBrainTime.stamp(value, { date: false })
+      : day.slice(0, 4) === today.slice(0, 4)
+        ? window.LocalBrainTime.stamp(value, { year: false, time: false })
+        : day;
+    element.dataset.shellTooltip = window.LocalBrainTime.stamp(value);
   });
 
   root.querySelectorAll("[data-local-date-time-stacked]").forEach((element) => {
@@ -41,7 +53,147 @@ function formatLocalTimes(root = document) {
   });
 }
 
+// A conversation names the date once: the first message and the first message of each later local day
+// show date and time, the others their clock time with the full stamp in the shared tooltip.
+function formatMessageTimes(root = document) {
+  if (!window.LocalBrainTime) return;
+  const previous = new Map();
+  root.querySelectorAll("time[data-local-message-time]").forEach((element) => {
+    const value = element.getAttribute("datetime");
+    const day = window.LocalBrainTime.stamp(value, { time: false });
+    if (!day) return;
+    const timeline = element.closest(".event-timeline") || root;
+    const clockOnly = previous.get(timeline) === day;
+    element.textContent = clockOnly ? window.LocalBrainTime.stamp(value, { date: false }) : window.LocalBrainTime.stamp(value);
+    // Only a clock-only time hides its date; the shared tooltip shows it then.
+    if (clockOnly) element.dataset.shellTooltip = window.LocalBrainTime.stamp(value);
+    else delete element.dataset.shellTooltip;
+    previous.set(timeline, day);
+  });
+}
+
 formatLocalTimes();
+formatMessageTimes();
+
+// Usability motion (constitution motion use sites). Content enters after an in-app navigation (a
+// link, a filter or a form), list rows follow in a short stagger, chart bars rise and headline
+// numbers count. A reload, a history restore, the first screen and reduced motion show the final
+// state at once. Entrances use the Web Animations API, so no class or style is written into the
+// page; `LocalBrainMotion.settled` resolves once counting numbers show their final text again.
+(() => {
+  let settle = () => {};
+  const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const parse = (text) => {
+    const match = /^([^\d-]*)(-?[\d,]*\.?\d+)(.*)$/.exec(text);
+    if (!match) return null;
+    const digits = match[2];
+    return { prefix: match[1], value: Number(digits.replace(/,/g, "")), decimals: (digits.split(".")[1] || "").length, grouped: digits.includes(","), suffix: match[3] };
+  };
+  // Counts each node from a previous text (or zero) to the text it shows; unchanged or unlike values stay put.
+  const count = (nodes, previousTexts = null) => Promise.all(nodes.map((node, index) => {
+    const final = node.textContent.trim();
+    const to = parse(final);
+    if (reduced() || !to || !Number.isFinite(to.value)) return null;
+    const previous = previousTexts ? parse(previousTexts[index] || "") : null;
+    if (previousTexts && (!previous || previous.prefix !== to.prefix || previous.suffix !== to.suffix || previous.value === to.value)) return null;
+    const from = previous ? previous.value : 0;
+    const format = new Intl.NumberFormat("en-US", { minimumFractionDigits: to.decimals, maximumFractionDigits: to.decimals, useGrouping: to.grouped });
+    const duration = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-count-duration")) || 600;
+    return new Promise((done) => {
+      const start = performance.now();
+      node.setAttribute("aria-label", final);
+      const tick = (now) => {
+        const progress = Math.min(1, (now - start) / duration);
+        if (progress < 1) {
+          node.textContent = to.prefix + format.format(from + (to.value - from) * (1 - (1 - progress) ** 3)) + to.suffix;
+          requestAnimationFrame(tick);
+          return;
+        }
+        node.textContent = final;
+        node.removeAttribute("aria-label");
+        done();
+      };
+      requestAnimationFrame(tick);
+    });
+  }).filter(Boolean));
+  window.LocalBrainMotion = { settled: new Promise((resolve) => { settle = resolve; }), count, reduced };
+  const main = document.querySelector(".app-main");
+  if (!main || reduced()) { settle(); return; }
+  const tokens = getComputedStyle(document.documentElement);
+  const time = (name, fallback) => parseFloat(tokens.getPropertyValue(name)) || fallback;
+  const easeOut = tokens.getPropertyValue("--motion-ease-out").trim() || "ease-out";
+  const rise = tokens.getPropertyValue("--space-compact").trim() || "4px";
+  const navigation = performance.getEntriesByType?.("navigation")?.[0];
+  let inApp = false;
+  try { inApp = navigation?.type === "navigate" && new URL(document.referrer).origin === location.origin; } catch (_) {}
+
+  if (inApp) {
+    const entrance = time("--motion-entrance-duration", 320);
+    const enter = (node, delay, from = [{ opacity: 0, transform: `translateY(${rise})` }, { opacity: 1, transform: "none" }], duration = entrance) =>
+      node.animate?.(from, { duration, delay, easing: easeOut, fill: "backwards" });
+    // The content arrives once as one block; sections never rise one after another (impeccable operate,
+    // taste-skill motion). Chart bars still rise, since they show the data arriving.
+    enter(main, 0, [{ opacity: 0, transform: `translateY(${rise})` }, { opacity: 1, transform: "none" }], time("--motion-standard-duration", 180));
+    const rowStart = time("--motion-state-duration", 120);
+    const barStep = time("--motion-bar-step", 14), bars = time("--motion-bar-duration", 480);
+    document.querySelectorAll(".usage-history-track i").forEach((bar, index) => {
+      enter(bar, rowStart + Math.min(index, 40) * barStep, [{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], bars);
+    });
+  }
+
+  // Headline numbers count to their value: from zero the first time this tab shows the screen, and
+  // from the value seen last time when it changed since (after a sync or a scan, or on a later visit).
+  const numbers = [...document.querySelectorAll(".readout strong, .metric-band strong, .overview-metric strong")];
+  const key = "localbrain:numbers:" + location.pathname + location.search;
+  let seen = null;
+  try { seen = JSON.parse(sessionStorage.getItem(key) || "null"); } catch (_) {}
+  const finals = numbers.map((node) => node.textContent.trim());
+  try { if (numbers.length) sessionStorage.setItem(key, JSON.stringify(finals)); } catch (_) {}
+  count(numbers, seen).then(settle);
+})();
+
+// Segmented choices glide (form-archive tab strip): the selection travels from the old choice to the
+// one pressed at once, before any content it loads arrives.
+document.addEventListener("click", (event) => {
+  const choice = event.target.closest(".segmented-control a");
+  if (!choice || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const control = choice.closest(".segmented-control");
+  const from = control.querySelector("a.selected, a[aria-current='page']");
+  if (!from || from === choice) return;
+  if (!window.LocalBrainMotion?.reduced()) {
+    const origin = control.getBoundingClientRect();
+    const start = from.getBoundingClientRect(), end = choice.getBoundingClientRect();
+    const glide = document.createElement("span");
+    glide.className = "segment-glide";
+    glide.setAttribute("aria-hidden", "true");
+    Object.assign(glide.style, { left: `${end.left - origin.left - control.clientLeft}px`, top: `${end.top - origin.top - control.clientTop}px`, width: `${end.width}px`, height: `${end.height}px` });
+    control.append(glide);
+    control.classList.add("is-gliding");
+    const styles = getComputedStyle(document.documentElement);
+    const done = () => { glide.remove(); control.classList.remove("is-gliding"); };
+    glide.animate([{ transform: `translateX(${start.left - end.left}px) scaleX(${start.width / end.width})` }, { transform: "none" }], { duration: parseFloat(styles.getPropertyValue("--motion-overlay-duration")) || 240, easing: styles.getPropertyValue("--motion-ease-scene").trim() || "ease-in-out" })
+      .finished.then(done, done);
+  }
+  from.classList.remove("selected");
+  from.removeAttribute("aria-current");
+  choice.classList.add("selected");
+});
+
+// Link menus close on an outside click and on Escape, which returns focus to their trigger.
+document.addEventListener("click", (event) => {
+  document.querySelectorAll("details[data-link-menu][open]").forEach((menu) => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape") return;
+  // A pointer click does not focus the trigger in the macOS WebView, so Escape closes any open menu.
+  document.querySelectorAll("details[data-link-menu][open]").forEach((menu) => {
+    const hadFocus = menu.contains(document.activeElement);
+    menu.open = false;
+    if (hadFocus) menu.querySelector("summary").focus();
+  });
+});
 
 // Native GET submission remains available; composing Enter only confirms IME text.
 document.querySelectorAll('.global-search input, .natural-search-form input').forEach((input) => {
@@ -122,6 +274,8 @@ if (usageDashboardStatus) {
       try {
         if (!isCurrent()) return;
         const { dashboard: incoming, title } = await fetchUsageDashboard(href, controller.signal);
+        // Counting headline numbers rewrite their text; compare with the page only once they are final.
+        await window.LocalBrainMotion?.settled;
         if (!isCurrent()) return;
         let content = dashboard.querySelector("[data-usage-dashboard-content]");
         let incomingContent = incoming.querySelector("[data-usage-dashboard-content]");
@@ -172,6 +326,51 @@ if (usageDashboardStatus) {
     });
   };
 
+  // One scan pass per scope load (NProgress-like): a short head runs along the summary rule and slows
+  // while it waits; when the figures arrive it finishes the pass at a speed set by the distance left, and
+  // the figures swap as it reaches the end. A fast load is one quick pass, a slow one a slow approach and
+  // a quick finish; the pass is never cut. Reduced motion shows no head and swaps at once.
+  let activeScan = null;
+  const startScan = (dashboard) => {
+    activeScan?.cancel();
+    const rule = dashboard?.querySelector(".usage-summary");
+    if (!rule || window.LocalBrainMotion?.reduced()) return { finish: async () => {}, cancel() {} };
+    const head = document.createElement("span");
+    head.className = "usage-scan";
+    head.setAttribute("aria-hidden", "true");
+    rule.append(head);
+    const styles = getComputedStyle(document.documentElement);
+    const distance = Math.max(0, rule.clientWidth - head.offsetWidth);
+    const at = (fraction) => ({ transform: `translateX(${distance * fraction}px)` });
+    const approach = head.animate([at(0), at(0.85)], { duration: parseFloat(styles.getPropertyValue("--motion-scan-duration")) || 1400, easing: styles.getPropertyValue("--motion-ease-out").trim() || "ease-out", fill: "forwards" });
+    let trickle = null;
+    approach.finished.then(() => { trickle = head.animate([at(0.85), at(0.95)], { duration: 6000, easing: "linear", fill: "forwards" }); }, () => {});
+    const progress = () => {
+      const moved = new DOMMatrixReadOnly(getComputedStyle(head).transform).m41;
+      return distance ? Math.min(1, Math.max(0, moved / distance)) : 1;
+    };
+    const scan = {
+      async finish() {
+        const from = progress();
+        approach.cancel();
+        trickle?.cancel();
+        const pass = head.animate([at(from), at(1)], { duration: 160 + (1 - from) * 260, easing: styles.getPropertyValue("--motion-ease-scene").trim() || "ease-in-out", fill: "forwards" });
+        await pass.finished.catch(() => {});
+        head.animate([{ opacity: 1 }, { opacity: 0 }], { duration: parseFloat(styles.getPropertyValue("--motion-state-duration")) || 120, fill: "forwards" })
+          .finished.then(() => head.remove(), () => head.remove());
+        if (activeScan === scan) activeScan = null;
+      },
+      cancel() {
+        approach.cancel();
+        trickle?.cancel();
+        head.remove();
+        if (activeScan === scan) activeScan = null;
+      },
+    };
+    activeScan = scan;
+    return scan;
+  };
+
   const loadUsageDashboard = async (
     destination,
     {
@@ -188,16 +387,43 @@ if (usageDashboardStatus) {
     const controller = new AbortController();
     usageDashboardRequest = controller;
     currentUsageDashboard()?.setAttribute("aria-busy", "true");
+    const scan = startScan(currentUsageDashboard());
     try {
       const { dashboard: incomingDashboard, title } =
         await fetchUsageDashboard(destination.href, controller.signal);
+      if (controller.signal.aborted) return;
+      await scan.finish();
       if (controller.signal.aborted) return;
       const outgoingDashboard = currentUsageDashboard();
       if (!outgoingDashboard) {
         throw new Error("사용량 대시보드 영역을 찾을 수 없습니다.");
       }
+      // Bars are keyed by their date. Over the same dates (Cost and Tokens, or another source) they grow or
+      // shrink from their old heights so the change reads; over other dates (a new range or step) no old bar
+      // stands for the new day, so they rise again from the left like the first entrance.
+      const barsBefore = new Map([...outgoingDashboard.querySelectorAll("[data-usage-date]")].map((column) => [column.dataset.usageDate, column.querySelector(".usage-history-track i")?.getBoundingClientRect().height || 0]));
+      const headlineTexts = [...outgoingDashboard.querySelectorAll(".overview-metric strong")].map((node) => node.textContent.trim());
 
       const adoptedDashboard = replaceUsageDashboard(outgoingDashboard, incomingDashboard, title);
+      if (!window.LocalBrainMotion?.reduced()) {
+        const columns = [...adoptedDashboard.querySelectorAll("[data-usage-date]")];
+        const sameDates = columns.length === barsBefore.size && columns.every((column) => barsBefore.has(column.dataset.usageDate));
+        const tokens = getComputedStyle(document.documentElement);
+        const time = (name, fallback) => parseFloat(tokens.getPropertyValue(name)) || fallback;
+        let rising = 0;
+        columns.forEach((column) => {
+          const bar = column.querySelector(".usage-history-track i");
+          const height = bar?.getBoundingClientRect().height || 0;
+          if (!bar || !height) return;
+          if (sameDates) {
+            const from = Math.min(barsBefore.get(column.dataset.usageDate) / height, 8);
+            if (from !== 1) bar.animate([{ transform: `scaleY(${from})` }, { transform: "scaleY(1)" }], { duration: time("--motion-overlay-duration", 240), easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
+          } else {
+            bar.animate([{ transform: "scaleY(0)" }, { transform: "scaleY(1)" }], { duration: time("--motion-bar-duration", 480), delay: Math.min(rising++, 40) * time("--motion-bar-step", 14), easing: tokens.getPropertyValue("--motion-ease-out").trim() || "ease-out", fill: "backwards" });
+          }
+        });
+        window.LocalBrainMotion?.count([...adoptedDashboard.querySelectorAll(".overview-metric strong")], headlineTexts);
+      }
 
       if (pushHistory) {
         viewHistory.pushState(
@@ -221,6 +447,7 @@ if (usageDashboardStatus) {
       restoreUsageScroll(scrollY);
     } catch (error) {
       if (error.name === "AbortError") return;
+      scan.cancel();
       window.sessionStorage.setItem(
         usageScrollFallbackKey,
         JSON.stringify({ href: destination.href, scrollY }),
@@ -400,7 +627,7 @@ if (inventorySwitch) {
     const destination = selectedInventory === "projects" ? "/projects" : "/sessions";
     document.title = `${selectedInventory === "projects" ? "Projects" : "Sessions"} · LocalBrain`;
     if (pushHistory) viewHistory.pushState({ inventory: selectedInventory }, "", destination);
-    inventoryStatus.textContent = `${selectedInventory === "projects" ? "Projects" : "Sessions"} 보기를 표시했습니다.`;
+    inventoryStatus.textContent = `Showing ${selectedInventory === "projects" ? "Projects" : "Sessions"}.`;
   };
 
   inventorySwitch.addEventListener("click", (event) => {
@@ -431,54 +658,101 @@ if (inventorySwitch) {
   document.fonts?.ready.then(syncInventoryIndicator);
 }
 
-const subsessionMenus = [...document.querySelectorAll("[data-subsession-menu]")];
-
-if (subsessionMenus.length) {
-  const closeSubsessionMenu = (menu, { restoreFocus = false } = {}) => {
-    const trigger = menu.querySelector("[data-subsession-trigger]");
-    const dropdown = menu.querySelector("[data-subsession-dropdown]");
+// Subsession menus open under their trigger; one stays open at a time, an outside click or Escape closes it.
+// Delegated, so rows that an in-place refresh brings in behave the same way.
+(() => {
+  const parts = (menu) => [menu.querySelector("[data-subsession-trigger]"), menu.querySelector("[data-subsession-dropdown]")];
+  const close = (menu, { restoreFocus = false } = {}) => {
+    const [trigger, dropdown] = parts(menu);
+    if (!trigger || !dropdown) return;
     trigger.setAttribute("aria-expanded", "false");
     dropdown.hidden = true;
     menu.closest(".session-row")?.classList.remove("disclosure-open");
     if (restoreFocus) trigger.focus();
   };
-
-  const closeSubsessionMenus = (except = null) => {
-    subsessionMenus.forEach((menu) => {
-      if (menu !== except) closeSubsessionMenu(menu);
-    });
-  };
-
-  subsessionMenus.forEach((menu) => {
-    const trigger = menu.querySelector("[data-subsession-trigger]");
-    const dropdown = menu.querySelector("[data-subsession-dropdown]");
-
-    trigger.addEventListener("click", () => {
-      const willOpen = trigger.getAttribute("aria-expanded") !== "true";
-      closeSubsessionMenus(willOpen ? menu : null);
-      trigger.setAttribute("aria-expanded", String(willOpen));
-      dropdown.hidden = !willOpen;
-      menu.closest(".session-row")?.classList.toggle("disclosure-open", willOpen);
-    });
-
-    menu.querySelectorAll("[data-subsession-link]").forEach((link) => {
-      link.addEventListener("click", () => closeSubsessionMenu(menu));
-    });
-  });
-
+  const openMenus = () => [...document.querySelectorAll("[data-subsession-menu]")]
+    .filter((menu) => parts(menu)[0]?.getAttribute("aria-expanded") === "true");
   document.addEventListener("click", (event) => {
-    if (!event.target.closest("[data-subsession-menu]")) closeSubsessionMenus();
+    const trigger = event.target.closest("[data-subsession-trigger]");
+    if (trigger) {
+      const menu = trigger.closest("[data-subsession-menu]");
+      const willOpen = trigger.getAttribute("aria-expanded") !== "true";
+      openMenus().forEach((open) => { if (open !== menu) close(open); });
+      trigger.setAttribute("aria-expanded", String(willOpen));
+      parts(menu)[1].hidden = !willOpen;
+      menu.closest(".session-row")?.classList.toggle("disclosure-open", willOpen);
+      return;
+    }
+    const link = event.target.closest("[data-subsession-link]");
+    if (link) close(link.closest("[data-subsession-menu]"));
+    else if (!event.target.closest("[data-subsession-menu]")) openMenus().forEach((menu) => close(menu));
   });
-
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    const openMenu = subsessionMenus.find(
-      (menu) => menu.querySelector("[data-subsession-trigger]").getAttribute("aria-expanded") === "true",
-    );
-    if (!openMenu) return;
+    const [menu] = openMenus();
+    if (!menu) return;
     event.preventDefault();
-    closeSubsessionMenu(openMenu, { restoreFocus: true });
+    close(menu, { restoreFocus: true });
   });
+})();
+
+// Pin and unpin keep the page in place: the response replaces the Pinned Sessions panel and every pin
+// control of that Session. Unpinning from the panel offers undo, since its row leaves the list. The body is
+// form-encoded, the one form the server reads, so the response is this same page (page number and filters
+// included) and carries the row's new control.
+async function submitSessionPin(action, sessionId) {
+  const body = new URLSearchParams({ return_to: `${window.location.pathname}${window.location.search}` });
+  const response = await fetch(`/sessions/${sessionId}/${action}`, {
+    method: "POST",
+    body,
+    credentials: "same-origin",
+    headers: { "X-Requested-With": "LocalBrain-Session-Pin" },
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return new DOMParser().parseFromString(await response.text(), "text/html");
+}
+
+function adoptSessionPinState(parsed, sessionId) {
+  const windowScrollY = window.scrollY;
+  const pinnedListScrollTop = document.querySelector(".pinned-session-list")?.scrollTop || 0;
+  const currentPanel = document.querySelector("[data-pinned-sessions-panel]");
+  const incomingPanel = parsed.querySelector("[data-pinned-sessions-panel]");
+  if (currentPanel && incomingPanel) {
+    const adoptedPanel = document.importNode(incomingPanel, true);
+    formatLocalTimes(adoptedPanel);
+    currentPanel.replaceWith(adoptedPanel);
+    document.dispatchEvent(new CustomEvent("localbrain:content", { detail: { root: adoptedPanel } }));
+  }
+  let adopted = null;
+  let stale = false;
+  document.querySelectorAll(`[data-session-pin-form][data-session-id="${sessionId}"]`).forEach((form) => {
+    if (form.closest("[data-pinned-sessions-panel]")) return;
+    const id = form.querySelector("[data-session-pin-control]")?.id;
+    const incoming = id ? parsed.getElementById(id)?.closest("[data-session-pin-form]") : null;
+    if (!incoming) { stale = true; return; }
+    const replacement = document.importNode(incoming, true);
+    form.replaceWith(replacement);
+    adopted = replacement.querySelector("[data-session-pin-control]");
+  });
+  const restoreScroll = () => {
+    window.scrollTo(0, windowScrollY);
+    const pinnedList = document.querySelector(".pinned-session-list");
+    if (pinnedList) pinnedList.scrollTop = pinnedListScrollTop;
+  };
+  restoreScroll();
+  window.requestAnimationFrame(restoreScroll);
+  return { control: adopted, stale };
+}
+
+// Adopts the response, and if a control of this Session was not in it, the current page as it now stands,
+// so no pin control is left disabled in its old state.
+async function settleSessionPinState(parsed, sessionId) {
+  const result = adoptSessionPinState(parsed, sessionId);
+  if (!result.stale) return result.control;
+  const response = await fetch(window.location.href, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const current = new DOMParser().parseFromString(await response.text(), "text/html");
+  return adoptSessionPinState(current, sessionId).control || result.control;
 }
 
 document.addEventListener("submit", async (event) => {
@@ -491,59 +765,58 @@ document.addEventListener("submit", async (event) => {
 
   event.preventDefault();
   const control = form.querySelector("[data-session-pin-control]");
-  const controlId = control?.id;
-  const windowScrollY = window.scrollY;
-  const pinnedListScrollTop = document.querySelector(".pinned-session-list")?.scrollTop || 0;
-  if (!controlId) {
+  const sessionId = form.dataset.sessionId;
+  if (!control?.id || !sessionId) {
     HTMLFormElement.prototype.submit.call(form);
     return;
   }
+  const pinning = control.getAttribute("aria-pressed") !== "true";
+  const panelItem = form.closest(".pinned-session-item");
+  const panelItems = panelItem ? [...document.querySelectorAll(".pinned-session-item")] : [];
+  const panelIndex = panelItems.indexOf(panelItem);
   control.disabled = true;
 
   try {
-    const response = await fetch(form.action, {
-      method: "POST",
-      body: new FormData(form),
-      credentials: "same-origin",
-      headers: { "X-Requested-With": "LocalBrain-Session-Pin" },
-    });
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-    const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
-    const incomingControl = parsed.getElementById(controlId);
-    const incomingForm = incomingControl?.closest("[data-session-pin-form]");
-    if (!incomingForm) throw new Error("핀 상태를 갱신할 수 없습니다.");
-
-    const currentPanel = document.querySelector("[data-pinned-sessions-panel]");
-    const incomingPanel = parsed.querySelector("[data-pinned-sessions-panel]");
-    if (currentPanel && incomingPanel) {
-      const adoptedPanel = document.importNode(incomingPanel, true);
-      formatLocalTimes(adoptedPanel);
-      currentPanel.replaceWith(adoptedPanel);
-      const adoptedList = adoptedPanel.querySelector(".pinned-session-list");
-      if (adoptedList) adoptedList.scrollTop = pinnedListScrollTop;
+    const leaving = panelItem && !matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? new Promise((resolve) => {
+          panelItem.classList.add("is-leaving");
+          panelItem.addEventListener("animationend", resolve, { once: true });
+          window.setTimeout(resolve, 400);
+        })
+      : null;
+    const [parsed] = await Promise.all([submitSessionPin(pinning ? "pin" : "unpin", sessionId), leaving]);
+    const adoptedControl = await settleSessionPinState(parsed, sessionId);
+    if (panelItem) {
+      // Focus stays in the list: on the row that took this place, else the panel heading.
+      const rows = [...document.querySelectorAll(".pinned-session-item > a")];
+      const next = rows[Math.min(panelIndex, rows.length - 1)];
+      (next || document.querySelector("[data-pinned-sessions-panel] h2"))?.focus({ preventScroll: true });
+    } else {
+      adoptedControl?.focus({ preventScroll: true });
     }
 
-    const adoptedForm = document.importNode(incomingForm, true);
-    form.replaceWith(adoptedForm);
-    const adoptedControl = adoptedForm.querySelector("[data-session-pin-control]");
-    const restoreScroll = () => {
-      window.scrollTo(0, windowScrollY);
-      const pinnedList = document.querySelector(".pinned-session-list");
-      if (pinnedList) pinnedList.scrollTop = pinnedListScrollTop;
-    };
-    restoreScroll();
-    adoptedControl?.focus({ preventScroll: true });
-    window.requestAnimationFrame(restoreScroll);
-
     const inventoryStatus = document.querySelector("[data-inventory-status]");
-    if (inventoryStatus && adoptedControl) {
-      inventoryStatus.textContent = adoptedControl.getAttribute("aria-pressed") === "true"
-        ? "Session을 핀으로 고정했습니다."
-        : "Session 핀을 해제했습니다.";
+    if (inventoryStatus) {
+      inventoryStatus.textContent = pinning ? "Session pinned." : "Session unpinned.";
+    }
+    if (!pinning && panelItem) {
+      showNotice("Session unpinned", "status", {
+        label: "Undo",
+        icon: "undo",
+        failure: "Couldn't undo. Pin it again from the list.",
+        run: async () => {
+          const restored = await submitSessionPin("pin", sessionId);
+          await settleSessionPinState(restored, sessionId);
+          const item = document.querySelector(`.pinned-session-item[data-pinned-session="${sessionId}"]`);
+          item?.classList.add("is-arriving");
+          item?.addEventListener("animationend", () => item.classList.remove("is-arriving"), { once: true });
+          item?.querySelector("a")?.focus({ preventScroll: true });
+        },
+      });
     }
   } catch (error) {
     control.disabled = false;
+    panelItem?.classList.remove("is-leaving");
     HTMLFormElement.prototype.submit.call(form);
   }
 });
@@ -555,15 +828,106 @@ if (/^#session-pin-\d+$/.test(window.location.hash)) {
   }
 }
 
-function showNotice(message, tone = "error") {
+// Pinned project groups fold under their headings (a caret button with the folder and its count). A folded
+// group stays folded in this browser, also after the panel is replaced by a pin change or a sync refresh.
+(() => {
+  const KEY = "localbrain.pinned.folded";
+  const read = () => {
+    try { return new Set(JSON.parse(localStorage.getItem(KEY) || "[]")); } catch (_) { return new Set(); }
+  };
+  const write = (folded) => {
+    try { localStorage.setItem(KEY, JSON.stringify([...folded])); } catch (_) { /* folds last for this page only */ }
+  };
+  const show = (group, folded) => {
+    const toggle = group.querySelector("[data-pinned-group-toggle]");
+    const items = group.querySelector(".pinned-session-group-items");
+    if (!toggle || !items) return;
+    toggle.setAttribute("aria-expanded", String(!folded));
+    items.hidden = folded;
+    group.classList.toggle("is-folded", folded);
+  };
+  const apply = (root = document) => {
+    const folded = read();
+    const groups = root.matches?.("[data-pinned-group]") ? [root] : root.querySelectorAll("[data-pinned-group]");
+    groups.forEach((group) => show(group, folded.has(group.dataset.pinnedGroup)));
+  };
+  document.addEventListener("click", (event) => {
+    const toggle = event.target.closest?.("[data-pinned-group-toggle]");
+    const group = toggle?.closest("[data-pinned-group]");
+    if (!group) return;
+    const fold = toggle.getAttribute("aria-expanded") === "true";
+    const folded = read();
+    if (fold) folded.add(group.dataset.pinnedGroup); else folded.delete(group.dataset.pinnedGroup);
+    write(folded);
+    show(group, fold);
+  });
+  document.addEventListener("localbrain:content", (event) => apply(event.detail?.root || document));
+  apply();
+})();
+
+// A pixel glyph from the shared sprite, for controls built in script.
+function pixelIcon(name) {
+  const sprite = document.querySelector("svg.app-icon use")?.getAttribute("href")?.split("#")[0];
+  if (!sprite) return null;
+  const namespace = "http://www.w3.org/2000/svg";
+  const node = document.createElementNS(namespace, "svg");
+  node.setAttribute("class", "app-icon");
+  node.setAttribute("viewBox", "0 0 9 9");
+  node.setAttribute("fill", "currentColor");
+  node.setAttribute("shape-rendering", "crispEdges");
+  node.setAttribute("aria-hidden", "true");
+  node.setAttribute("focusable", "false");
+  node.dataset.icon = name;
+  const use = document.createElementNS(namespace, "use");
+  use.setAttribute("href", `${sprite}#${name}`);
+  node.append(use);
+  return node;
+}
+
+// A notice is as wide as its words and its action; the action is a glyph and a short label.
+function showNotice(message, tone = "error", action = null) {
   const region = document.querySelector("[data-toast-region]");
   if (!region) return;
   const notice = document.createElement("div");
   notice.className = `toast-notice ${tone}`;
   notice.setAttribute("role", tone === "error" ? "alert" : "status");
-  notice.textContent = message;
+  const text = document.createElement("span");
+  text.textContent = message;
+  notice.append(text);
+  if (action) {
+    const button = document.createElement("button");
+    button.type = "button";
+    const glyph = action.icon ? pixelIcon(action.icon) : null;
+    if (glyph) button.append(glyph);
+    button.append(document.createTextNode(action.label));
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      try {
+        await action.run();
+        notice.remove();
+      } catch (_) {
+        text.textContent = action.failure || "Couldn't undo. Pin it again from the list.";
+        button.remove();
+      }
+    });
+    notice.append(button);
+  }
+  // The notice leaves by itself after a few seconds (longer with an action), but never while the pointer
+  // rests on it or focus is inside it, so its action stays within reach; it resumes with the time left.
+  let remaining = action ? 8000 : 5000, started = 0, timer = 0;
+  const start = () => { started = Date.now(); timer = window.setTimeout(() => notice.remove(), remaining); };
+  const hold = () => {
+    if (!timer) return;
+    window.clearTimeout(timer); timer = 0;
+    remaining = Math.max(1500, remaining - (Date.now() - started));
+  };
+  const resume = () => { if (!timer && notice.isConnected && !notice.matches(":hover, :focus-within")) start(); };
+  notice.addEventListener("pointerenter", hold);
+  notice.addEventListener("pointerleave", resume);
+  notice.addEventListener("focusin", hold);
+  notice.addEventListener("focusout", () => requestAnimationFrame(resume));
   region.replaceChildren(notice);
-  window.setTimeout(() => notice.remove(), 5000);
+  start();
 }
 
 document.querySelectorAll("[data-session-id-copy]").forEach((button, index) => {
@@ -573,7 +937,7 @@ document.querySelectorAll("[data-session-id-copy]").forEach((button, index) => {
   const idleIcon = icon.innerHTML;
   const copiedIcon = '<path d="m3 8 3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
   const idleLabel = button.getAttribute("aria-label");
-  const errorMessage = "복사하지 못했습니다. 선택된 Session ID를 직접 복사해 주세요.";
+  const errorMessage = "Couldn't copy. Copy the selected Session ID yourself.";
   const feedback = document.createElement("div");
   feedback.id = "session-id-copy-feedback-" + index;
   feedback.className = "session-id-copy-feedback sr-only";
@@ -647,14 +1011,14 @@ document.querySelectorAll("[data-session-id-copy]").forEach((button, index) => {
       icon.innerHTML = state === "copied" ? copiedIcon : idleIcon;
       button.dataset.copyState = state;
     }
-    button.setAttribute("aria-label", state === "copied" ? "Session ID 복사 완료" : idleLabel);
+    button.setAttribute("aria-label", state === "copied" ? "Session ID copied" : idleLabel);
     renderCopyTooltip();
   };
 
   const setCopyOutcome = (next) => {
     window.clearTimeout(outcomeTimer);
     outcome = next;
-    announcement.textContent = next === "copied" ? "Session ID를 복사했습니다." : errorMessage;
+    announcement.textContent = next === "copied" ? "Session ID copied." : errorMessage;
     renderCopyState();
     // Leaving the button hides its tooltip; the result still expires on this deadline.
     outcomeTimer = window.setTimeout(() => {
@@ -726,12 +1090,13 @@ document.querySelectorAll("[data-session-id-copy]").forEach((button, index) => {
   button.hidden = false;
 });
 
+// The value registry's source.scan-status labels, for reports rendered in script.
 const scanStatusLabels = {
-  completed: "완료",
-  empty: "비어 있음",
-  unavailable: "경로 확인 필요",
-  configuration_error: "설정 확인 필요",
-  scan_failed: "동기화 실패",
+  completed: "Synced",
+  empty: "Empty",
+  unavailable: "Check the path",
+  configuration_error: "Check the settings",
+  scan_failed: "Sync failed",
 };
 
 function renderScanReport(result, report, actionLabel) {
@@ -760,7 +1125,7 @@ function renderScanReport(result, report, actionLabel) {
     const label = document.createElement("strong");
     label.textContent = source.display_label || source.source_id || "Session source";
     const state = document.createElement("small");
-    state.textContent = scanStatusLabels[source.status] || "확인 필요";
+    state.textContent = scanStatusLabels[source.status] || "Check the status";
     identity.append(label, state);
     const counts = document.createElement("span");
     counts.textContent = `${Number(source.eligible_sessions || 0)} Sessions · ${Number(source.tracked_files || 0)} files`;
@@ -832,25 +1197,148 @@ function restoreScanAction(button, idle, working) {
   button.focus({ preventScroll: true });
 }
 
-function bindSessionSyncAction(button, result) {
-  if (!button || !result) return;
-  (button.form || button).addEventListener(button.form ? "submit" : "click", async (event) => {
+// Session sync (form-archive loading states). The button keeps its label and its glyph shows the work:
+// the working braille spinner while sources sync (whoever started it), then a check. A sync this page
+// asked for refreshes the list in place when it ends, keeping the scroll position, and outlines the rows
+// it brought in. Failures stay in the message line; a live region speaks each state.
+const SYNC_SPINNER_FRAMES = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏";
+
+// Replaces the inventory body and masthead readouts with the current server render. An open title editor
+// or a focused field keeps the page as it is; the next sync refreshes it.
+async function refreshInventory() {
+  const current = document.querySelector("[data-inventory-content]");
+  if (!current) return false;
+  const response = await fetch(window.location.href, { credentials: "same-origin" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const parsed = new DOMParser().parseFromString(await response.text(), "text/html");
+  const incoming = parsed.querySelector("[data-inventory-content]");
+  const live = document.querySelector("[data-inventory-content]");
+  if (!incoming || !live || live.querySelector(".session-title-editor[open], [aria-expanded='true']")
+    || (live.contains(document.activeElement) && document.activeElement.matches("input, textarea"))) return false;
+  const known = new Set([...live.querySelectorAll("[data-session-row]")].map((row) => row.dataset.sessionRow));
+  const scrollY = window.scrollY;
+  const pinnedTop = live.querySelector(".pinned-session-list")?.scrollTop || 0;
+  const adopted = document.importNode(incoming, true);
+  formatLocalTimes(adopted);
+  live.replaceWith(adopted);
+  const readouts = parsed.querySelectorAll(".masthead .readout");
+  document.querySelectorAll(".masthead .readout").forEach((readout, index) => {
+    if (readouts[index]) readout.replaceWith(document.importNode(readouts[index], true));
+  });
+  window.scrollTo(0, scrollY);
+  const pinned = adopted.querySelector(".pinned-session-list");
+  if (pinned) pinned.scrollTop = pinnedTop;
+  if (known.size) {
+    adopted.querySelectorAll("[data-session-row]").forEach((row) => {
+      if (!known.has(row.dataset.sessionRow)) row.classList.add("is-arriving");
+    });
+  }
+  document.dispatchEvent(new CustomEvent("localbrain:content", { detail: { root: adopted } }));
+  return true;
+}
+
+const sessionSync = (() => {
+  const button = () => document.querySelector("#session-sync-button");
+  const result = () => document.querySelector("#session-sync-result");
+  const announce = (text) => {
+    const live = document.querySelector("[data-sync-announce]");
+    if (live && live.textContent !== text) live.textContent = text;
+  };
+  let spinner = null, frame = 0, requested = null, settleTimer = null;
+  const setState = (state) => {
+    const control = button();
+    if (!control || control.dataset.syncState === state) return;
+    control.dataset.syncState = state;
+    control.setAttribute("aria-busy", String(state === "working"));
+    control.setAttribute("aria-disabled", String(state !== "idle"));
+    clearInterval(spinner);
+    spinner = null;
+    const glyph = control.querySelector(".sync-spinner");
+    if (state !== "working" || !glyph) return;
+    if (window.LocalBrainMotion?.reduced()) { glyph.textContent = "·"; return; }
+    const step = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-spinner-frame")) || 80;
+    glyph.textContent = SYNC_SPINNER_FRAMES[frame];
+    spinner = setInterval(() => {
+      frame = (frame + 1) % SYNC_SPINNER_FRAMES.length;
+      glyph.textContent = SYNC_SPINNER_FRAMES[frame];
+    }, step);
+  };
+  const showError = (message) => {
+    const line = result();
+    if (!line) return;
+    line.textContent = message;
+    line.className = "scan-result scan-report error";
+    line.setAttribute("role", "alert");
+    line.hidden = false;
+  };
+  const clearError = () => {
+    const line = result();
+    if (line?.classList.contains("error")) line.hidden = true;
+  };
+  const finish = async (state) => {
+    requested = null;
+    const failed = typeof state.error === "string" && state.error;
+    if (failed) showError(state.error);
+    if (failed && state.outcome !== "partial") {
+      setState("idle");
+      announce(state.error);
+      return;
+    }
+    setState("done");
+    announce(failed ? state.error : "Sync finished.");
+    try { await refreshInventory(); } catch (_) { /* The list stays as it was; the next sync refreshes it. */ }
+    clearTimeout(settleTimer);
+    settleTimer = setTimeout(() => setState("idle"), parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--motion-located-duration")) || 1400);
+  };
+  const observe = (state) => {
+    const active = Boolean(state.running || state.queued);
+    if (active) {
+      setState("working");
+      announce("Syncing");
+    } else if (requested && (Number(state.completed_at) || 0) > requested.completed) {
+      finish(state);
+    } else if (!requested) {
+      if (button()?.dataset.syncState === "working") {
+        setState("idle");
+        announce("");
+      }
+      // A background sync that failed leaves its message until a later sync clears it.
+      const line = result();
+      if (line && typeof state.error === "string" && state.error) {
+        if (line.textContent !== state.error) line.textContent = state.error;
+        line.dataset.syncStatusError = "";
+        line.hidden = false;
+      } else if (line?.hasAttribute("data-sync-status-error")) {
+        delete line.dataset.syncStatusError;
+        line.hidden = true;
+      }
+    }
+    return active || Boolean(requested);
+  };
+  document.addEventListener("submit", async (event) => {
+    const form = event.target.closest?.(".session-sync-form");
+    if (!form) return;
     event.preventDefault();
-    button.disabled = true;
+    const control = button();
+    if (!control || control.getAttribute("aria-disabled") === "true") return;
+    clearError();
+    setState("working");
+    announce("Syncing");
     try {
-      const response = await fetch("/api/sessions/sync", {method: "POST"});
+      const response = await fetch("/api/sessions/sync", { method: "POST" });
       const value = await response.json();
-      if (!response.ok) throw new Error(value.detail || "동기화 요청을 처리하지 못했습니다.");
-      delete result.dataset.syncStatusError;
-      result.textContent = "동기화를 요청했습니다. 기존 화면을 유지하며 진행합니다.";
-      result.hidden = false;
+      if (!response.ok) throw new Error(value.detail || "Couldn't start the sync.");
+      requested = { completed: Number(value.state?.completed_at) || 0 };
       window.dispatchEvent(new Event("localbrain-sync-requested"));
     } catch (error) {
-      delete result.dataset.syncStatusError;
-      result.textContent = error.message; result.hidden = false;
-    } finally { button.disabled = false; }
+      requested = null;
+      setState("idle");
+      showError(error.message);
+      announce(error.message);
+    }
   });
-}
+  return { observe };
+})();
 
 (() => {
   let timer = null, fetching = false;
@@ -858,28 +1346,17 @@ function bindSessionSyncAction(button, result) {
     if (fetching) return;
     fetching = true;
     clearTimeout(timer);
-    let active = false;
+    let quick = false;
     try {
       const response = await fetch("/api/sessions/sync/status");
       if (!response.ok) throw new Error();
       const state = await response.json();
       window.dispatchEvent(new CustomEvent("localbrain-sync-status", {detail: state}));
-      active = state.running || state.queued;
-      const button = document.querySelector("#session-sync-button");
-      if (button) {button.disabled = active; button.setAttribute("aria-busy", String(active));}
-      const result = document.querySelector("#session-sync-result");
-      if (result && !active && typeof state.error === "string" && state.error) {
-        if (result.textContent !== state.error) result.textContent = state.error;
-        result.dataset.syncStatusError = "";
-        result.hidden = false;
-      } else if (result?.hasAttribute("data-sync-status-error")) {
-        delete result.dataset.syncStatusError;
-        result.hidden = true;
-      }
+      quick = sessionSync.observe(state);
     } catch (_) {
       // Keep the last known control state and retry on the next poll.
     }
-    finally {fetching = false; timer = setTimeout(poll, active ? 1500 : 15000);}
+    finally {fetching = false; timer = setTimeout(poll, quick ? 1000 : 15000);}
   }
   window.addEventListener("localbrain-sync-requested", poll);
   poll();
@@ -890,10 +1367,6 @@ bindScanAction(
   document.querySelector("#scan-result"),
   "/api/scan",
   "스캔",
-);
-bindSessionSyncAction(
-  document.querySelector("#session-sync-button"),
-  document.querySelector("#session-sync-result"),
 );
 
 async function requestJson(endpoint, options = {}) {

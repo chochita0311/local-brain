@@ -123,3 +123,128 @@ test('a delayed list response cannot regress newer stream status within one gene
   assert.equal(latestTerminal(stream,exit), exit);
   assert.equal(latestTerminal(undefined,stale), stale);
 });
+
+test('OSC 7501 root reports become program state; queries answer with the fixed support reply', () => {
+  const {programStatus, PROGRAM_QUERY_REPLY} = require('../crates/runtime/engine/status.cjs');
+  const program = programStatus();
+  assert.equal(program.report(), null);
+  assert.equal(program.accept('?'), 'query');
+  assert.equal(program.accept(' ? '), 'query');
+  assert.equal(PROGRAM_QUERY_REPLY, '\x1b]7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth\x1b\\');
+  assert.equal(program.accept('state=working:app=make:msg=QnVpbGRpbmcgZG9jcw=='), true);
+  const working = program.report();
+  assert.deepEqual({...working, change: 0}, {state: 'working', kind: null, app: 'make', change: 0, ended: false});
+  assert.equal(program.accept('state=blocked:kind=question:app=make:msg=T3ZlcndyaXRlIGNvbmZpZy50b21sPw=='), true);
+  assert.equal(program.report().kind, 'question');
+  assert.ok(program.report().change > working.change);
+  // Repeating the same state, kind and app with a new message is not a new change.
+  const blocked = program.report().change;
+  assert.equal(program.accept('state=blocked:kind=question:app=make:msg=QWdhaW4'), false);
+  assert.equal(program.report().change, blocked);
+  assert.equal(program.accept(' state = done : app = make '), true);
+  assert.deepEqual([program.report().state, program.report().kind], ['done', null]);
+  // Each report replaces the record completely.
+  assert.equal(program.accept('state=idle'), true);
+  assert.equal(program.report().app, null);
+  assert.equal(program.accept('state=clear'), true);
+  assert.equal(program.report(), null);
+});
+
+test('OSC 7501 malformed pairs are skipped while invalid limits, text, ids and states discard the report', () => {
+  const {programStatus} = require('../crates/runtime/engine/status.cjs');
+  const program = programStatus();
+  assert.equal(program.accept('State=done:junk:state=working:app=bad app:kind=question:msg=@@@@'), true);
+  assert.deepEqual([program.report().state, program.report().kind], ['working', null]);
+  const before = program.report();
+  const ignored = [
+    'state=Working', 'state=thinking', 'app=make', '',
+    'state=done:msg=QQ.,', 'state=done:msg=AAAAA', 'state=done:msg=Cg', 'state=done:msg=wIA',
+    'state=done:title=' + 'A'.repeat(260), 'state=done:msg=' + Buffer.alloc(2049, 65).toString('base64'),
+    'state=done:app=' + 'a'.repeat(33), 'state=done:abcdefghijklmnopq=1',
+    'state=done:id=a//b', 'state=done:id=' + 'a/'.repeat(8) + 'a', 'state=done:id=' + 'a'.repeat(33),
+    'state=done:msg=' + 'A'.repeat(4088),
+    // The body cap applies on its own: an unknown key keeps every field within its limit.
+    'state=done:note=' + 'A'.repeat(4087 - 15),
+  ];
+  for (const data of ignored) assert.equal(program.accept(data), false, data.slice(0, 40));
+  assert.deepEqual(program.report(), before);
+  // A body of exactly 4087 bytes is still a report.
+  const edge = programStatus();
+  assert.equal(edge.accept('state=done:note=' + 'A'.repeat(4087 - 16)), true);
+  assert.equal(edge.report().state, 'done');
+  // Invalid app and kind values are absent, not errors; kind belongs to blocked only.
+  assert.equal(program.accept('state=blocked:kind=snack:app=a,b'), true);
+  assert.deepEqual([program.report().kind, program.report().app], [null, null]);
+  assert.equal(program.accept('state=done:kind=permission:app=claude-code'), true);
+  assert.deepEqual([program.report().kind, program.report().app], [null, 'claude-code']);
+  // Unpadded base64 is accepted; an empty message is text too.
+  assert.equal(program.accept('state=working:msg=QnVpbGRpbmc:title='), true);
+});
+
+test('OSC 7501 child records are validated but never replace or clear the root', () => {
+  const {programStatus} = require('../crates/runtime/engine/status.cjs');
+  const program = programStatus();
+  program.accept('state=working:app=deploy');
+  const root = program.report();
+  for (const data of ['state=blocked:id=region/us', 'state=clear:id=region', 'state=error:id=build.test-1']) {
+    assert.equal(program.accept(data), false);
+  }
+  assert.deepEqual(program.report(), root);
+});
+
+test('a new prompt or shell exit ends live program states but keeps unseen results as ended', () => {
+  const {programStatus} = require('../crates/runtime/engine/status.cjs');
+  for (const state of ['working', 'blocked', 'idle']) {
+    const program = programStatus();
+    program.accept('state=' + state);
+    assert.equal(program.ended(), true);
+    assert.equal(program.report(), null);
+    assert.equal(program.ended(), false);
+  }
+  for (const state of ['done', 'error']) {
+    const program = programStatus();
+    program.accept('state=' + state + ':app=agent');
+    const change = program.report().change;
+    assert.equal(program.ended(), true);
+    assert.deepEqual([program.report().state, program.report().ended, program.report().change], [state, true, change]);
+    assert.equal(program.ended(), false);
+    // The same program reporting again in the foreground is no longer ended.
+    assert.equal(program.accept('state=' + state + ':app=agent'), true);
+    assert.equal(program.report().ended, false);
+    assert.equal(program.reset(), true);
+    assert.equal(program.report(), null);
+    assert.equal(program.reset(), false);
+  }
+});
+
+test('agent state follows the report, rests after a seen result and leaves once that program ended', async () => {
+  const {agentState} = await import('../apps/web/static/terminal-state.js');
+  const term = (program, extra = {}) => ({state: 'running', program, ...extra});
+  assert.equal(agentState(term(null)), null);
+  assert.equal(agentState({state: 'running'}), null);
+  assert.equal(agentState(term({state: 'working', app: 'claude-code', change: 3})).key, 'working');
+  assert.equal(agentState(term({state: 'working', app: 'claude-code', change: 3})).app, 'claude-code');
+  const blocked = agentState(term({state: 'blocked', kind: 'permission', change: 4}));
+  assert.deepEqual([blocked.key, blocked.icon, blocked.label], ['blocked', 'question_mark', '에이전트 응답 대기 · 허락 필요']);
+  assert.equal(agentState(term({state: 'blocked', kind: null, change: 4})).label, '에이전트 응답 대기');
+  for (const state of ['done', 'error']) {
+    const live = {state, change: 7, ended: false};
+    assert.equal(agentState(term(live), 6).key, state);
+    assert.equal(agentState(term(live), 7).key, 'idle');
+    assert.equal(agentState(term({...live, ended: true}), 6).key, state);
+    assert.equal(agentState(term({...live, ended: true}), 7), null);
+  }
+  for (const extra of [{state: 'exited'}, {error: 'termination unconfirmed'}, {inputError: 'partial'}, {closing: true}]) {
+    assert.equal(agentState(term({state: 'working', change: 1}, extra)), null);
+  }
+  assert.equal(agentState(term({state: 'thinking', change: 1})), null);
+});
+
+test('agents keep grouped order by default and priority order puts waiting work first', async () => {
+  const {agentState, agentRows} = await import('../apps/web/static/terminal-state.js');
+  const row = (id, state, change) => ({id, agent: agentState({state: 'running', program: {state, change}})});
+  const grouped = [row('a', 'idle', 1), row('b', 'working', 5), row('c', 'done', 2), row('d', 'blocked', 3), row('e', 'error', 4), row('f', 'working', 6)];
+  assert.deepEqual(agentRows(grouped).map(item => item.id), ['a', 'b', 'c', 'd', 'e', 'f']);
+  assert.deepEqual(agentRows(grouped, 'priority').map(item => item.id), ['d', 'e', 'c', 'f', 'b', 'a']);
+  assert.deepEqual(grouped.map(item => item.id), ['a', 'b', 'c', 'd', 'e', 'f']);
+});

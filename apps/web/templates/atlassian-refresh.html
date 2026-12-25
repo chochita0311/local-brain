@@ -42,7 +42,7 @@
             {% for target in run_result.targets %}
               <div>
                 <span class="mono">{{ target.target_id }}</span>
-                <span class="status-badge {{ 'success' if target.outcome in ['resolved', 'unchanged', 'changed'] else 'danger' }}" title="{{ value_label("atlassian-item.remote-outcome", target.outcome) }}">{{ value_label("external-sync.outcome", target.outcome) }}</span>
+                <span class="status-badge {{ 'success' if target.outcome in ['resolved', 'unchanged', 'changed'] else 'danger' }}" data-shell-tooltip="{{ value_label("atlassian-item.remote-outcome", target.outcome) }}">{{ value_label("external-sync.outcome", target.outcome) }}</span>
               </div>
             {% endfor %}
           </div>

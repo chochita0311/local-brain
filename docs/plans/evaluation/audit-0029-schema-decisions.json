@@ -3,7 +3,7 @@
   "review_status": "complete",
   "manifest": {
     "path": "crates/core/resources/schema-presentation.json",
-    "sha256": "c9011cbeb77cb6d377301796181e61375bd5f94c8634677955f5d9f3acafb95e",
+    "sha256": "98e4ba0eacf3dbf5bd34c9694a17b29c84e72638ad518cd064af52f7d145357c",
     "expected": {
       "tables": 53,
       "columns": 560,

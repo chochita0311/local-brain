@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% block title %}검색 근거 · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Search', 'href': return_to | default('/natural-search')}, {'label': '검색 근거'}]) }}{% endblock %}
 {% block content %}
   <a class="back-link" href="{{ return_to }}">검색 결과로 돌아가기</a>
   {% if evidence %}

@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% block title %}{{ run.id }} · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Workstreams', 'href': '/workstreams'}, {'label': run.workstream_name, 'href': '/workstreams/' ~ run.workstream_id}, {'label': 'Run ' ~ run.id}]) }}{% endblock %}
 {% block content %}
   <a class="back-link" href="/workstreams/{{ run.workstream_id }}">{{ run.workstream_name }}로 돌아가기</a>
   <section class="page-heading run-page-heading">

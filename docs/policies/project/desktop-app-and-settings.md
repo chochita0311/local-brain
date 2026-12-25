@@ -16,9 +16,9 @@ behavior are recorded separately in Feature and Run evidence.
   `context`), `timezone` (IANA zone),
   `session_sync_enabled` (boolean), `session_sync_minutes` (integer, 10–1440 minutes),
   `context_sync_enabled` (boolean), `context_sync_minutes` (integer, 10–1440 minutes),
-  and `onboarding_completed` (boolean).
+  `onboarding_completed` (boolean) and `theme` (`system`, `light`, `dark`).
 - Defaults: Sessions, system time zone, Session sync enabled every 10 minutes,
-  Context sync enabled every 30 minutes, and onboarding incomplete. Existing explicit values of supported settings win.
+  Context sync enabled every 30 minutes, onboarding incomplete, and the System theme. Existing explicit values of supported settings win.
 - First backend startup, in both app and web editions, creates `settings.toml`
   with schema 1 and all defaults if the file is absent, before serving requests.
   Users do not need to save the settings screen or finish onboarding to create it.

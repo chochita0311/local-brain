@@ -27,7 +27,9 @@
 .session-chart-project-all { margin-top: var(--space-compact); margin-bottom: var(--space-compact); border-bottom: var(--border-width-control) solid var(--border-subtle); border-radius: 0; }
 .session-chart-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-control-gap); margin-bottom: var(--space-control-gap); }
 .session-chart-actions { display: flex; flex-wrap: wrap; gap: var(--space-compact); }
-.session-chart button, .session-chart-preview a { min-height: var(--control-min-height-touch); }
+.session-chart button, .session-chart-preview a { min-height: var(--control-min-height); }
+.session-chart-toolbar :is(button, summary) { min-height: var(--control-toolbar-height); padding-block: var(--space-none); border-color: var(--border-subtle); }
+@media (max-width: 700px) { .session-chart button, .session-chart-preview a, .session-chart-toolbar :is(button, summary) { min-height: var(--control-min-height-touch); } }
 .session-chart button[disabled] { cursor: default; opacity: var(--opacity-disabled); }
 .session-chart-stage { position: relative; }
 .session-chart-viewport {
@@ -69,7 +71,7 @@
   transform: scale(var(--session-chart-view-scale, 1)); transform-origin: top left;
 }
 .session-chart-node:hover, .session-chart-node.is-hovered, .session-chart-node:focus-visible { z-index: 2; background: var(--surface-info); border-color: var(--border-info); border-width: var(--border-width-focus); box-shadow: var(--elevation-card); }
-.session-chart-node[aria-pressed="true"] { z-index: 1; border-color: var(--focus-ring); background: var(--surface-info); box-shadow: var(--elevation-card); }
+.session-chart-node[aria-pressed="true"] { z-index: 1; border-color: var(--border-brand); background: var(--surface-brand-soft); box-shadow: var(--elevation-card); }
 .session-chart-node.is-compact .session-chart-node-copy { display: none; }
 .session-chart-node.is-compact:hover .session-chart-node-copy, .session-chart-node.is-compact:focus-visible .session-chart-node-copy {
   display: grid;
@@ -77,7 +79,7 @@
 .session-chart-node:hover .session-chart-node-copy, .session-chart-node:focus-visible .session-chart-node-copy {
   padding: var(--space-compact); border-radius: var(--radius-control); background: var(--surface-info);
 }
-.session-chart-node[aria-pressed="true"] .session-chart-node-copy { padding: var(--space-compact); border-radius: var(--radius-control); background: var(--surface-info); }
+.session-chart-node[aria-pressed="true"] .session-chart-node-copy { padding: var(--space-compact); border-radius: var(--radius-control); background: var(--surface-brand-soft); }
 .session-chart-node.is-pulled { z-index: 3; cursor: grabbing; }
 .session-chart-stack-count { position: absolute; top: calc(var(--space-compact) * -1); right: var(--space-none); min-width: var(--space-card); padding-inline: var(--space-micro); border: var(--border-width-control) solid var(--border-subtle); border-radius: var(--radius-pill); color: var(--text-primary); background: var(--surface-default); font-size: var(--type-caption-size); font-variant-numeric: tabular-nums; text-align: center; }
 .session-chart-node.is-displaced::before {
@@ -95,13 +97,11 @@
   background: var(--surface-subtle); font-size: var(--type-caption-size); font-weight: var(--type-bold);
 }
 .session-chart-source[data-provider="claude"] { color: var(--text-source-claude); background: var(--surface-source-claude); border-color: var(--border-source-claude); }
-.session-chart-node.is-pinned .session-chart-source { outline: var(--border-width-focus) solid var(--border-info); outline-offset: var(--space-micro); box-shadow: 0 0 var(--space-control-gap) var(--border-info); }
-.session-chart-pin-icon { width: var(--space-card); height: var(--space-card); flex: 0 0 auto; overflow: visible; }
-.session-chart-pin-icon path { stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: var(--border-width-focus); }
-.session-chart-pin-icon path:first-child { fill: currentColor; }
-.session-chart-pin-icon path:last-child { fill: none; }
-.session-chart-pin-marker { position: absolute; bottom: var(--space-none); right: var(--space-none); display: flex; padding: var(--space-micro); color: var(--text-info); background: var(--surface-default); border-radius: var(--radius-pill); pointer-events: none; }
-.session-chart-pin-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-compact); color: var(--text-info); font-size: var(--type-caption-size); white-space: nowrap; }
+/* A pinned point keeps its source colors and carries the lists' ink pixel pin (head filled) at its lower
+   right, just outside the circle so the cue stays whole; no halo or second hue marks pin state. */
+.session-chart-pin-icon { width: 9px; height: 9px; flex: 0 0 auto; fill: currentColor; }
+.session-chart-pin-marker { position: absolute; bottom: var(--space-none); right: var(--space-none); display: flex; padding: var(--border-width-control); color: var(--text-strong); background: var(--surface-default); border-radius: var(--radius-badge); pointer-events: none; }
+.session-chart-pin-status { display: inline-flex; flex: 0 0 auto; align-items: center; gap: var(--space-compact); color: var(--text-primary); font-size: var(--type-caption-size); white-space: nowrap; }
 .session-chart-preview-heading > [data-chart-preview-source] { min-width: 0; margin-right: auto; overflow-wrap: anywhere; }
 .session-chart-source[data-provider="codex"] { color: var(--text-source-codex); background: var(--surface-source-codex); border-color: var(--border-source-codex); }
 .session-chart-node-copy { position: absolute; left: calc(var(--space-compact) + var(--session-chart-point-size) + var(--space-control-gap)); width: calc(var(--session-chart-node-width) - var(--control-min-height-touch)); min-width: 0; display: grid; gap: var(--space-micro); pointer-events: none; }
@@ -112,7 +112,7 @@
 .session-chart.is-overview .session-chart-project-heading small { display: none; }
 .session-chart-event { position: absolute; width: var(--control-min-height-touch); height: var(--control-min-height-touch); margin: var(--space-none); padding: var(--space-none); border: none; background: transparent; pointer-events: auto; cursor: pointer; transform: scale(var(--session-chart-view-scale, 1)); transform-origin: top left; }
 .session-chart-event::after { content: ""; position: absolute; width: var(--space-compact); height: var(--space-compact); top: 50%; left: 50%; transform: translate(-50%, -50%); border: var(--border-width-control) solid var(--text-link); border-radius: var(--radius-pill); background: var(--surface-info); }
-.session-chart-event:focus-visible::after, .session-chart-event:hover::after { background: var(--text-link); }
+.session-chart-event:focus-visible::after, .session-chart-event:hover::after { background: var(--focus-ring); }
 .session-chart-undated-empty { position: absolute; inset: var(--space-40) var(--space-card) var(--space-card); display: grid; place-items: center; color: var(--text-secondary); text-align: center; pointer-events: none; }
 .session-chart-preview { position: absolute; z-index: 3; top: calc(var(--space-40) + var(--space-card)); right: var(--space-card); width: min(var(--rail-context-width), calc(100% - var(--space-card) * 2)); max-height: calc(var(--workflow-canvas-height) - var(--space-40) - var(--space-card) * 2); overflow: auto; padding: var(--space-card); color: var(--text-primary); background: var(--surface-overlay); border: var(--border-width-control) solid var(--border-subtle); border-radius: var(--radius-panel); box-shadow: var(--elevation-overlay); }
 .session-chart-preview.is-hover-preview { position: absolute; width: min(var(--rail-context-width), calc(100% - var(--space-card) * 2)); max-height: calc(var(--workflow-canvas-height) - var(--space-40) - var(--space-card) * 2); margin-top: 0; pointer-events: auto; cursor: auto; }

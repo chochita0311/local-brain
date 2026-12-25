@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% block title %}{{ workstream.name }} · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Workstreams', 'href': '/workstreams'}, {'label': workstream.name}]) }}{% endblock %}
 {% block content %}
   <a class="back-link" href="/workstreams">Workstreams로 돌아가기</a>
   <section class="page-heading workstream-detail-heading">
@@ -94,7 +96,7 @@
                 </form>
                 <div class="linked-resource-list compact-resources">
                   {% for link in thread.links %}
-                    <div class="linked-resource-row"><span class="resource-kind {{ link.entity_type }}">{% if link.entity_type == 'external' and link.resource_type %}{{ value_label("external-resource.type", link.resource_type) }}{% elif link.entity_type == 'local' and link.resource_type %}{{ value_label("local-resource.type", link.resource_type) }}{% else %}{{ value_label("organization-link.entity-type", link.entity_type) }}{% endif %}</span><a href="{{ link.href }}" {% if link.external %}target="_blank" rel="noreferrer"{% endif %}><strong>{{ link.title }}</strong><small>{{ link.detail or link.relation_type }}</small></a><button class="icon-text-button" type="button" title="연결 제거" data-delete-link="/api/links/thread/{{ thread.id }}/{{ link.link_id }}">제거</button></div>
+                    <div class="linked-resource-row"><span class="resource-kind {{ link.entity_type }}">{% if link.entity_type == 'external' and link.resource_type %}{{ value_label("external-resource.type", link.resource_type) }}{% elif link.entity_type == 'local' and link.resource_type %}{{ value_label("local-resource.type", link.resource_type) }}{% else %}{{ value_label("organization-link.entity-type", link.entity_type) }}{% endif %}</span><a href="{{ link.href }}" {% if link.external %}target="_blank" rel="noreferrer"{% endif %}><strong>{{ link.title }}</strong><small>{{ link.detail or link.relation_type }}</small></a><button class="icon-text-button" type="button" aria-label="연결 제거" data-delete-link="/api/links/thread/{{ thread.id }}/{{ link.link_id }}">제거</button></div>
                   {% else %}<p class="inline-empty">연결된 자원이 없습니다.</p>{% endfor %}
                 </div>
               </div>
@@ -117,7 +119,7 @@
         <div class="section-toolbar"><div><h2>공통 자원</h2><p>여러 Thread가 공동으로 사용하는 Workstream 수준의 근거</p></div></div>
         <div class="linked-resource-list">
           {% for link in workstream.links %}
-            <div class="linked-resource-row"><span class="resource-kind {{ link.entity_type }}">{% if link.entity_type == 'external' and link.resource_type %}{{ value_label("external-resource.type", link.resource_type) }}{% elif link.entity_type == 'local' and link.resource_type %}{{ value_label("local-resource.type", link.resource_type) }}{% else %}{{ value_label("organization-link.entity-type", link.entity_type) }}{% endif %}</span><a href="{{ link.href }}" {% if link.external %}target="_blank" rel="noreferrer"{% endif %}><strong>{{ link.title }}</strong><small>{{ link.detail or link.relation_type }}</small></a><span class="relation-label">{{ link.relation_type }}</span><button class="icon-text-button" type="button" title="연결 제거" data-delete-link="/api/links/workstream/{{ workstream.id }}/{{ link.link_id }}">제거</button></div>
+            <div class="linked-resource-row"><span class="resource-kind {{ link.entity_type }}">{% if link.entity_type == 'external' and link.resource_type %}{{ value_label("external-resource.type", link.resource_type) }}{% elif link.entity_type == 'local' and link.resource_type %}{{ value_label("local-resource.type", link.resource_type) }}{% else %}{{ value_label("organization-link.entity-type", link.entity_type) }}{% endif %}</span><a href="{{ link.href }}" {% if link.external %}target="_blank" rel="noreferrer"{% endif %}><strong>{{ link.title }}</strong><small>{{ link.detail or link.relation_type }}</small></a><span class="relation-label">{{ link.relation_type }}</span><button class="icon-text-button" type="button" aria-label="연결 제거" data-delete-link="/api/links/workstream/{{ workstream.id }}/{{ link.link_id }}">제거</button></div>
           {% else %}<div class="inline-empty padded">공통으로 연결된 자원이 없습니다.</div>{% endfor %}
         </div>
       </section>

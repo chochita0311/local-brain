@@ -506,3 +506,159 @@ fn claude_projection_preserves_authored_text_and_excludes_runtime_scaffolding() 
         "https://example.test/authored"
     );
 }
+
+#[test]
+fn claude_projection_keeps_people_and_drops_harness_records() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("claude.jsonl");
+    let notification = "<task-notification>\n<task-id>synthetic</task-id>\n<status>completed</status>\n</task-notification>";
+    let records = [
+        json!({"type":"user","origin":{"kind":"human"},"promptSource":"typed","message":{"role":"user","content":"Typed prompt"}}),
+        json!({"type":"user","origin":{"kind":"human"},"promptSource":"typed","message":{"role":"user","content":"Queued while working"}}),
+        json!({"type":"user","origin":{"kind":"task-notification"},"promptSource":"system","message":{"role":"user","content":notification}}),
+        json!({"type":"user","message":{"role":"user","content":notification}}),
+        json!({"type":"user","origin":{"kind":"peer"},"message":{"role":"user","content":"Message from another session"}}),
+        json!({"type":"attachment","attachment":{"type":"queued_command","origin":{"kind":"human"},"commandMode":"prompt","prompt":"Queued while working"}}),
+        json!({"type":"attachment","attachment":{"type":"queued_command","origin":{"kind":"task-notification"},"commandMode":"task-notification","prompt":notification}}),
+        json!({"type":"attachment","attachment":{"type":"queued_command","origin":{"kind":"peer"},"isMeta":true,"commandMode":"prompt","prompt":"Peer note"}}),
+        json!({"type":"attachment","attachment":{"type":"queued_command","origin":{"kind":"human"},"commandMode":"prompt","prompt":"Repeated prompt"}}),
+        json!({"type":"user","origin":{"kind":"human"},"promptSource":"queued","message":{"role":"user","content":"Repeated prompt"}}),
+        json!({"type":"attachment","attachment":{"type":"silent_turn_reminder"}}),
+        json!({"type":"assistant","message":{"id":"answer","stop_reason":"end_turn","content":[{"type":"text","text":"Answer"}]}}),
+    ];
+    fs::write(
+        &path,
+        records.iter().map(Value::to_string).collect::<Vec<_>>().join("\n"),
+    )
+    .unwrap();
+    let parsed = parse_session("claude", &path).unwrap().unwrap();
+    assert_eq!(
+        parsed
+            .events
+            .iter()
+            .map(|event| (event.source_line, event.role.as_deref(), event.text.as_deref()))
+            .collect::<Vec<_>>(),
+        [
+            (1, Some("user"), Some("Typed prompt")),
+            // The same words typed earlier do not hide a later queued prompt; only the next user record
+            // repeating it does.
+            (2, Some("user"), Some("Queued while working")),
+            (6, Some("user"), Some("Queued while working")),
+            (10, Some("user"), Some("Repeated prompt")),
+            (12, Some("assistant"), Some("Answer")),
+        ]
+    );
+    assert_eq!(parsed.events[4].message_phase.as_deref(), Some("final_answer"));
+}
+
+#[test]
+fn codex_subagent_skips_inherited_parent_context_only_at_a_valid_boundary() {
+    let temp = tempfile::tempdir().unwrap();
+    let write = |name: &str, boundary: i64, own_settings: bool| {
+        let path = temp.path().join(name);
+        let records = [
+            json!({"timestamp":"2026-12-01T00:00:00Z","type":"session_meta","payload":{"id":"child-thread","cwd":"/synthetic","parent_thread_id":"parent-thread","source":{"subagent":{"thread_spawn":{"parent_thread_id":"parent-thread"}}},"subagent_history_start_ordinal":boundary}}),
+            json!({"timestamp":"2026-11-30T00:00:00Z","type":"session_meta","payload":{"id":"parent-thread","cwd":"/synthetic"}}),
+            json!({"timestamp":"2026-11-30T00:00:01Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"Inherited parent answer"}]}}),
+            json!({"timestamp":"2026-11-30T00:00:02Z","type":"response_item","payload":{"type":"function_call","name":"exec","arguments":"{}","call_id":"inherited"}}),
+            if own_settings {
+                json!({"timestamp":"2026-12-01T00:00:03Z","type":"event_msg","payload":{"type":"thread_settings_applied","thread_settings":{"model":"synthetic"}}})
+            } else {
+                json!({"timestamp":"2026-12-01T00:00:03Z","type":"event_msg","payload":{"type":"task_started"}})
+            },
+            json!({"timestamp":"2026-12-01T00:00:04Z","type":"response_item","payload":{"type":"message","role":"user","content":[{"type":"input_text","text":"Child task"}]}}),
+            json!({"timestamp":"2026-12-01T00:00:05Z","type":"response_item","payload":{"type":"message","role":"assistant","phase":"final_answer","content":[{"type":"output_text","text":"Child answer"}]}}),
+        ];
+        fs::write(
+            &path,
+            records.iter().map(Value::to_string).collect::<Vec<_>>().join("\n"),
+        )
+        .unwrap();
+        parse_session("codex", &path).unwrap().unwrap()
+    };
+    let texts = |parsed: &localbrain_core::backend::ingest::ParsedSession| {
+        parsed
+            .events
+            .iter()
+            .map(|event| (event.event_type.clone(), event.text.clone().or(event.tool_name.clone())))
+            .collect::<Vec<_>>()
+    };
+    let own = write("own.jsonl", 4, true);
+    assert_eq!(own.external_id, "child-thread");
+    assert_eq!(own.session_role, "subsession");
+    assert_eq!(
+        texts(&own),
+        [
+            ("message".to_string(), Some("Child task".to_string())),
+            ("message".to_string(), Some("Child answer".to_string())),
+        ]
+    );
+    assert_eq!(own.started_at.as_deref(), Some("2026-12-01T00:00:00Z"));
+    // A boundary past the end or away from the child's own settings is not trusted.
+    for parsed in [write("past.jsonl", 99, true), write("unmatched.jsonl", 4, false)] {
+        assert_eq!(texts(&parsed).len(), 4, "{:?}", texts(&parsed));
+    }
+}
+
+#[test]
+fn codex_image_attachments_keep_typed_text_and_never_show_the_envelope() {
+    let temp = tempfile::tempdir().unwrap();
+    let open = |n: u8| json!({"type":"input_text","text":format!("<image name=[Image #{n}] path=\"/synthetic/shots/screen {n}.png\">")});
+    let image = json!({"type":"input_image","image_url":"data:image/png;base64,AAAA"});
+    let close = json!({"type":"input_text","text":"</image>"});
+    let user = |content: Vec<Value>| json!({"timestamp":"2026-12-01T00:00:01Z","type":"response_item","payload":{"type":"message","role":"user","content":content}});
+    let records = [
+        json!({"timestamp":"2026-12-01T00:00:00Z","type":"session_meta","payload":{"id":"images","cwd":"/synthetic"}}),
+        user(vec![open(1), image.clone(), close.clone(), json!({"type":"input_text","text":"[Image #1] 이 화면을 봐 줘."})]),
+        user(vec![open(2), image.clone(), close.clone(), open(3), image.clone(), close.clone()]),
+        // An open tag without its closing item is ordinary text.
+        user(vec![json!({"type":"input_text","text":"<image name=[Image #4]>"}), json!({"type":"input_text","text":"태그 설명"})]),
+        // An older rollout mirrors the typed text in an event; the response is the same message.
+        json!({"timestamp":"2026-12-01T00:00:02Z","type":"event_msg","payload":{"type":"user_message","message":"미러 메시지","images":[],"local_images":["/synthetic/shots/mirror.png"]}}),
+        user(vec![open(5), image, close, json!({"type":"input_text","text":"미러 메시지"})]),
+    ];
+    let path = temp.path().join("images.jsonl");
+    fs::write(&path, records.iter().map(Value::to_string).collect::<Vec<_>>().join("\n")).unwrap();
+    let parsed = parse_session("codex", &path).unwrap().unwrap();
+    let texts = parsed.events.iter().filter_map(|event| event.text.clone()).collect::<Vec<_>>();
+    assert_eq!(
+        texts,
+        [
+            "[Image #1] 이 화면을 봐 줘.",
+            "[Image #2] screen 2.png\n\n[Image #3] screen 3.png",
+            "<image name=[Image #4]>\n\n태그 설명",
+            "미러 메시지",
+        ]
+    );
+    assert_eq!(parsed.title, "[Image #1] 이 화면을 봐 줘.");
+}
+
+#[test]
+fn claude_session_keeps_its_starting_folder_and_the_branch_seen_inside_it() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("moved.jsonl");
+    let turn = |cwd: &str, branch: &str, at: &str, text: &str| {
+        json!({"type":"user","sessionId":"moved","cwd":cwd,"gitBranch":branch,"timestamp":at,"message":{"role":"user","content":text}})
+    };
+    let records = [
+        json!({"type":"ai-title","aiTitle":"Moved session","sessionId":"moved"}),
+        turn("/work/app", "main", "2026-12-05T00:00:00Z", "Start in the project"),
+        turn("/work/app/.artifacts/review", "feature/review", "2026-12-05T00:01:00Z", "Continue in a subfolder"),
+        turn("/work/other-repo", "other-branch", "2026-12-05T00:02:00Z", "Work in an added directory"),
+        turn("/work/application", "sibling", "2026-12-05T00:03:00Z", "A sibling sharing the prefix"),
+    ];
+    fs::write(
+        &path,
+        records
+            .iter()
+            .map(Value::to_string)
+            .collect::<Vec<_>>()
+            .join("\n"),
+    )
+    .unwrap();
+
+    let parsed = parse_session("claude", &path).unwrap().unwrap();
+    assert_eq!(parsed.cwd_raw.as_deref(), Some("/work/app"));
+    assert_eq!(parsed.git_branch.as_deref(), Some("feature/review"));
+    assert_eq!(parsed.events.len(), 4);
+}

@@ -4,8 +4,8 @@
 {% block content %}
   {% macro breakdown_row(item) -%}
     <tr>
-      <th class="usage-breakdown-identity" scope="row"{% if usage.scope.breakdown == 'model' and item.raw_models %} title="Raw: {{ item.raw_models | join(', ') }}"{% endif %}>
-        <span class="usage-breakdown-label">{% if item.provider_kind %}<i class="source-indicator" {{ profile_attrs(item.key) }} aria-hidden="true"></i>{% endif %}<span{% if usage.scope.breakdown == 'source' %} data-profile-label="{{ item.key }}"{% endif %}{% if usage.scope.breakdown == 'project' %} title="{{ item.label }}"{% endif %}>{% if usage.scope.breakdown == 'project' and (item.key.startswith('git:') or item.key.startswith('path:')) %}{{ item.key.split(':', 1)[1] | project_path }}{% else %}{{ item.label }}{% endif %}</span></span>
+      <th class="usage-breakdown-identity" scope="row"{% if usage.scope.breakdown == 'model' and item.raw_models %} data-shell-tooltip="Raw: {{ item.raw_models | join(', ') }}"{% endif %}>
+        <span class="usage-breakdown-label">{% if item.provider_kind %}<i class="source-indicator" {{ profile_attrs(item.key) }} aria-hidden="true"></i>{% endif %}<span{% if usage.scope.breakdown == 'source' %} data-profile-label="{{ item.key }}"{% endif %}{% if usage.scope.breakdown == 'project' %} data-shell-tooltip="{{ item.label }}" data-tooltip-overflow{% endif %}>{% if usage.scope.breakdown == 'project' and (item.key.startswith('git:') or item.key.startswith('path:')) %}{{ item.key.split(':', 1)[1] | project_path }}{% else %}{{ item.label }}{% endif %}</span></span>
         {% if usage.scope.breakdown == 'model' and item.raw_models %}<span class="sr-only">Raw: {{ item.raw_models | join(', ') }}</span>{% endif %}
       </th>
       <td>{{ item.tokens_label }}</td>
@@ -128,7 +128,7 @@
       <div class="usage-history-scroll" tabindex="0" aria-label="Scrollable usage history">
         <div class="usage-history-chart" style="--usage-history-columns: {{ usage.history | length }}">
           {% for item in usage.history %}
-            <div class="usage-history-column" role="img" aria-label="{{ item.date.isoformat() }} · {{ item.value_label }}">
+            <div class="usage-history-column" role="img" aria-label="{{ item.date.isoformat() }} · {{ item.value_label }}" data-usage-date="{{ item.date.isoformat() }}">
               <span class="usage-history-value">{{ item.bar_label if item.value > 0 else '' }}</span>
               <div class="usage-history-track">{% if item.value > 0 %}<i style="height: {{ item.bar_percent }}%"></i>{% endif %}</div>
               <time datetime="{{ item.date.isoformat() }}">{% if item.show_label %}{{ item.label }}{% endif %}</time>

@@ -9,7 +9,7 @@ Sessions Dashboard summarizes usage recorded by your connected AI sources. Use i
 
 The selected time zone controls date boundaries and day, week, or month grouping. Changing it can move an activity into a different displayed period; it does not rewrite the original record. See [Settings](/help/settings).
 
-The default view opens with a saved summary for the same day, time zone, and database when available. If usage has changed, the dashboard refreshes in the background. If refreshed values differ while a dashboard control has focus or a date edit is unapplied, your current view stays visible. Choose **최신 집계 보기** to open the new summary. If refresh fails, choose **다시 불러오기** to retry. Without a usable summary, the first view waits for calculation. Custom dates and other filters calculate the selected view.
+The default view opens with a saved summary for the same day, time zone, and database when available. If usage has changed, the dashboard refreshes in the background. If refreshed values differ while a dashboard control has focus or a date edit is unapplied, your current view stays visible. Choose **최신 집계 보기** to open the new summary. If refresh fails, choose **다시 불러오기** to retry. Without a usable summary, the first view waits for calculation. Custom dates and other filters calculate the selected view. The choice you press moves at once and a line runs along the summary; it always finishes its pass, quickly when the figures are ready and more slowly while they load, and the new figures appear as it reaches the end. A view you already opened shows again at once until usage changes.
 
 ## Understand costs and coverage
 

@@ -1,6 +1,7 @@
 mod claude;
 mod codex;
 mod usage;
+pub(crate) use claude::stored_user_text;
 use super::{ParsedSession, ScanControl};
 use crate::backend::{BackendError, Result};
 use std::path::Path;

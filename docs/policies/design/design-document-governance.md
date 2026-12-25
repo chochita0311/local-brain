@@ -11,7 +11,7 @@ Define ownership, hierarchy, conflict resolution, and update rules for LocalBrai
 | [Design Constitution](design-constitution.md) and its explicitly linked surface companions | durable design source of truth and implementation contract |
 | [Design Evaluation](design-evaluation.md) | reusable visual review checks derived from repeated findings |
 | [DESIGN.md](../../../DESIGN.md) | creative source, visual rationale, and source interpretation |
-| Design plan, only when explicitly created | active scope, sequencing, unresolved decisions, and implementation deltas |
+| Design plan, only when explicitly created (for example the [brand direction plan](../../plans/design/session-brand-directions.md)) | active scope, sequencing, unresolved decisions, and implementation deltas; a brand direction plan also keeps owner-reviewed studies and their verbatim decisions |
 | [Design System Change History](../../plans/design/design-system-change-history.md) | dated durable-change records; current design law remains in the constitution |
 
 These documents are related but are not peers. Updating one does not require mechanically rewriting the others.
@@ -43,12 +43,15 @@ If sources conflict:
 
 The initial baseline is recoverable from the design outputs:
 
-- Initial upstream design system (AI) is the stable public alias for the initial upstream visual and token source.
+- Phosphor Desk brand direction is the visual base. Its owner decisions live in the [brand direction plan](../../plans/design/session-brand-directions.md); its studies are local, git-excluded synthetic specimens and are not documentation dependencies. The constitution restates every adopted value, so it can be interpreted without opening a specimen.
+- Initial upstream design system (AI) is the stable public alias for the structural source of spacing rhythm, type scale and component cues.
 - LocalBrain policies, code, templates, and existing screens provide product and implementation compatibility evidence.
 - [DESIGN.md](../../../DESIGN.md) records the creative interpretation and imported/adapted boundary.
 - [Design Constitution](design-constitution.md) records the self-contained reconciled system.
 
-Private external file keys and URLs are not documentation dependencies. A source must remain identifiable by its public name, or by a stable public alias when the source is private, together with date, scope, and contribution, without requiring external access to interpret the constitution.
+Private external file keys and URLs are not documentation dependencies. A source must remain identifiable by its public name, or by a stable public alias when the source is private, together with its scope and contribution, without requiring external access to interpret the constitution.
+
+Canonical documents (the constitution, its surface companions, Design Evaluation and `DESIGN.md`) state only current rules, intent and source roles. Dates, supersession, approval records and change reasons belong to [Design System Change History](../../plans/design/design-system-change-history.md) and the owning plan or PRD.
 
 ## Document Ownership
 

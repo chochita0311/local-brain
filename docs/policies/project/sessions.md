@@ -21,8 +21,13 @@ Subsession and maintenance titles have no user-edit action.
 Click a list or primary-detail title to edit it in place. Pointer activation
 places a collapsed caret at the clicked text position rather than selecting the
 title. Keyboard activation starts at the end.
-Hover and editing use a padded, outlined local field with restrained elevation;
-its hit area matches the visible field while preserving row geometry. Enter or
+Pointing at the title shades it as an editable field, never with an outline;
+editing shows a padded field on the plain surface with the input's soft focus
+ring. Its hit area matches the visible field while preserving row geometry. The field
+takes the title's full width: a list row's field is one line across the title
+track, and Session detail's field wraps like the title and grows with its text,
+so the whole title stays in view; a line break typed or pasted into it becomes a
+space. Enter or
 leaving the field saves; Escape cancels; IME composition Enter does not submit. Empty input
 stores SQL NULL and restores the current source title. Overrides are trimmed,
 single-line, and at most 500 characters. Pending saves prevent competing edits;
@@ -47,10 +52,16 @@ content, not an uncollected raw transcript or information never stored in SQLite
 
 The existing linked file evidence owns independent `PRESENT/MISSING/UNKNOWN`
 presence with check time/reason. List cards, pinned recall and child entries label
-missing or unverified originals; detail labels all three states and the last
-check/reason. `원본 있음` does not claim successful parsing. `원본 없음` requires
-confirmed absence; inability to inspect displays `원본 확인 불가`. These states are
-independent from the current working Project's `경로 없음` and do not disable
+missing or unverified originals and name the subject (`Source missing`,
+`Source unverified`); detail labels all three states under its **Source** label.
+Any reason is the word's only hover help, and the last check time and reason are
+text for assistive technology. The labels are English in every UI language. `Available` does not claim successful parsing. `Missing` requires
+confirmed absence; inability to inspect displays `Unverified`. These states are
+independent from the recorded working path's presence (`Path missing` in rows,
+**Path** beside **Source** in detail, in the same `Available`/`Missing`
+vocabulary); a row whose path and original are both missing says so in one phrase,
+`Path, source missing` (`Path missing · source unverified` when the original cannot
+be checked), which assistive technology reads as "Path missing, source missing". They do not disable
 reading or pins. A Session with at least one confirmed linked representation is
 present even if other inputs remain unavailable.
 
@@ -62,10 +73,19 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
 ## Session Detail And Related Evidence
 
 - Primary and valid direct-child detail views are conversation-reading surfaces: they show source-ordered user and assistant messages through the shared safe Markdown presentation, omit visible tool-call rows, and preserve source JSONL and normalized tool events. Codex-expanded repository/environment instructions and `<skill>` bodies do not become visible user messages, titles, search text, or reference evidence; the original user-authored prompt, including its literal `$skill` invocation, remains visible. Session text has no owning Local Context source, so source-relative references remain visibly unresolved rather than using a global guess.
+- A detail view renders its first 40 conversation messages and every user message
+  for the question list; `GET /sessions/{id}/conversation?offset=N[&until=<event id>]`
+  returns the next 40 messages as the same message HTML (extended through `until`
+  when given) with a continuation marker while more remain. The reader requests the
+  following pages right after the first render, up to 1,000 messages, and the rest as
+  the reader nears the end. Nothing is stored for paging.
 - Recognized Claude slash command envelopes show the command and the user's
   arguments. Generated compaction summaries, recognized local command outputs,
-  and synthetic runtime responses remain in the provider original while it is
-  available and are omitted from the conversation projection. See
+  harness-written records (background task notices, other-session messages) and
+  synthetic runtime responses remain in the provider original while it is
+  available and are omitted from the conversation projection. A prompt queued
+  while the agent works appears as a user message. A Codex subagent's copied
+  parent context stays with the parent. See
   [Adapter-specific Rules](session-ingestion.md#adapter-specific-rules).
 - A primary detail keeps a Subsessions section for its direct children. Detail
   headings and direct-child rows use the provider cue `CL` or `CX`; numeric
@@ -74,8 +94,8 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
   visibly. Each direct-child row shows its source-native external ID and aligns
   question, event, and date metadata in the Sessions inventory reading order. A
   child detail keeps explicit orientation back to its eligible primary parent.
-- A persisted primary Session detail projects a bounded `관련 자료` rail from
-  existing local data. `이 세션의 참조` uses source-neutral Session reference
+- A persisted primary Session detail projects a bounded `References` rail from
+  existing local data. `References in this Session` uses source-neutral Session reference
   evidence and Session-observed identity for explicit Markdown/URL mentions and
   approved MCP read outcomes. Successful reads take precedence over failure-only
   attempts. Session detail does not query or display Thread/Workstream memberships,
@@ -94,6 +114,13 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
   follows the expanded rows in DOM, visual, and keyboard-focus order. Direct
   evidence retains the 100-target safety boundary with observed-versus-retained
   partial copy.
+- With script and more than ten rendered references, one `Find in references`
+  field heads the list, outside its scroll. It narrows the rendered rows by
+  name, place and address (every word must match), hides kind sections and
+  groups left empty, keeps the overflow disclosure open while a query is active
+  and restores it afterwards, and reports `N of M` or `No references match` in
+  a polite status. Escape clears a non-empty query. It reads no other data and
+  changes no stored state.
 - Same workspace, directory, repository, path, and global recency never
   generate a candidate or fallback. Retained direct references whose targets
   are unavailable and unsafe external destinations remain visible but inactive.
@@ -110,19 +137,19 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
 
 The application uses a persistent left navigation boundary. Dashboard, Sessions Dashboard, Workstreams, Sessions, Atlassian, Local Contexts, and Sources have distinct responsibilities so source inspection does not overload the Session timeline.
 
-Sessions owns a local `Sessions | Projects` view switch: Sessions is the default individual history and Projects is its path-derived grouping, not a separate persistent destination or entity. Its peer source scopes derive from the ordered private registry: `전체` combines every retained meaningful primary work Session, and each numeric source ID remains independently selectable, even when several profiles share one adapter. Meaningful requires at least one normalized Activity Event, direct Usage Record, or admitted skill observation; a metadata-only native stub owns no normalized Session projection. The selected source constrains the headline count, rows, pagination, and Project grouping through the same denominator without an inventory age cutoff. Every Session and Subsession icon uses the provider cue `CL` or `CX`, while configured profile names and numeric source IDs retain the distinction between separate registrations. Ordinary cards, Pinned cards, detail headings, and detail Subsession rows omit the repeated visible source name and retain it for assistive technology.
+Sessions owns a local `Sessions | Projects` view switch: Sessions is the default individual history and Projects is its path-derived grouping, not a separate persistent destination or entity. Its peer source scopes derive from the ordered private registry: `All` combines every retained meaningful primary work Session, and each numeric source ID remains independently selectable, even when several profiles share one adapter. Meaningful requires at least one normalized Activity Event, direct Usage Record, or admitted skill observation; a metadata-only native stub owns no normalized Session projection. The selected source constrains the headline count, rows, pagination, and Project grouping through the same denominator without an inventory age cutoff. Every Session and Subsession icon uses the provider cue `CL` or `CX`, while configured profile names and numeric source IDs retain the distinction between separate registrations. Ordinary cards, Pinned cards, detail headings, and detail Subsession rows omit the repeated visible source name and retain it for assistive technology.
 
-The shared inventory toolbar also owns a Session-only synchronization action for all registered local AI Session sources; its existing result region reports the current source, contract-upgrade reason, and bounded file progress before rendering the unchanged complete/partial/failed summary. The button keeps busy, retry, keyboard-focus and no-script behavior. Completion offers an explicit refresh with the existing URL scope; background collection does not reset focus, filters or reading position. Progress never exposes a local source path or content. Its source-status summary shows only those Session sources and does not expose the database path. The Sources destination retains the wider scan that includes enabled Local Context sources.
+The shared inventory toolbar also owns a Session-only synchronization action for all registered local AI Session sources. The button keeps its label and shows state in its glyph: while any Session synchronization runs it is the working braille spinner, announced through a live region. When a synchronization this page requested finishes, the glyph becomes a check and the inventory body and readouts refresh in place with the existing URL scope and scroll position; Sessions new to the list are outlined briefly. A partial outcome refreshes and keeps its message in the result region; a failed one keeps the list and shows the message. An open title editor or menu, or a focused field, leaves the list for the next synchronization. Background collection shows the same busy glyph but does not refresh the list or reset focus, filters or reading position. Without script the form posts and the page returns with the same scope. Messages never expose a local source path or content. Its source-status summary shows only those Session sources and does not expose the database path. The Sources destination retains the wider scan that includes enabled Local Context sources.
 
-The Sessions inventory uses its secondary recall region for owner-curated `Pinned Sessions`, never recent Documents, inferred importance, or generated Suggestions. The panel is global across active Session filters and exposes every current pin without a product cap. It groups current workspace identities with Git-backed Projects first and non-Git working paths second, orders each section alphabetically by the displayed home-abbreviated workspace path (falling back to the workspace label only when no path exists), and orders Sessions inside one Project by displayed activity date (`last_event_at`, otherwise `started_at`) descending with `pinned_at DESC, session_id DESC` tie-breaks. The Project/path appears once as the group heading; each Session row shows its compact accessible source cue, title, optional Session-owned Git branch, and activity date without repeating the Project or configured source name. Only wide-layout height is bounded with an internal scroller. Its offscreen accessibility labels stay within that scroller and must not extend the document below the visible content; narrow layouts retain normal document flow.
+The Sessions inventory uses its secondary recall region for owner-curated `Pinned Sessions`, never recent Documents, inferred importance, or generated Suggestions. The panel is global across active Session filters and exposes every current pin without a product cap. It groups current workspace identities with Git-backed Projects first and non-Git working paths second, orders each section alphabetically by the displayed home-abbreviated workspace path (falling back to the workspace label only when no path exists), and orders Sessions inside one Project by displayed activity date (`last_event_at`, otherwise `started_at`) descending with `pinned_at DESC, session_id DESC` tie-breaks. The Project/path appears once as the group heading; each Session row shows its compact accessible source cue, title, optional Session-owned Git branch, and activity date without repeating the Project or configured source name. Each group heading is a disclosure that folds its rows; folded groups are remembered per browser (local storage) and stay folded when a pin change or Sync replaces the panel. Only wide-layout height is bounded with an internal scroller. Its offscreen accessibility labels stay within that scroller and must not extend the document below the visible content; narrow layouts retain normal document flow.
 
 Persisted primary work Sessions can be pinned or unpinned from inventory and detail; Maintenance Sessions and Subsessions remain ineligible.
 
-Every inventory row reserves one utility layer: desktop and laptop place `질문 → 이벤트 → 날짜 → 핀` on the aligned upper edge, use stable left-aligned question and event columns across rows, and anchor optional Subsessions at the lower trailing edge; narrow layouts keep the pin upper trailing and the Subsession action lower trailing. Pin and Subsession controls remain outside the Session destination link.
+Every inventory row reserves one utility layer at the end of its title line: desktop and laptop place the optional Subsession menu (an empty slot without one), then `questions → events → date → pin` (English counts such as `58 questions` and `1 event`) in fixed tracks aligned across rows, and give the second line (path, branch, presence) the row's full width; narrow layouts keep the pin upper trailing and place the Subsession action and counts below the title. Pin and Subsession controls remain outside the Session destination link.
 
-The fixed pin hit area has no visible outline border or independent background in idle, hover, or pinned state, so it follows the owning row or detail surface; pinning never changes that surface. An unpinned pin may use the ordinary hover emphasis, while an already pinned glyph retains its information color on hover. The filled glyph, accessible name, and `aria-pressed` expose state while keyboard focus retains its separate focus ring.
+The fixed pin hit area has no visible outline border and no background of its own in idle or pinned state, so it follows the owning row or detail surface; pinning never changes that surface. The filled glyph, accessible name, and `aria-pressed` expose state while keyboard focus retains its separate focus ring. The [Design Constitution](../design/design-constitution.md) owns the pin's colors and its hover emphasis.
 
-Enhanced pin mutations update the control and Pinned Sessions panel in place, preserve document and panel scroll positions, keep the current inventory query state, and return focus to the changed control. Pin mutations remain local POST actions; they never write source files or imply native Claude/Codex process resume.
+Enhanced pin mutations update the Pinned Sessions panel and every pin control of that Session in place, preserve document and panel scroll positions, keep the current inventory query state, and return focus to the changed control. The request is form-encoded, so the server's response is the same inventory page (`return_to`); when a response still lacks the changed row's control, the client refetches the current page before adopting it. Each Pinned Sessions row also carries an unpin control outside its Session link; unpinning there moves focus to the row that took its place and offers Undo in a notice ("Session unpinned") that pins the Session again. Pin mutations remain local POST actions; they never write source files or imply native Claude/Codex process resume.
 
 ### Chart Behavior
 

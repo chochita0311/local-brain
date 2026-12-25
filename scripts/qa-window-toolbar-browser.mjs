@@ -181,7 +181,7 @@ try {
   await wait('!document.querySelector("#shell-tooltip").hidden');
   assert(await evaluate(`document.activeElement===document.querySelector('[data-sidebar-toggle]')&&document.activeElement.getAttribute('aria-describedby').includes('shell-tooltip')`),'keyboard focus exposes anchored help without focus transfer');
   await key('Escape','Escape',0,27);
-  for(const [selector,label,keycap] of [['[data-app-back]','뒤로','['],['[data-app-forward]','앞으로',']']]) {
+  for(const [selector,label,keycap] of [['[data-app-back]','Back','['],['[data-app-forward]','Forward',']']]) {
     await move(selector);await wait('!document.querySelector("#shell-tooltip").hidden');
     assert(await evaluate(`(()=>{const a=document.querySelector(${JSON.stringify(selector)}),t=document.querySelector('#shell-tooltip');return a.disabled&&t.querySelector('.shell-tooltip-label').textContent===${JSON.stringify(label)}&&JSON.stringify(Array.from(t.querySelectorAll('kbd'),k=>k.textContent))===JSON.stringify(['⌘',${JSON.stringify(keycap)}])&&getComputedStyle(a.parentElement).cursor==='not-allowed';})()`),'disabled direction keeps short action and key help '+label);
     const beforeDisabled=await evaluate('location.href');
@@ -225,7 +225,8 @@ try {
   await navigate('/sessions');await layout();
   const firstUrl=await evaluate('location.pathname+location.search');
   const sessionHref=await evaluate(`Array.from(document.querySelectorAll('a[href^="/sessions/"]')).find(a=>new URL(a.href).pathname==='/sessions/1').getAttribute('href')`);
-  await click('a[href='+JSON.stringify(sessionHref)+']');await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');await layout();
+  // A list title is an in-place editor, so open the Session from its path line, which belongs to the row link.
+  await click('a[href='+JSON.stringify(sessionHref)+'] ~ .session-row-content .session-subline');await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');await layout();
   await click('[data-sidebar-toggle]');
   await key('[','BracketLeft',4,219);
   await wait(`location.pathname+location.search===${JSON.stringify(firstUrl)} && document.readyState==='complete'`);await layout();
@@ -236,11 +237,11 @@ try {
   await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');await layout();
   assert(await evaluate('document.querySelector("[data-app-forward]").disabled'),'Forward shortcut reaches newest entry');
   await move('[data-app-back]');await wait('!document.querySelector("#shell-tooltip").hidden');
-  assert(await evaluate(`(()=>{const a=document.querySelector('[data-app-back]').getBoundingClientRect(),t=document.querySelector('#shell-tooltip').getBoundingClientRect();return t.y>=a.bottom&&t.x>=8&&t.right<=document.documentElement.clientWidth-8&&document.querySelector('#shell-tooltip .shell-tooltip-label').textContent==='뒤로'&&__qa.visibleOriginMeasures===0;})()`),'enabled Back is positioned before becoming visible');
+  assert(await evaluate(`(()=>{const a=document.querySelector('[data-app-back]').getBoundingClientRect(),t=document.querySelector('#shell-tooltip').getBoundingClientRect();return t.y>=a.bottom&&t.x>=8&&t.right<=document.documentElement.clientWidth-8&&document.querySelector('#shell-tooltip .shell-tooltip-label').textContent==='Back'&&__qa.visibleOriginMeasures===0;})()`),'enabled Back is positioned before becoming visible');
   await capture('enabled-back-help');
   await back(firstUrl);await layout();
   await move('[data-app-forward]');await wait('!document.querySelector("#shell-tooltip").hidden');
-  assert(await evaluate(`document.querySelector('#shell-tooltip .shell-tooltip-label').textContent==='앞으로'&&__qa.visibleOriginMeasures===0`),'enabled Forward retains name/key help');
+  assert(await evaluate(`document.querySelector('#shell-tooltip .shell-tooltip-label').textContent==='Forward'&&__qa.visibleOriginMeasures===0`),'enabled Forward retains name/key help');
   await capture('enabled-forward-help');
   await click('[data-app-forward]');await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');await layout();
   assert(await evaluate('document.querySelector("[data-app-back]").dataset.shortcutKeys===JSON.stringify(["⌘","["]) && !document.querySelector("[data-app-back]").hasAttribute("title")'),'repeated updates do not duplicate shortcut hints');
@@ -260,6 +261,12 @@ try {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});await delay(80);
     assert(await evaluate('document.documentElement.scrollWidth===document.documentElement.clientWidth'),'web containment '+width);
     await capture('web-toolbar-'+width);
+    // At 700px and below the shell is one block with the navigation as a top region; the collapse toggle is not
+    // offered there (design constitution, Shell).
+    if(width<=700) {
+      assert(await evaluate('getComputedStyle(document.querySelector("[data-sidebar-toggle]")).display==="none" && Math.round(document.querySelector(".lnb").getBoundingClientRect().width)===document.documentElement.clientWidth'),'narrow navigation is a top region without the collapse toggle '+width);
+      continue;
+    }
     await click('[data-sidebar-toggle]');await layout();
     assert(await evaluate('document.documentElement.scrollWidth===document.documentElement.clientWidth && document.querySelector(".lnb").getBoundingClientRect().width===64'),'compact rail containment '+width);
     await move('.lnb a[href="/sessions"]');await wait('!document.querySelector("#shell-tooltip").hidden');
@@ -336,7 +343,7 @@ try {
   await navigate('/sessions?shell-failed=1');
   assert(await evaluate('document.querySelector("[data-sidebar-toggle]").disabled && getComputedStyle(document.querySelector(".lnb")).display!=="none"'),'shell failure leaves navigation rail accessible');
   const fallbackHref=await evaluate(`Array.from(document.querySelectorAll('a[href^="/sessions/"]')).find(a=>new URL(a.href).pathname==='/sessions/1').getAttribute('href')`);
-  await click('a[href='+JSON.stringify(fallbackHref)+']');await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');
+  await click('a[href='+JSON.stringify(fallbackHref)+'] ~ .session-row-content .session-subline');await wait('location.pathname==="/sessions/1" && document.readyState==="complete"');
   await click('[data-app-back]');await wait('location.search==="?shell-failed=1" && document.readyState==="complete"');
   assert(true,'shell failure retains independent history controls');
   failSetupScript=false;await send('Fetch.disable');await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:native.identifier});
@@ -362,7 +369,9 @@ try {
   assert(Math.abs(await evaluate('document.querySelector(".source-tree-pane").getBoundingClientRect().width')-(separatorWidth-16))<1,'plain arrow remains a view-local resize action');
   const shortNative=await send('Page.addScriptToEvaluateOnNewDocument',{source:bootstrap});
   await send('Network.setUserAgentOverride',{userAgent:await evaluate('navigator.userAgent'),platform:'MacIntel'});
-  await send('Emulation.setDeviceMetricsOverride',{width:640,height:480,deviceScaleFactor:1,mobile:false});
+  // A short window keeps the compact rail only above 700px wide (design constitution, Shell); at 700px and below the
+  // navigation is the top region checked in the width loop above, so the short window here is 720px wide.
+  await send('Emulation.setDeviceMetricsOverride',{width:720,height:480,deviceScaleFactor:1,mobile:false});
   await navigate('/sessions?short-window=1');await layout();
   if(!await evaluate('document.documentElement.classList.contains("sidebar-collapsed")'))await click('[data-sidebar-toggle]');
   await layout();

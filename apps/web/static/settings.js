@@ -238,11 +238,18 @@
     selects.forEach(select => {if (!select.root.contains(event.target)) select.close();});
   });
   dialog.addEventListener('close', () => selects.forEach(select => select.close()));
+  // The server renders the saved theme before first paint; this keeps an open page in step after a save.
+  function applyTheme(theme) {
+    const root = document.documentElement, explicit = theme === 'light' || theme === 'dark';
+    if (explicit) root.dataset.theme = theme; else delete root.dataset.theme;
+    document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', explicit ? theme : 'light dark');
+  }
   function renderGeneral() {
     const preferences = state?.preferences;
     if (preferences && !generalSaving) {
       const saved = preferences.saved;
-      for (const key of ['startup_screen', 'timezone']) generalForm.elements[key].value = saved[key];
+      for (const key of ['startup_screen', 'timezone', 'theme']) generalForm.elements[key].value = saved[key];
+      applyTheme(saved.theme);
       for (const kind of ['session', 'context']) {
         syncForm.elements[`${kind}_sync_choice`].value = saved[`${kind}_sync_enabled`] ? String(saved[`${kind}_sync_minutes`]) : 'off';
       }
@@ -379,7 +386,7 @@
     grip.dataset.profileDisabled = String(!enabled); grip.disabled = !enabled;
     grip.setAttribute('aria-label', source.name + ' 순서 이동');
     grip.setAttribute('aria-describedby', kind + '-order-help');
-    grip.title = '드래그 또는 ↑ ↓ 키로 순서 이동';
+    grip.dataset.shellTooltip = '드래그 또는 ↑ ↓ 키로 순서 이동';
     grip.addEventListener('pointerdown', event => {
       if (event.button !== 0 || !event.isPrimary || !enabled || grip.disabled || busy() || generalLoading || orderDrag) return;
       event.preventDefault(); grip.focus({preventScroll: true});
@@ -460,8 +467,8 @@
     color.append(colorTag());
     color.dataset.profileColor = source.color; color.dataset.profileColorTrigger = source.id;
     color.dataset.profileControl = ''; color.dataset.profileDisabled = String(!source.configured); color.disabled = !source.configured;
-    color.setAttribute('aria-label', source.name + ' 색상 선택'); color.setAttribute('aria-expanded', 'false');
-    color.title = '색상: ' + (state.session_sources.palette.find(choice => choice.value === source.color)?.label || source.color);
+    const colorName = state.session_sources.palette.find(choice => choice.value === source.color)?.label || source.color;
+    color.setAttribute('aria-label', source.name + ' 색상 선택, 현재 ' + colorName); color.setAttribute('aria-expanded', 'false');
     const palette = element('div', '', 'settings-profile-palette'); palette.popover = 'auto'; palette.id = 'profile-palette-' + source.id;
     color.setAttribute('aria-controls', palette.id); color.setAttribute('aria-haspopup', 'menu');
     color.setAttribute('popovertarget', palette.id);

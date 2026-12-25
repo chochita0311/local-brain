@@ -36,7 +36,7 @@
             <tbody>
               {% for item in insights.ranking %}
                 <tr>
-                  <th scope="row" title="{{ item.name }}">{{ item.name }}</th>
+                  <th scope="row" data-shell-tooltip="{{ item.name }}" data-tooltip-overflow>{{ item.name }}</th>
                   <td class="session-insights-count">{{ "{:,}".format(item.use_count) }}회</td>
                   <td class="session-insights-last-used">{% if item.last_used_at %}<time datetime="{{ item.last_used_at }}" data-local-date-time-stacked>{{ item.last_used_at }}</time>{% else %}<span>시간 정보 없음</span>{% endif %}</td>
                 </tr>

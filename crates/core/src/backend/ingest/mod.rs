@@ -17,6 +17,7 @@ pub use control::ScanControl;
 pub use evidence::{visible_url_evidence, REFERENCE_VERSION, URL_EVIDENCE_VERSION};
 pub use observers::{IngestionObserver, NoObservers, SessionObservation};
 pub use providers::parse_session;
+pub(crate) use providers::stored_user_text as stored_claude_user_text;
 pub use scanner::{
     scan_all, scan_claude_sessions, scan_codex_sessions, scan_context_root, scan_context_sources,
     scan_context_sources_with_reader, scan_session_sources, sync_contexts, sync_sessions,

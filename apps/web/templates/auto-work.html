@@ -41,7 +41,7 @@
         <nav class="auto-work-groups" aria-label="작업 선택">
           {% for group in preview.groups %}
           <a class="auto-work-group {% if preview.selected and preview.selected.id == group.id %}is-selected{% endif %}" href="{{ group.href }}#auto-work-detail" data-auto-work-group {% if preview.selected and preview.selected.id == group.id %}aria-current="true"{% endif %}>
-            <strong title="{{ group.title }}">{{ group.title }}</strong>
+            <strong data-shell-tooltip="{{ group.title }}" data-tooltip-overflow>{{ group.title }}</strong>
             <span>세션 {{ group.sessions }}개 · 근거 {{ group.members }}개{% if preview.selected and preview.selected.id == group.id %} · 선택됨{% endif %}</span>
           </a>
           {% else %}<p class="auto-work-empty-copy">추출된 작업 묶음이 없습니다. 미분류 문장에서 분석의 한계를 확인할 수 있습니다.</p>{% endfor %}

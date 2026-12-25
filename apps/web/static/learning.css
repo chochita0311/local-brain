@@ -1,5 +1,7 @@
 /* Learning extends native reading/list families with shared design tokens. */
-.learning-home, .learning-reader { max-width: var(--content-reading-max); margin-inline: auto; min-width: 0; overflow-wrap: anywhere; }
+/* The library and dashboard share the shell's page width; the reader keeps the reading width. */
+.learning-home, .learning-reader { min-width: 0; overflow-wrap: anywhere; }
+.learning-reader { max-width: var(--content-reading-max); margin-inline: auto; }
 .learning-home .page-heading, .learning-reader .page-heading { gap: var(--space-section); flex-wrap: wrap; }
 .learning-home h1, .learning-reader h1 { line-height: var(--type-line-title); }
 .learning-home h2, .learning-reader h2 { font-size: var(--type-section-size); line-height: var(--type-line-reading); margin-block: var(--space-control-gap); }
@@ -14,7 +16,8 @@
 .learning-why, .learning-prose { font-size: var(--type-body-size); line-height: var(--type-line-reading); }
 .learning-prose { white-space: pre-wrap; overflow-wrap: anywhere; margin-block: var(--space-card); }
 .learning-actions { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-row-block); }
-.learning-home button, .learning-reader button, .learning-home .button-link, .learning-reader .button-link { min-height: var(--control-min-height-touch); font-size: var(--type-body-small-size); padding-block: var(--space-control-block); white-space: normal; }
+.learning-home button, .learning-reader button, .learning-home .button-link, .learning-reader .button-link { min-height: var(--control-min-height); font-size: var(--type-body-small-size); padding-block: var(--space-control-block); white-space: normal; }
+@media (max-width: 700px) { .learning-home button, .learning-reader button, .learning-home .button-link, .learning-reader .button-link { min-height: var(--control-min-height-touch); } }
 .learning-list { border-block-start: var(--border-width-control) solid var(--border-subtle); }
 .learning-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: var(--space-section); padding-block: var(--space-panel); border-block-end: var(--border-width-control) solid var(--border-subtle); }
 .learning-row > div { flex: 1 1 60%; min-width: 0; }
@@ -114,6 +117,8 @@
 }
 .learning-library-sources { list-style: none; margin: 0; padding: 0; }
 .learning-preparation { margin-block-start: var(--space-section); border-block: var(--border-width-control) solid var(--border-subtle); }
+/* Consecutive disclosures share one rule. */
+.learning-preparation + .learning-preparation { margin-block-start: var(--space-none); border-block-start: var(--border-width-none); }
 .learning-preparation > div { padding-block-end: var(--space-panel); font-size: var(--type-body-size); line-height: var(--type-line-reading); }
 .learning-preparation pre { padding: var(--space-card); background: var(--surface-subtle); white-space: pre-wrap; overflow-wrap: anywhere; }
 .learning-library-sources li { margin-block: var(--space-control-gap); font-size: var(--type-body-small-size); line-height: var(--type-line-body); }

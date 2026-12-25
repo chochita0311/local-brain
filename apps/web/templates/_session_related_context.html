@@ -1,24 +1,26 @@
+{% from "_shell-icons.html" import icon %}
+{# One reference: a glyph says web link or document, the name is what a reader recognizes (issue key, page,
+   host, file) over where it lives, and the mentions end the second line as short marks with full labels for
+   assistive technology. The full address stays in the shared tooltip. #}
 {% macro related_material_item(item) %}
   {% if item.href %}
     <a
-      class="related-material-item {{ item.availability }}"
+      class="related-material-item kind-{{ item.kind_key | default('url') }} {{ item.availability }}"
       href="{{ item.href }}"
+      data-shell-tooltip="{{ item.href }}"
       {% if item.external %}target="_blank" rel="noopener noreferrer external"{% endif %}
     >
   {% else %}
-    <div class="related-material-item {{ item.availability }}">
+    <div class="related-material-item kind-{{ item.kind_key | default('url') }} {{ item.availability }}">
   {% endif %}
-      {% if item.availability_label %}
-        <span class="related-material-meta">
-          <span class="related-material-availability">{{ item.availability_label }}</span>
-        </span>
-      {% endif %}
-      <strong>{{ item.identity }}</strong>
-      {% if item.detail %}<span class="related-material-detail">{{ item.detail }}</span>{% endif %}
-      {% if item.evidence %}
-        <span class="related-material-evidence" aria-label="세션 참조 근거">
+      <span class="related-material-icon">{{ icon('description' if item.kind_key == 'markdown' else 'link') }}</span>
+      <strong class="related-material-name">{{ item.name or item.identity }}</strong>
+      {% if item.context %}<span class="related-material-context">{{ item.context }}</span>{% endif %}
+      {% if item.evidence or item.availability_label %}
+        <span class="related-material-evidence">
+          {% if item.availability_label %}<span class="related-material-availability">{{ item.availability_label }}</span>{% endif %}
           {% for evidence in item.evidence %}
-            <span{% if evidence.outcome == 'failure' %} class="failed"{% endif %}>{{ evidence.label }}{% if evidence.count > 1 %} · {{ evidence.count }}{% endif %}</span>
+            <span{% if evidence.outcome == 'failure' %} class="failed"{% endif %}><span aria-hidden="true">{{ evidence.short_label or evidence.label }}{% if evidence.count > 1 %} {{ evidence.count }}{% endif %}</span><span class="sr-only">{{ evidence.label }}{% if evidence.count > 1 %}, {{ evidence.count }} times{% endif %}</span></span>
           {% endfor %}
         </span>
       {% endif %}
@@ -29,22 +31,22 @@
   {% endif %}
 {% endmacro %}
 
-<aside class="session-related-context" aria-labelledby="related-context-title">
+<aside class="session-related-context" id="reader-panel-related" aria-labelledby="related-context-title">
   <div class="side-heading">
-    <h2 id="related-context-title">관련 자료</h2>
+    <h2 id="related-context-title">References</h2>
   </div>
 
   <div class="session-related-context-scroll">
     <div class="session-related-context-content">
       {% if related_context.state == 'error' %}
         <div class="related-context-state error" role="status">
-          <strong>관련 자료를 불러오지 못했습니다</strong>
-          <span>Session 대화는 계속 읽을 수 있습니다.</span>
+          <strong>Couldn't load the references</strong>
+          <span>The conversation is still readable.</span>
         </div>
       {% elif related_context.state == 'empty' %}
         <div class="related-context-state empty">
-          <strong>이 세션에 연결된 자료가 없습니다</strong>
-          <span>같은 경로나 최근 문서를 대신 표시하지 않습니다.</span>
+          <strong>No references in this Session</strong>
+          <span>Documents from the same path or recent ones are not shown in their place.</span>
         </div>
       {% else %}
         <div class="related-material-groups">
@@ -53,7 +55,7 @@
               <section class="related-material-group" aria-labelledby="related-material-group-{{ group.key }}">
                 <header class="related-material-group-heading">
                   <h3 id="related-material-group-{{ group.key }}">{{ group.label }}</h3>
-                  <span aria-label="총 {{ group.total }}개">{{ group.total }}</span>
+                  <span aria-label="{{ group.total }} in total">{{ group.total }}</span>
                 </header>
                 {% if group.initial_sections is defined %}
                   {% for section in group.initial_sections %}
@@ -76,13 +78,13 @@
                           </section>
                         {% endfor %}
                       </div>
-                      <summary><span class="when-collapsed">{{ group.overflow_count }}개 더 보기</span><span class="when-expanded">접기</span></summary>
+                      <summary><span class="when-collapsed">Show {{ group.overflow_count }} more</span><span class="when-expanded">Show less</span></summary>
                     </details>
                   {% endif %}
                 {% else %}
                   {% for section in group['items'] | groupby('kind_label', case_sensitive=false) %}
                     <section class="related-material-kind-section" aria-labelledby="related-material-kind-{{ group.key }}-legacy-{{ loop.index }}">
-                      <h4 class="related-material-kind-heading" id="related-material-kind-{{ group.key }}-legacy-{{ loop.index }}">{{ section.grouper | upper }}</h4>
+                      <h4 class="related-material-kind-heading" id="related-material-kind-{{ group.key }}-legacy-{{ loop.index }}">{{ section.grouper }}</h4>
                       <div class="related-material-list">
                         {% for item in section.list %}{{ related_material_item(item) }}{% endfor %}
                       </div>

@@ -24,7 +24,7 @@ The shared baseline uses CommonMark parsing with selected GitHub Flavored Markdo
 - blockquotes
 - inline code
 - fenced code blocks with optional language labels, and indented code blocks
-- Markdown links
+- Markdown links, and bare web addresses as GFM literal autolinks (`http://`, `https://`, `www.`); bare e-mail and XMPP addresses stay prose
 - basic pipe tables
 - horizontal rules
 
@@ -38,6 +38,8 @@ The approved Obsidian-compatible extension adds:
 - wikilinks, aliases, source-local Markdown links, and Markdown note embeds
 
 This is an explicit LocalBrain syntax allowlist. Obsidian and third-party plugin code is never loaded or executed; a new plugin-specific syntax requires its own reviewed allowlist extension.
+
+Emphasis beside Chinese, Japanese and Korean text follows the [markdown-cjk-friendly](https://github.com/tats-u/markdown-cjk-friendly) amendment, which is identical to CommonMark elsewhere. CommonMark leaves `**‘인용’**를` and `이것은**‘강조’**` as asterisks because a delimiter run between punctuation and a letter is not flanking on that side; the amendment lets a CJK character (its `ranges.md`: East Asian Width W, F or H without default emoji presentation, plus Hangul) stand where CommonMark needs whitespace or punctuation. The parser adapter applies it after the strict parse: within one inline container it pairs `*` and `**` runs that the strict parse left as text, using the CommonMark delimiter stack with the amended flanking, and only when the strict rules reject that pair. Escaped asterisks, code, link destinations and text that decoded a character reference keep the strict result, and so do runs of three or more asterisks and underscore or tilde delimiters.
 
 Footnotes include named definitions and inline `^[...]` notes, with shared reference numbering and the existing case-sensitive label rules. Code spans and blocks preserve their literal source, including indentation, nested containers and delimiter lengths; extension-looking text inside code is never expanded.
 

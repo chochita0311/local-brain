@@ -25,6 +25,7 @@ data. The six common guides retain their existing product scope.
 
 - `/help` is Getting Started. The remaining routes are `/help/settings`, `/help/sessions-dashboard`, `/help/sessions`, `/help/local-contexts` and `/help/search`. The retired `/help/troubleshooting` route returns 404 and has no packaged body.
 - The web edition retains `/docs`, `/redoc`, `/docs/oauth2-redirect` and `/openapi.json` through native API-reference adapters. Desktop excludes them. Product Docs remain the separate `/help` destination.
+- Guide prose holds about 44 Hangul widths a line (`calc(var(--type-prose-size) * 44)`), as Korean reading pages do; code blocks and tables keep the reader column's width.
 - A Docs link appears immediately above Settings in the shared sidebar footer. Both remain reachable in the compact layout. Docs use the existing app shell, reading tokens, local assets and current-page semantics.
 - The reader has no per-guide Settings action or release-version badge. Shared app Settings remains available. The Settings guide omits About, app-versus-data-format version explanations and fixed path-label rules as part of its content boundary. Sessions explains home-directory path labels beside its conversation metadata, preserving the distinction between display, saved locations and historical Project attribution.
 - First-use setup does not automatically cover a Docs page. Docs remain available from the shared sidebar; reading a guide does not complete onboarding or register a source. The existing explicit setup request and normal app startup retain their behavior.
@@ -34,6 +35,7 @@ data. The six common guides retain their existing product scope.
 ## Rendering And Link Authority
 
 - Docs use the shared `render_markdown` renderer, `.markdown-body`, heading anchors and safe fallback behavior. Do not introduce a separate Markdown parser.
+- The shared renderer keeps a source line break inside a paragraph as a visible line break, so each guide paragraph and list item is written on one source line.
 - Only this first-party consumer supplies `app_doc_routes`: the exact registered Docs and distributed-app destination links used in the guide. The shared renderer admits only recognized product path shapes from that set. It does not admit APIs, filesystem paths, arbitrary routes or executable schemes through this exception.
 - Ordinary source-authored Sessions, Documents, Notes and reports retain their existing link rules when this argument is absent. The existing report-specific Session-route exception is unchanged.
 - Docs links and section fragments must render as usable anchors. Reading does not fetch an external reference, resolve private files or register the guide as a Local Context source.

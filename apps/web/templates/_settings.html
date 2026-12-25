@@ -1,3 +1,4 @@
+{% from '_shell-icons.html' import brand_mark %}
 <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
   <header class="settings-header"><h2 id="settings-title">설정</h2><p class="settings-loading" data-settings-loading role="status" hidden>설정 확인 중…</p><button class="secondary-button" type="button" data-settings-close aria-label="설정 닫기">닫기</button></header>
   <div class="settings-layout">
@@ -18,7 +19,7 @@
       <div class="settings-panels">
       {% if google_drive_available | default(false) %}{% include '_google_drive_settings.html' %}{% endif %}
       <section data-settings-panel="welcome" class="onboarding-welcome" hidden>
-        <span class="brand-mark" aria-hidden="true">LB</span>
+        {{ brand_mark() }}
         <h3 tabindex="-1">LocalBrain에 오신 것을 환영합니다</h3>
         <p>흩어진 세션과 문서를 연결하고,<br>하던 작업을 이어가세요.</p>
       </section>
@@ -37,6 +38,20 @@
                 <div id="settings-startup-context" role="option" data-value="context" aria-selected="false">Local Context</div>
               </div>
             </div>
+          </div>
+          <div class="settings-field">
+            <label id="settings-theme-label" for="settings-theme">테마</label>
+            <div class="settings-select" data-settings-select>
+              {% set theme = preferences.theme | default('system') %}
+              <input type="hidden" name="theme" value="{{ theme }}">
+              <button id="settings-theme" class="settings-select-trigger" type="button" role="combobox" aria-labelledby="settings-theme-label" aria-describedby="settings-theme-help" aria-expanded="false" aria-haspopup="listbox" aria-controls="settings-theme-options" disabled><span data-select-value>{{ {'system': '시스템 설정', 'light': '라이트', 'dark': '다크'}.get(theme, theme) }}</span><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg></button>
+              <div id="settings-theme-options" class="settings-select-menu" role="listbox" aria-labelledby="settings-theme-label" hidden>
+                <div id="settings-theme-system" role="option" data-value="system" aria-selected="false">시스템 설정</div>
+                <div id="settings-theme-light" role="option" data-value="light" aria-selected="false">라이트</div>
+                <div id="settings-theme-dark" role="option" data-value="dark" aria-selected="false">다크</div>
+              </div>
+            </div>
+            <small id="settings-theme-help">시스템 설정은 macOS 화면 모드를 따릅니다.</small>
           </div>
           <div class="settings-field">
             <label id="settings-timezone-label" for="settings-timezone">시간대</label>
@@ -214,7 +229,7 @@
       </section>
       <section data-settings-panel="about" hidden>
         <div class="settings-about-identity">
-          <span class="brand-mark" aria-hidden="true">LB</span>
+          {{ brand_mark() }}
           <div><h3>LocalBrain</h3><p class="settings-about-version">v{{ app_version }}</p></div>
         </div>
       </section>

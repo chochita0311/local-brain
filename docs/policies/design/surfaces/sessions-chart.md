@@ -22,7 +22,7 @@ inspectable as original metadata. Folders with only HEAD/missing values use one
 line without an empty baseline or fork curve. When named branches exist, observed
 master is the baseline, otherwise observed main; feature-only data uses a neutral
 guide without inventing a branch. HEAD/missing records in mixed named-branch
-folders share one `브랜치 없음` track and are never assigned to master/main.
+folders share one `No branch` track and are never assigned to master/main.
 This layout rule does not infer repository status. Branch name order is
 fixed. Each branch guide starts at first retained observation; its curved join
 is a layout aid and never denotes actual Git ancestry, merge, duration or work
@@ -47,9 +47,10 @@ erase confirmed visibility. Genuine preference load/save failure exposes context
 recovery beside the control and keeps filtering/navigation usable. List/Chart is a two-segment control without a divider. Its shared source
 filter uses `All` and the Dashboard separator between adjacent unselected options.
 
-Pinned Session points retain source colors and add a static halo in the existing
-pin info color plus the established filled pin shape. Do not pulse the halo or
-reuse the selection target background as pin state. Aggregates show the cue if
+Pinned Session points retain source colors and carry the lists' pinned pixel pin
+(head filled, 9px, `--text-strong`) at the point's lower right, just outside the
+source circle so the cue stays whole. No halo, ring or second hue marks pin state,
+and the selection target background is not reused as pin state. Aggregates show the cue if
 any member is pinned and expose exact pin counts through accessible names; selector
 and preview status belong to each original Session. Overview retains the scaled
 pin cue and undated pinned links retain text status. Pin display creates no new
@@ -95,7 +96,7 @@ preview space is reserved when focusing/bounding time content.
 
 Session-node hover/focus uses the existing information surface and border,
 focus-width border and card elevation so the target is apparent. Source fills,
-static pin halo/icon and selected/pressed meaning remain separate. Original source,
+the pixel pin and selected/pressed meaning remain separate. Original source,
 title, time, recorded path/branch, pin status and overlap count appear in a
 temporary native preview; avoid a duplicate browser-title tooltip. The node,
 description and geometric passage between facing edges form one hover region,

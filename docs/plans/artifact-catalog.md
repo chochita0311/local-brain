@@ -6,7 +6,7 @@ Edit the owning artifact, then run `python3 scripts/build-plan-artifact-catalog.
 
 Status and relation values are preserved from each owner artifact. `—` means the field is not declared or does not apply; historical Spec `passed` and Run `complete` values are legacy aliases preserved under [Execution Artifact Status](../policies/harness/execution-loop-governance.md#execution-artifact-status).
 
-## PRDs (30)
+## PRDs (32)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -40,8 +40,10 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [PRD-0028: Web Terminal Work Area](prd/prd-0028-web-terminal-work-area.md) | `approved` | — |
 | [PRD-0029: Rust Core And Responsive GUI](prd/prd-0029-rust-core-and-responsive-gui.md) | `approved` | — |
 | [PRD-0030: macOS Terminal Work Area](prd/prd-0030-macos-terminal-work-area.md) | `approved` | — |
+| [PRD-0031: Agent State And Agents List](prd/prd-0031-agent-state-and-agents-list.md) | `approved` | — |
+| [PRD-0032: Phosphor Desk Design Replacement](prd/prd-0032-phosphor-desk-design-replacement.md) | `approved` | — |
 
-## Features (180)
+## Features (196)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -225,8 +227,24 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [FEAT-0178: Rust Common Settings Cutover Contract](feature/feat-0178-rust-common-settings-cutover-contract.md) | `passed` | PRD-0029 |
 | [FEAT-0179: Rust Common Settings Runtime](feature/feat-0179-rust-common-settings-runtime.md) | `passed` | PRD-0029 |
 | [FEAT-0180: Python-Free Backend And Application Layout](feature/feat-0180-python-free-backend.md) | `passed` | PRD-0029 |
+| [FEAT-0181: Program Status Report Contract](feature/feat-0181-program-status-report-contract.md) | `blocked` | prd-0031-agent-state-and-agents-list |
+| [FEAT-0182: Agents Rail List](feature/feat-0182-agents-rail-list.md) | `blocked` | prd-0031-agent-state-and-agents-list |
+| [FEAT-0183: Agent State Signals](feature/feat-0183-agent-state-signals.md) | `blocked` | prd-0031-agent-state-and-agents-list |
+| [FEAT-0184: Phosphor Desk Design Constitution](feature/feat-0184-phosphor-desk-design-constitution.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0185: Theme, Type And Motion Tokens](feature/feat-0185-theme-type-and-motion-tokens.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0186: Static UI English Contract](feature/feat-0186-static-ui-english-contract.md) | `superseded` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0187: Shared Shell And Brand Mark](feature/feat-0187-shared-shell-and-brand-mark.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0188: Welcome Sand Sculpture](feature/feat-0188-welcome-sand-sculpture.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0189: Terminal Stage Alignment](feature/feat-0189-terminal-stage-alignment.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0190: Sessions And Reading Alignment](feature/feat-0190-sessions-and-reading-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0191: Dashboards Alignment](feature/feat-0191-dashboards-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0192: Context And Search Alignment](feature/feat-0192-context-and-search-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0193: Work Organization Alignment](feature/feat-0193-work-organization-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0194: Sources And Connectors Alignment](feature/feat-0194-sources-and-connectors-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0195: Learning, Docs And Settings Alignment](feature/feat-0195-learning-docs-settings-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0196: Home Route And Learning Dashboard Package](feature/feat-0196-home-route-and-learning-dashboard-package.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
 
-## Specs (188)
+## Specs (202)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -418,8 +436,22 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [SPEC-0178: Rust Common Settings Cutover Contract](spec/spec-0178-rust-common-settings-cutover-contract.md) | `approved` | FEAT-0178 |
 | [SPEC-0179: Rust Common Settings Runtime](spec/spec-0179-rust-common-settings-runtime.md) | `approved` | FEAT-0179 |
 | [SPEC-0180: Python-Free Backend And Application Layout](spec/spec-0180-python-free-backend.md) | `approved` | FEAT-0180 |
+| [SPEC-0181: Program Status Report Contract](spec/spec-0181-program-status-report-contract.md) | `approved` | FEAT-0181 |
+| [SPEC-0182: Agents Rail List](spec/spec-0182-agents-rail-list.md) | `approved` | FEAT-0182 |
+| [SPEC-0183: Agent State Signals](spec/spec-0183-agent-state-signals.md) | `approved` | FEAT-0183 |
+| [SPEC-0185: Theme, Type And Motion Tokens](spec/spec-0185-theme-type-and-motion-tokens.md) | `approved` | FEAT-0185 |
+| [SPEC-0187: Shared Shell And Brand Mark](spec/spec-0187-shared-shell-and-brand-mark.md) | `approved` | FEAT-0187 |
+| [SPEC-0188: Welcome Sand Sculpture](spec/spec-0188-welcome-sand-sculpture.md) | `approved` | FEAT-0188 |
+| [SPEC-0189: Terminal Stage Alignment](spec/spec-0189-terminal-stage-alignment.md) | `approved` | FEAT-0189 |
+| [SPEC-0190: Sessions And Reading Alignment](spec/spec-0190-sessions-and-reading-alignment.md) | `approved` | FEAT-0190 |
+| [SPEC-0191: Dashboards Alignment](spec/spec-0191-dashboards-alignment.md) | `approved` | FEAT-0191 |
+| [SPEC-0192: Context And Search Alignment](spec/spec-0192-context-and-search-alignment.md) | `approved` | FEAT-0192 |
+| [SPEC-0193: Work Organization Alignment](spec/spec-0193-work-organization-alignment.md) | `approved` | FEAT-0193 |
+| [SPEC-0194: Sources And Connectors Alignment](spec/spec-0194-sources-and-connectors-alignment.md) | `approved` | FEAT-0194 |
+| [SPEC-0195: Learning, Docs And Settings Alignment](spec/spec-0195-learning-docs-settings-alignment.md) | `approved` | FEAT-0195 |
+| [SPEC-0196: Home Route And Learning Dashboard Package](spec/spec-0196-home-route-and-learning-dashboard-package.md) | `approved` | FEAT-0196 |
 
-## Runs (261)
+## Runs (276)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -684,8 +716,23 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [RUN-259: Rust Common Settings Cutover Contract](run/run-20261117-259-rust-common-settings-cutover-contract.md) | `passed` | FEAT-0178 |
 | [RUN-260: Rust Common Settings Runtime](run/run-20261118-260-rust-common-settings-runtime.md) | `passed` | FEAT-0179 |
 | [RUN-261: Python-Free Backend And Application Layout](run/run-20261118-261-python-free-backend.md) | `passed` | FEAT-0180 |
+| [RUN-262: Phosphor Desk Design Constitution](run/run-20261130-262-phosphor-desk-design-constitution.md) | `passed` | FEAT-0184 |
+| [RUN-263: Theme, Type And Motion Tokens](run/run-20261130-263-theme-type-and-motion-tokens.md) | `passed` | FEAT-0185 |
+| [RUN-264: Home Route And Learning Dashboard Package](run/run-20261130-264-home-route-and-learning-dashboard-package.md) | `passed` | FEAT-0196 |
+| [RUN-265: Shared Shell And Brand Mark](run/run-20261130-265-shared-shell-and-brand-mark.md) | `passed` | FEAT-0187 |
+| [RUN-266: Welcome Sand Sculpture](run/run-20261130-266-welcome-sand-sculpture.md) | `passed` | FEAT-0188 |
+| [RUN-267: Terminal Stage Alignment](run/run-20261130-267-terminal-stage-alignment.md) | `passed` | FEAT-0189 |
+| [RUN-268: Sessions And Reading Alignment](run/run-20261201-268-sessions-and-reading-alignment.md) | `blocked` | FEAT-0190 |
+| [RUN-269: Dashboards Alignment](run/run-20261201-269-dashboards-alignment.md) | `blocked` | FEAT-0191 |
+| [RUN-270: Context And Search Alignment](run/run-20261201-270-context-and-search-alignment.md) | `blocked` | FEAT-0192 |
+| [RUN-271: Work Organization Alignment](run/run-20261201-271-work-organization-alignment.md) | `blocked` | FEAT-0193 |
+| [RUN-272: Sources And Connectors Alignment](run/run-20261201-272-sources-and-connectors-alignment.md) | `blocked` | FEAT-0194 |
+| [RUN-273: Learning, Docs And Settings Alignment](run/run-20261201-273-learning-docs-settings-alignment.md) | `blocked` | FEAT-0195 |
+| [RUN-274: Program Status Report Contract](run/run-20261201-274-program-status-report-contract.md) | `blocked` | FEAT-0181 |
+| [RUN-275: Agents Rail List](run/run-20261201-275-agents-rail-list.md) | `passed` | FEAT-0182 |
+| [RUN-276: Agent State Signals](run/run-20261201-276-agent-state-signals.md) | `passed` | FEAT-0183 |
 
-## Evaluations And Schema Audits (494)
+## Evaluations And Schema Audits (509)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -1183,8 +1230,23 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [EVAL-0175: Rust Common Settings Cutover Contract](evaluation/eval-0175-rust-common-settings-cutover-contract.md) | `complete` | FEAT-0178 |
 | [EVAL-0176: Rust Common Settings Runtime](evaluation/eval-0176-rust-common-settings-runtime.md) | `complete` | FEAT-0179 |
 | [EVAL-0177: Python-Free Backend And Application Layout](evaluation/eval-0177-python-free-backend.md) | `complete` | FEAT-0180 |
+| [EVAL-0178: Phosphor Desk Design Constitution](evaluation/eval-0178-phosphor-desk-design-constitution.md) | `complete` | FEAT-0184 |
+| [EVAL-0179: Theme, Type And Motion Tokens](evaluation/eval-0179-theme-type-and-motion-tokens.md) | `complete` | FEAT-0185 |
+| [EVAL-0180: Home Route And Learning Dashboard Package](evaluation/eval-0180-home-route-and-learning-dashboard-package.md) | `complete` | FEAT-0196 |
+| [EVAL-0181: Shared Shell And Brand Mark](evaluation/eval-0181-shared-shell-and-brand-mark.md) | `complete` | FEAT-0187 |
+| [EVAL-0182: Welcome Sand Sculpture](evaluation/eval-0182-welcome-sand-sculpture.md) | `complete` | FEAT-0188 |
+| [EVAL-0183: Terminal Stage Alignment](evaluation/eval-0183-terminal-stage-alignment.md) | `complete` | FEAT-0189 |
+| [EVAL-0184: Sessions And Reading Alignment](evaluation/eval-0184-sessions-and-reading-alignment.md) | `draft` | FEAT-0190 |
+| [EVAL-0185: Dashboards Alignment](evaluation/eval-0185-dashboards-alignment.md) | `draft` | FEAT-0191 |
+| [EVAL-0186: Context And Search Alignment](evaluation/eval-0186-context-and-search-alignment.md) | `draft` | FEAT-0192 |
+| [EVAL-0187: Work Organization Alignment](evaluation/eval-0187-work-organization-alignment.md) | `draft` | FEAT-0193 |
+| [EVAL-0188: Sources And Connectors Alignment](evaluation/eval-0188-sources-and-connectors-alignment.md) | `draft` | FEAT-0194 |
+| [EVAL-0189: Learning, Docs And Settings Alignment](evaluation/eval-0189-learning-docs-settings-alignment.md) | `draft` | FEAT-0195 |
+| [EVAL-0190: Program Status Report Contract](evaluation/eval-0190-program-status-report-contract.md) | `draft` | FEAT-0181 |
+| [EVAL-0191: Agents Rail List](evaluation/eval-0191-agents-rail-list.md) | `complete` | FEAT-0182 |
+| [EVAL-0192: Agent State Signals](evaluation/eval-0192-agent-state-signals.md) | `complete` | FEAT-0183 |
 
-## Fix Logs (26)
+## Fix Logs (39)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -1214,6 +1276,19 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [FIX-0089: Workflow Correction Restoration Snapshot](fix/fix-0089-workflow-correction-restoration-snapshot.md) | `complete` | FEAT-0089 |
 | [FIX-0108: Output Review Scope](fix/fix-0108-output-review-scope.md) | `complete` | FEAT-0108 |
 | [FIX-0131: macOS First-Page Authentication](fix/fix-0131-desktop-startup-cookie.md) | `complete` | FEAT-0131 |
+| [FIX-0132: zsh Shim History File](fix/fix-0132-zsh-shim-history-file.md) | `complete` | FEAT-0173 |
+| [FIX-0133: Terminal Pane Order After The Narrow View](fix/fix-0133-terminal-pane-order-after-narrow.md) | `complete` | FEAT-0169 |
+| [FIX-0134: Terminal Chrome Flicker On Fast Commands](fix/fix-0134-terminal-chrome-flicker.md) | `complete` | FEAT-0169 |
+| [FIX-0135: Session Conversation Paging](fix/fix-0135-session-conversation-paging.md) | `complete` | FEAT-0018 |
+| [FIX-0136: Terminal Cold Start In Development Builds](fix/fix-0136-terminal-cold-start-in-development-builds.md) | `complete` | FEAT-0169 |
+| [FIX-0137: Paged Conversation Markdown Escaped](fix/fix-0137-paged-conversation-markdown-escaped.md) | `complete` | FEAT-0018 |
+| [FIX-0138: CJK-Friendly Emphasis](fix/fix-0138-cjk-friendly-emphasis.md) | `complete` | FEAT-0038 |
+| [FIX-0139: Session Transcript Authorship](fix/fix-0139-session-transcript-authorship.md) | `complete` | FEAT-0043 |
+| [FIX-0140: Web Address Autolinks](fix/fix-0140-web-address-autolinks.md) | `complete` | FEAT-0038 |
+| [FIX-0141: Codex Image Attachment Envelopes](fix/fix-0141-codex-image-attachment-envelopes.md) | `complete` | FEAT-0043 |
+| [FIX-0142: Sessions Dashboard Scope Latency](fix/fix-0142-sessions-dashboard-scope-latency.md) | `complete` | FEAT-0022 |
+| [FIX-0143: Claude Session Starting Folder](fix/fix-0143-claude-session-starting-folder.md) | `complete` | FEAT-0016 |
+| [FIX-0144: Privacy Check Reviewed Exceptions](fix/fix-0144-privacy-check-reviewed-exceptions.md) | `complete` | FEAT-0185 |
 
 ## Heuristic Backlogs (0)
 

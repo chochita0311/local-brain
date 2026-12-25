@@ -64,7 +64,7 @@
       {
         "path": "docs/policies/project/data-model/workspace-and-session-activity.md",
         "role": "semantic-truth",
-        "sha256": "c556692c28172b3abb1303ea1d025aca81cbe75bfa8a853fde31d4750bf2ed47"
+        "sha256": "7de1540c9fccbadd01be4f9d2c099e0aced2747804f94e4956bf073cb4dd909a"
       },
       {
         "path": "docs/policies/project/data-model/usage-and-cost-records.md",
@@ -74,12 +74,12 @@
       {
         "path": "docs/policies/project/data-model/local-context-corpus.md",
         "role": "semantic-truth",
-        "sha256": "2d416c938535db8ab542bd2726946d7c8f7e1bbf8e48ec8a41807c18c0332c47"
+        "sha256": "7055e2f3286f300ab260d42e6b7f07bfa5fff249681b0742604cdb7ac27453e5"
       },
       {
         "path": "docs/policies/project/data-model/work-organization-and-resources.md",
         "role": "semantic-truth",
-        "sha256": "e05083a66083701de28634c1cf04556c6d9b082a43a4ffa7932586adecf65172"
+        "sha256": "2bfaf7e9625fae1af77c244d0936d5884e7e1dd5e648d94bc5594f7e15966158"
       },
       {
         "path": "docs/policies/project/data-model/atlassian-source-memory.md",
@@ -2479,7 +2479,7 @@
       "semantics": {
         "class": "Retained source observation",
         "class_contract": "Source-derived observations may retain facts after original files disappear; exact recovery depends on the remaining source and admission state. Owner-deletion rules remain table-specific.",
-        "consumers": "`crates/core/src/backend/sessions/queries.rs` Session detail and counts, `crates/core/src/backend/sessions/activity.rs` active-time attribution, `crates/core/src/backend/workstreams/retrieval.rs` evidence loading, and `crates/core/src/backend/insights/evidence.rs` bounded read-only message sampling for later personal insight Runs. Primary Session `관련 자료` consumes the separate normalized reference-evidence projection rather than reparsing Activity Event text at request time; workspace membership alone is not a related-material relation. The projection adds no Session column or relationship row.",
+        "consumers": "`crates/core/src/backend/sessions/queries.rs` Session detail and counts, `crates/core/src/backend/sessions/activity.rs` active-time attribution, `crates/core/src/backend/workstreams/retrieval.rs` evidence loading, and `crates/core/src/backend/insights/evidence.rs` bounded read-only message sampling for later personal insight Runs. Primary Session `References` consumes the separate normalized reference-evidence projection rather than reparsing Activity Event text at request time; workspace membership alone is not a related-material relation. The projection adds no Session column or relationship row.",
         "deletion_effect": "`session_id` cascades from `sessions`. Ordinary replacement deletes prior rows before inserting the new normalized sequence; the retained-unavailable-input branch preserves existing rows. Separate confirmed-empty and metadata-only eligibility corrections can clear Events under the Session ingestion contract; missing originals do not authorize that cleanup.",
         "documented_constraints": "`UNIQUE(session_id, sequence, event_type, source_line)` and the nullable two-value `message_phase` check. Explicit indexes: none; SQLite owns the composite uniqueness autoindex used for Session event ordering.",
         "lifecycle_contract": "retained source observation. Missing accepted originals retain collected Events. Scanner replaces the Session's event set atomically during ordinary re-import unless a full-index Session has retained unavailable inputs; that branch adds non-conflicting Events and keeps stored event-key conflicts until complete source evidence can establish replacement. Existing event PKs are retained by matching `(session_id, sequence, event_type, source_line)`. New event IDs include the numeric source PK, so identical native events in different profiles coexist without an alias.",
@@ -3222,7 +3222,7 @@
       "semantics": {
         "class": "Retained source observation",
         "class_contract": "Source-derived observations may retain facts after original files disappear; exact recovery depends on the remaining source and admission state. Owner-deletion rules remain table-specific.",
-        "consumers": "the bounded Session-reference read projection and primary Session `관련 자료` rail. The rail maps evidence to `MCP 조회`, `MCP 조회 실패`, `사용자 메시지에서 언급`, `Agent 응답에서 언급`, or `도구 결과에서 확인`, uses `observed_identity` before shared Resource titles, orders retained direct targets by their oldest `observed_at` with deterministic source-location fallback, and does not query organization memberships or merge their indirect targets into Session detail. Read counts use distinct completed resource-read call IDs; mention and observation counts use distinct normalized source locations.",
+        "consumers": "the bounded Session-reference read projection and primary Session `References` rail. The rail maps evidence to `Read through MCP`, `MCP read failed`, `Mentioned in your messages`, `Mentioned in Agent replies`, or `Seen in tool results`, uses `observed_identity` before shared Resource titles, orders retained direct targets by their oldest `observed_at` with deterministic source-location fallback, and does not query organization memberships or merge their indirect targets into Session detail. Read counts use distinct completed resource-read call IDs; mention and observation counts use distinct normalized source locations.",
         "deletion_effect": "required Session FK cascades when its owner Session is removed; required `resource_id` FK points only to `reference_resources` and restricts resource deletion. Removing an Atlassian Item, bookmark or indexed Document preserves evidence and its shared identity. Missing/disabled/unreadable Documents have inactive destinations; same-path reindexing reconnects through `resource_documents`. Reconciliation never deletes source bodies, user notes or organization.",
         "documented_constraints": "required shared-resource FK; producer-owned identity-key/locator consistency; exact evidence-kind/read-outcome/tool identity parity; positive locations; bounded paths, identities, URLs, tool fields, and extractor version; unique 64-character evidence key. The producer retains at most 100 target keys per Session and at most 50 deterministic evidence locations per retained target. Explicit indexes: `idx_session_reference_evidence_session` for target grouping and stable evidence order, `idx_session_reference_evidence_resource` for target lookup and reverse diagnostics.",
         "lifecycle_contract": "source-derived evidence retained for its owning Session, including references whose Document or optional Item is no longer present. Successful reconciliation replaces each contributing source path's current deterministic evidence-key set, then finalizes one aggregate Session bound and removes obsolete rows. Failed parsing or reconciliation retains the last valid set through `session_reference_scans.error`. Replays, compaction, and rescans reuse deterministic keys and cannot add duplicate locations. A partial/error multi-file Session reparses current siblings before finalization so evidence previously outside the 100-target bound can re-enter when stronger targets disappear.",
@@ -4195,7 +4195,7 @@
       "semantics": {
         "class": "Source-derived and rebuildable",
         "class_contract": "Normalized from still-available local sources; rescans can recreate content, though stable relational IDs must be preserved during ordinary refreshes.",
-        "consumers": "Context browse/detail in `crates/core/src/backend/contexts/queries.rs` and `apps/api/src/routes/documents.rs`, retrieval evidence, Runner context manifests, Workstream links/suggestions, source summaries, `search_index` projection, direct Session reference resolution, and the Session `관련 자료` read projection for directly referenced Documents. Thread/Workstream membership does not supply candidates to Session detail. Workspace identity may bound exact reference resolution but never makes a Document a visible related-material candidate by itself. The projection reads identity and metadata only and never copies the stored body into Session ownership.",
+        "consumers": "Context browse/detail in `crates/core/src/backend/contexts/queries.rs` and `apps/api/src/routes/documents.rs`, retrieval evidence, Runner context manifests, Workstream links/suggestions, source summaries, `search_index` projection, direct Session reference resolution, and the Session `References` read projection for directly referenced Documents. Thread/Workstream membership does not supply candidates to Session detail. Workspace identity may bound exact reference resolution but never makes a Document a visible related-material candidate by itself. The projection reads identity and metadata only and never copies the stored body into Session ownership.",
         "deletion_effect": "source deletion cascades. Physical Context root and workspace deletion set their keys null, retaining the Document. Ordinary root removal only disables it; collection can delete a Document whose source disappeared. Actual Document deletion removes its shared-resource binding while preserving the resource and Session evidence. Scanner and `crates/core/src/backend/contexts/service.rs` explicitly remove matching FTS rows; when installed, the optional ingestion adapter also clears the root's derived Atlassian evidence without deleting any Item. It is an application target for Workstream, Thread, and checkpoint references.",
         "documented_constraints": "uniqueness of `path`. Explicit indexes: `idx_documents_mtime`, `idx_documents_context_root`, `idx_documents_source`, and `idx_documents_workspace`; the workspace index orders `mtime_ns DESC` after `workspace_id`.",
         "lifecycle_contract": "source-derived and rebuildable while the external source remains available. The stored body is local indexed content and is never copied into tracked schema evidence.",

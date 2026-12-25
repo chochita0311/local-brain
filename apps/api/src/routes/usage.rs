@@ -71,9 +71,14 @@ fn dashboard(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
         }
     } else {
         (
-            database(&state.config, false, |conn| {
-                usage::usage_dashboard_data(conn, &options)
-            })?,
+            state
+                .services
+                .usage_dashboard
+                .scope(&state.config, &options, || {
+                    database(&state.config, false, |conn| {
+                        usage::usage_dashboard_data(conn, &options)
+                    })
+                })?,
             false,
             200,
         )

@@ -6,16 +6,31 @@
   tooltip.className = 'shell-tooltip';
   tooltip.setAttribute('role', 'tooltip');
   tooltip.hidden = true;
+  // In the top layer the hint also shows above a modal dialog, for the controls inside it.
+  const layered = 'popover' in HTMLElement.prototype;
+  if (layered) tooltip.popover = 'manual';
+  const modal = () => document.querySelector('dialog[open], [aria-modal="true"]');
   document.body.append(tooltip);
   // WKWebView can execute this before its stylesheet is ready. Read timing
   // when it is used, and measure resolved pixels only when showing a hint.
   const timing = name => parseFloat(getComputedStyle(root).getPropertyValue(name)) || 0;
   let active, hovered, focused, showTimer, hideTimer;
+  // A value cut with an ellipsis shows its full text only while it is cut: on its line, or past the last line
+  // of a line clamp. Text kept only for assistive technology (.sr-only) is clipped by design and never counts.
+  // A clamp hides whole lines, so only a hidden line counts, not glyphs that reach past a tight line height.
+  const clampedPast = part => {
+    const style = getComputedStyle(part);
+    if (['', 'none'].includes(style.getPropertyValue('-webkit-line-clamp'))) return false;
+    const line = parseFloat(style.lineHeight) || parseFloat(style.fontSize) * 1.2;
+    return part.scrollHeight - part.clientHeight > line / 2;
+  };
+  const clipped = element => [element, ...element.children].some(part => !part.classList.contains('sr-only') && (part.scrollWidth > part.clientWidth + 1 || clampedPast(part)));
   const eligible = anchor => anchor?.isConnected
     && (!anchor.matches(':disabled, [aria-disabled="true"]') || anchor.hasAttribute('data-tooltip-when-disabled'))
+    && (!anchor.hasAttribute('data-tooltip-overflow') || clipped(anchor))
     && (!anchor.hasAttribute('data-tooltip-compact') || root.classList.contains('sidebar-collapsed'))
     && !anchor.closest('[inert]')
-    && !document.querySelector('dialog[open], [aria-modal="true"]');
+    && (!modal() || (layered && Boolean(anchor.closest('dialog[open], [aria-modal="true"]'))));
   const describe = (anchor, add) => {
     const ids = new Set((anchor.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
     add ? ids.add(tooltip.id) : ids.delete(tooltip.id);
@@ -27,6 +42,7 @@
     if (active) describe(active, false);
     active = null;
     tooltip.hidden = true;
+    if (layered && tooltip.matches(':popover-open')) tooltip.hidePopover();
     tooltip.style.visibility = 'hidden';
     observer.disconnect();
   }
@@ -57,6 +73,7 @@
     tooltip.style.removeProperty('width');
     tooltip.style.left = '0px'; tooltip.style.top = '0px';
     tooltip.hidden = false;
+    if (layered && !tooltip.matches(':popover-open')) tooltip.showPopover();
     const anchor = active.getBoundingClientRect(), rect = tooltip.getBoundingClientRect();
     if (![anchor.x, anchor.y, anchor.width, anchor.height, rect.width, rect.height].every(Number.isFinite)) return false;
     let left, top, side = active.dataset.tooltipSide || 'bottom';

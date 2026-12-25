@@ -1,16 +1,26 @@
-# Exact repository-relative paths for reviewed binary/media files or generated
-# public-vendor text that may collide with a local denylist. Generic secret,
-# personal-path, email, and Git identity checks still apply to every path. Add
-# one path per line only after confirming it contains no private local or company
-# information. Blank lines and comments are ignored.
+# Reviewed exceptions of scripts/check-repo-privacy.sh. This file is published
+# with the repository: record only public or synthetic values here.
+#
+# A line holding one exact repository-relative path (no tab) admits a reviewed
+# binary or media file, or generated public-vendor text that may collide with the
+# local denylist. The secret, personal-path, email and Git identity checks still
+# apply to that file. Add it only after confirming the file contains no private
+# local or company information.
+#
+# A line holding a path, a tab and one exact match ("path<TAB>match") accepts
+# exactly that match of the content checks in that one file; every other match in
+# the file is still reported. A binary or media file with such a match needs both
+# lines, and every file that carries the tests' synthetic address needs its own
+# line. Find the exact match with the same pattern, for example
+# `rg -o -a '<pattern>' <path>`.
+#
+# Blank lines and comments are ignored.
 apps/web/static/vendor/mermaid/mermaid.esm.min.js
 
 # LocalBrain app icons generated from the existing public SVG favicon.
 apps/desktop/src-tauri/icons/icon.png
 apps/desktop/src-tauri/icons/icon.icns
 
-# Reviewed public Google Material Symbols paths, bundled for offline navigation.
-apps/web/static/icons/material-symbols.svg
 
 # Unmodified public NAVER D2Coding webfonts, pinned with OFL/provenance beside them.
 apps/web/static/vendor/xterm/fonts/D2Coding-Regular.woff2
@@ -19,3 +29,23 @@ apps/web/static/vendor/xterm/fonts/D2Coding-Bold.woff2
 # Generated public Unicode14 ranges; a hexadecimal boundary collides with a
 # machine-local private word pattern. Global path/email/identity checks apply.
 crates/core/src/backend/search/unicode_patterns.rs
+
+# Unmodified public OFL fonts (Noto Sans KR, Neo Dunggeunmo) with license and provenance beside them.
+apps/web/static/vendor/fonts/noto-sans-kr/NotoSansKR-wght.ttf
+apps/web/static/vendor/fonts/neodgm/neodgm.woff2
+apps/web/static/vendor/fonts/neodgm/OFL.txt
+
+# LocalBrain D2 inverted-B tile favicon set, generated from the brand mark grid.
+apps/web/static/favicon-16.png
+apps/web/static/favicon-32.png
+apps/web/static/favicon.ico
+apps/web/static/apple-touch-icon.png
+
+# Reviewed exact matches.
+# The public contact address in the Neo Dunggeunmo font license, kept verbatim.
+apps/web/static/vendor/fonts/neodgm/OFL.txt	project-neodgm@dalgona.dev
+# Bytes inside the Noto Sans KR font that happen to read like an address.
+apps/web/static/vendor/fonts/noto-sans-kr/NotoSansKR-wght.ttf	-@BAAAC.DA
+# The one synthetic address that rendering tests use to show an address is not linked.
+crates/core/tests/native_rendering_fixtures/code_literals.json	person@example.test
+crates/core/tests/native_rendering_contracts.rs	person@example.test

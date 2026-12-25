@@ -1,5 +1,6 @@
 {% extends "base.html" %}
-{% from "_session_source_presence.html" import original_presence with context %}
+{% from "_session_source_presence.html" import original_presence, row_state with context %}
+{% from "_shell-icons.html" import icon %}
 {% from "_session_pin.html" import session_pin_control with context %}
 {% from "_session_title.html" import session_title %}
 {% from "_source_cue.html" import source_cue, profile_attrs with context %}
@@ -12,25 +13,34 @@
 {% set pinned_items = pinned_sessions | default([]) %}
 {% set pinned_groups = pinned_session_groups | default([]) %}
 {% set source_scope_items = session_source_scopes | default([]) %}
-{% set selected_scope_label = selected_source_label | default('선택한' if selected_source != 'all' else '전체') %}
+{% set selected_scope_label = selected_source_label | default('Selected' if selected_source != 'all' else 'All') %}
 {% set session_return_to = (request.url.path ~ (('?' ~ request.url.query) if request.url.query else '')) if request is defined else '/sessions' %}
 {% set session_pin_error = request.query_params.get('pin_error') if request is defined else none %}
 {% macro session_detail_url(session_id) -%}
   /sessions/{{ session_id }}{% if selected_source != 'all' or selected_workspace is not none %}?{% if selected_source != 'all' %}source={{ selected_source }}{% endif %}{% if selected_workspace is not none %}{% if selected_source != 'all' %}&{% endif %}workspace={{ selected_workspace }}{% endif %}{% endif %}
 {%- endmacro %}
+{# A pinned row reads as title over one mono line: the branch truncates on the left and a compact date
+   (clock today, month-day this year, full date before) holds a right column that the title also stops
+   before, so dates form a column whatever the branch or title length; the full stamp stays in the
+   tooltip. The unpin control sits beside the link. #}
 {% macro pinned_session_row(pinned_session) -%}
-  <a href="{{ session_detail_url(pinned_session.id) }}">
-    <span class="pinned-session-source" {{ profile_attrs(pinned_session.source_id) }}>
-      <span aria-hidden="true">{{ source_cue(pinned_session.provider_kind, pinned_session.source_name) }}</span>
-      <span class="sr-only"><span data-profile-label="{{ pinned_session.source_id }}">{{ pinned_session.source_name }}</span></span>
-    </span>
-    <span class="pinned-session-copy">
-      <strong data-session-title-label="{{ pinned_session.id }}">{{ pinned_session.display_title or pinned_session.title }}</strong>
-      {{ original_presence(pinned_session) }}
-      {% if pinned_session.git_branch %}<span class="pinned-session-branch" title="{{ pinned_session.git_branch }}">{{ pinned_session.git_branch }}</span>{% endif %}
-      <small><time datetime="{{ pinned_session.last_event_at or pinned_session.started_at }}" data-local-time>{{ pinned_session.last_event_at or pinned_session.started_at or '-' }}</time></small>
-    </span>
-  </a>
+  <div class="pinned-session-item" data-pinned-session="{{ pinned_session.id }}">
+    <a href="{{ session_detail_url(pinned_session.id) }}">
+      <span class="pinned-session-source" {{ profile_attrs(pinned_session.source_id) }}>
+        <span aria-hidden="true">{{ source_cue(pinned_session.provider_kind, pinned_session.source_name) }}</span>
+        <span class="sr-only"><span data-profile-label="{{ pinned_session.source_id }}">{{ pinned_session.source_name }}</span></span>
+      </span>
+      <span class="pinned-session-copy">
+        <strong data-session-title-label="{{ pinned_session.id }}" data-shell-tooltip="{{ pinned_session.display_title or pinned_session.title }}" data-tooltip-overflow>{{ pinned_session.display_title or pinned_session.title }}</strong>
+        <span class="pinned-session-meta">
+          {% if pinned_session.git_branch %}<span class="pinned-session-branch" data-shell-tooltip="{{ pinned_session.git_branch }}" data-tooltip-overflow><span class="sr-only">Branch </span>{{ pinned_session.git_branch }}</span>{% endif %}
+          {{ original_presence(pinned_session, inline=true) }}
+        </span>
+        <time datetime="{{ pinned_session.last_event_at or pinned_session.started_at }}" data-local-compact>{{ pinned_session.last_event_at or pinned_session.started_at or '-' }}</time>
+      </span>
+    </a>
+    {{ session_pin_control(pinned_session, session_return_to, 'pinned') }}
+  </div>
 {%- endmacro %}
 {% macro session_page_url(target_page) -%}
   /sessions?page={{ target_page }}{% if selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}
@@ -39,15 +49,15 @@
   /sessions?display={{ target_display }}{% if selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}
 {%- endmacro %}
 {% macro session_page_numbers(page_items, current_page, variant) -%}
-  <div class="session-page-numbers {{ variant }}" role="group" aria-label="페이지 선택">
+  <div class="session-page-numbers {{ variant }}" role="group" aria-label="Pages">
     {% for page_item in page_items %}
       {% if not loop.first %}<span class="session-page-separator" aria-hidden="true">|</span>{% endif %}
       {% if page_item is none %}
         <span class="session-page-ellipsis" aria-hidden="true">…</span>
       {% elif page_item == current_page %}
-        <span class="session-page-number current" aria-current="page"><span class="sr-only">현재 페이지 </span>{{ page_item }}</span>
+        <span class="session-page-number current" aria-current="page"><span class="sr-only">Current page </span>{{ page_item }}</span>
       {% else %}
-        <a class="session-page-number" href="{{ session_page_url(page_item) }}" aria-label="{{ page_item }}페이지">{{ page_item }}</a>
+        <a class="session-page-number" href="{{ session_page_url(page_item) }}" aria-label="Page {{ page_item }}">{{ page_item }}</a>
       {% endif %}
     {% endfor %}
   </div>
@@ -57,79 +67,106 @@
 <link rel="stylesheet" href="{{ url_for('static', path='/session-chart.css') }}?v={{ asset_version | default('dev') }}-15">
 {% endblock %}
 {% block content %}
-  <section class="page-heading">
+  <section class="page-heading masthead">
     <div>
       <p class="eyebrow">AI ACTIVITY</p>
       <h1>Sessions</h1>
-      <p class="heading-copy">AI 작업 대화와 경로별 프로젝트 활동을 한곳에서 살펴봅니다.</p>
+      <p class="heading-copy">AI work conversations and project activity by path, in one place.</p>
+      <p class="readout" data-inventory-panel="sessions" aria-label="Session summary" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
+        <span>{% if selected_source != 'all' %}<span data-profile-label="{{ selected_source }}">{{ selected_scope_label }}</span> Sessions{% else %}All Sessions{% endif %} <strong>{{ stats.sessions }}</strong></span>
+        <span>Events <strong>{{ stats.events }}</strong></span>
+        <span>Active paths <strong>{{ stats.active_workspaces }}</strong></span>
+        <span{% if stats.missing_workspaces %} class="warning"{% endif %}>Missing paths <strong>{{ stats.missing_workspaces }}</strong></span>
+      </p>
+      <p class="readout" data-inventory-panel="projects" aria-label="Project summary" {% if inventory_mode != 'projects' %}hidden{% endif %}>
+        <span>Projects <strong>{{ project_total }}</strong></span>
+        <span{% if unavailable_project_total %} class="warning"{% endif %}>Missing paths <strong>{{ unavailable_project_total }}</strong></span>
+        <span>Sessions <strong>{{ project_items | sum(attribute='session_count') }}</strong></span>
+      </p>
     </div>
   </section>
 
-  <section class="section-toolbar inventory-toolbar">
-    <nav class="inventory-switch" aria-label="Sessions 보기" {% if session_display != 'chart' %}data-inventory-switch{% endif %} data-selected="{{ inventory_mode }}">
-      <span class="inventory-switch-indicator" aria-hidden="true"></span>
-      <a href="{{ session_display_url('chart') if session_display == 'chart' else '/sessions' }}" data-inventory-view="sessions" {% if inventory_mode == 'sessions' %}aria-current="page"{% endif %}>Sessions</a>
-      <a href="/projects" data-inventory-view="projects" {% if inventory_mode == 'projects' %}aria-current="page"{% endif %}>Projects</a>
-    </nav>
-    <form class="session-sync-form" action="/sessions/sync?view={{ inventory_mode }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if inventory_mode == 'sessions' and selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if inventory_mode == 'sessions' and selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if inventory_mode == 'sessions' and pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}" method="post">
-      <button id="session-sync-button" class="primary-button" type="submit">
-        <span class="button-idle">동기화</span>
-        <span class="button-working" hidden>동기화 중...</span>
-      </button>
-    </form>
+  <section class="section-toolbar inventory-toolbar{% if session_display != 'chart' %} has-side-column{% endif %}">
+    <div class="toolbar-main">
+      <nav class="inventory-switch" aria-label="Sessions view" {% if session_display != 'chart' %}data-inventory-switch{% endif %} data-selected="{{ inventory_mode }}">
+        <span class="inventory-switch-indicator" aria-hidden="true"></span>
+        <a href="{{ session_display_url('chart') if session_display == 'chart' else '/sessions' }}" data-inventory-view="sessions" {% if inventory_mode == 'sessions' %}aria-current="page"{% endif %}>Sessions</a>
+        <a href="/projects" data-inventory-view="projects" {% if inventory_mode == 'projects' %}aria-current="page"{% endif %}>Projects</a>
+      </nav>
+      <details class="link-menu session-display-menu" data-link-menu data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
+        <summary>
+          <span class="sr-only">Display:</span><span>{{ 'Chart' if session_display == 'chart' else 'List' }}</span>
+          <svg class="link-menu-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </summary>
+        <nav class="link-menu-options" aria-label="Session display">
+          <a href="{{ session_display_url('list') }}"{% if session_display == 'list' %} aria-current="page"{% endif %}>List</a>
+          <a href="{{ session_display_url('chart') }}"{% if session_display == 'chart' %} aria-current="page"{% endif %}>Chart</a>
+        </nav>
+      </details>
+      <details class="link-menu session-source-menu align-end" data-link-menu data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
+        <summary>
+          {{ icon('tune') }}<span class="sr-only">Source filter:</span>
+          {% if selected_source != 'all' %}<span class="link-menu-dot" {{ profile_attrs(selected_source) }}></span><span data-profile-label="{{ selected_source }}">{{ selected_scope_label }}</span>{% else %}<span>All</span>{% endif %}
+          <svg class="link-menu-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
+        </summary>
+        <nav class="link-menu-options" data-profile-filters aria-label="Session source filter">
+          <a href="/sessions{% if session_display == 'chart' %}?display=chart{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% elif selected_workspace %}?workspace={{ selected_workspace }}{% endif %}"{% if selected_source == 'all' %} aria-current="page"{% endif %}>All</a>
+          {% for source_scope in source_scope_items %}
+            <a {{ profile_attrs(source_scope.id) }} data-profile-label="{{ source_scope.id }}" href="/sessions?source={{ (source_scope.id|string) }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}"{% if selected_source == (source_scope.id|string) %} aria-current="page"{% endif %}>{{ source_scope.display_label }}</a>
+          {% endfor %}
+        </nav>
+      </details>
+    </div>
+    <div class="toolbar-end">
+      <form class="session-sync-form" action="/sessions/sync?view={{ inventory_mode }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if inventory_mode == 'sessions' and selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if inventory_mode == 'sessions' and selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if inventory_mode == 'sessions' and pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}" method="post">
+        {# Busy and done show in the glyph (working spinner, then a check); the live region speaks them. #}
+        <button id="session-sync-button" class="primary-button sync-button" type="submit" data-sync-button>
+          <span class="sync-glyph" aria-hidden="true">{{ icon('sync', 'sync-icon') }}{{ icon('check', 'sync-done') }}<span class="sync-spinner"></span></span>
+          <span>Sync</span>
+        </button>
+        <span class="sr-only" role="status" data-sync-announce></span>
+      </form>
+    </div>
   </section>
   <div id="session-sync-result" class="scan-result{% if sync_outcome | default(none) %} scan-report {{ 'success' if sync_outcome == 'complete' else ('warning' if sync_outcome == 'partial' else 'error') }}{% endif %}" role="{{ 'alert' if sync_outcome | default(none) in ['partial', 'failed'] else 'status' }}" {% if not sync_outcome | default(none) %}hidden{% endif %}>
     {% if sync_outcome | default(none) %}
       <strong>
-        {% if sync_outcome == 'complete' %}모든 Session 소스를 동기화했습니다.
-        {% elif sync_outcome == 'partial' %}일부 Session 소스에 확인이 필요합니다.
-        {% else %}Session 소스를 동기화하지 못했습니다.{% endif %}
+        {% if sync_outcome == 'complete' %}Synced every Session source.
+        {% elif sync_outcome == 'partial' %}Some Session sources need attention.
+        {% else %}Couldn't sync the Session sources.{% endif %}
       </strong>
-      <span>{% if session_display == 'chart' %}{% if desktop_edition %}<button type="button" class="text-button" data-settings-open="sessions">설정의 세션 소스</button>{% else %}<a href="/sources">Sources</a>{% endif %}에서 각 수집 결과와 보존 여부를 확인하세요.{% else %}아래 수집 소스 상태에서 각 결과와 보존 여부를 확인하세요.{% endif %}</span>
+      <span>{% if session_display == 'chart' %}Each source's result and whether its data was kept are in {% if desktop_edition %}<button type="button" class="text-button" data-settings-open="sessions">Session sources in Settings</button>{% else %}<a href="/sources">Sources</a>{% endif %}.{% else %}Each source's result and whether its data was kept are under Sources below.{% endif %}</span>
     {% endif %}
   </div>
   {% if session_pin_error and session_pin_error != 'storage-unavailable' %}
     <div class="session-pin-notice" role="alert">
       {% if session_pin_error == 'missing' %}
-        세션을 찾을 수 없어 핀 상태를 바꾸지 못했습니다.
+        Couldn't change the pin: the Session was not found.
       {% elif session_pin_error == 'ineligible' %}
-        기본 작업 Session만 핀으로 고정할 수 있습니다.
+        Only primary work Sessions can be pinned.
       {% endif %}
     </div>
   {% endif %}
 
-  <div data-inventory-content>
+  <div class="inventory-flat" data-inventory-content>
     <section data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
-      <section class="metric-band compact" aria-label="세션 현황">
-        <div class="metric"><strong>{{ stats.sessions }}</strong><span>{% if selected_source != 'all' %}<span data-profile-label="{{ selected_source }}">{{ selected_scope_label }}</span> 세션{% else %}전체 세션{% endif %}</span></div>
-        <div class="metric"><strong>{{ stats.events }}</strong><span>활동 이벤트</span></div>
-        <div class="metric"><strong>{{ stats.active_workspaces }}</strong><span>최근 활성 경로</span></div>
-        <div class="metric warning"><strong>{{ stats.missing_workspaces }}</strong><span>사라진 경로</span></div>
-      </section>
-
       <section class="content-grid{% if session_display == 'chart' %} session-inventory-chart{% endif %}">
         <div class="primary-column">
-          <div class="section-toolbar">
-            <nav class="segmented-control session-display-control" aria-label="Session 표시 방식">
-              <a href="{{ session_display_url('list') }}" class="{% if session_display == 'list' %}selected{% endif %}" {% if session_display == 'list' %}aria-current="page"{% endif %}>List</a>
-              <a href="{{ session_display_url('chart') }}" class="{% if session_display == 'chart' %}selected{% endif %}" {% if session_display == 'chart' %}aria-current="page"{% endif %}>Chart</a>
-            </nav>
-            <div class="segmented-control session-source-control" data-profile-filters aria-label="Session 소스 필터">
-              <a class="{% if selected_source == 'all' %}selected{% endif %}" href="/sessions{% if session_display == 'chart' %}?display=chart{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% elif selected_workspace %}?workspace={{ selected_workspace }}{% endif %}">All</a>
-              {% for source_scope in source_scope_items %}
-                <a {{ profile_attrs(source_scope.id) }} data-profile-label="{{ source_scope.id }}" class="{% if selected_source == (source_scope.id|string) %}selected{% endif %}" href="/sessions?source={{ (source_scope.id|string) }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}">{{ source_scope.display_label }}</a>
-              {% endfor %}
-            </div>
-          </div>
-
           {% if session_display == 'chart' %}
             {% include '_session_chart.html' %}
           {% else %}
           {% if sessions %}
-            <div class="session-list">
+            {# The path track is as wide as this page's longest path (mono, so one character is one ch), so branches
+               line up without a gap after short paths; a longer path past 45% of the line is cut at its start. #}
+            {% set path_track = namespace(chars=1) %}
+            {% for session in sessions %}{% set label = (session.workspace_path or session.cwd_raw or 'No working path') | project_path %}{% if label | length > path_track.chars %}{% set path_track.chars = label | length %}{% endif %}{% endfor %}
+            <div class="session-list" style="--session-path-chars: {{ [path_track.chars, 40] | min }}">
               {% for session in sessions %}
-                <div class="session-row">
-                  <a class="session-row-link" href="{{ session_detail_url(session.id) }}" aria-label="세션 열기: {{ session.display_title or session.title }}" title="{{ session.workspace_path or session.cwd_raw or '작업 경로 없음' }}" data-session-title-link="{{ session.id }}"></a>
+                {# One row: provider cue; a title line ending in fixed tracks for the Subsession menu (an empty slot
+                   without one), counts, date and pin, so every title ends at one edge; and below it one mono line of
+                   path, branch and presence across the row's full width. #}
+                <div class="session-row" data-session-row="{{ session.id }}">
+                  <a class="session-row-link" href="{{ session_detail_url(session.id) }}" aria-label="Open Session: {{ session.display_title or session.title }}" data-session-title-link="{{ session.id }}"></a>
                   <div class="session-row-content">
                     <div class="session-source" {{ profile_attrs(session.source_id) }}>
                       <span aria-hidden="true">{{ source_cue(session.provider_kind, session.source_name) }}</span>
@@ -138,24 +175,25 @@
                     <div class="session-main">
                       <div class="session-title-line">
                         {{ session_title(session, session_return_to) }}
-                        {% if session.exists_now == 0 %}<span class="missing-label">경로 없음</span>{% endif %}
                       </div>
-                      <p class="path-line" title="{{ session.workspace_path or session.cwd_raw or '작업 경로 없음' }}">{{ (session.workspace_path or session.cwd_raw or '작업 경로 없음') | project_path }}</p>
-                      {% if session.git_branch or session.source_presence_state != 'PRESENT' %}<div class="session-meta">{% if session.git_branch %}<span>{{ session.git_branch }}</span>{% endif %}{{ original_presence(session) }}</div>{% endif %}
+                      {# Path, branch and state sit in three tracks, so the branch starts at one place on every row; a cut path
+                         keeps its end (the project folder) and the full path stays in the tooltip. #}
+                      {% set row_path = session.workspace_path or session.cwd_raw or 'No working path' %}
+                      <div class="session-subline">
+                        <p class="path-line" data-shell-tooltip="{{ row_path }}" data-tooltip-overflow><span dir="ltr">{{ row_path | project_path }}</span></p>
+                        <span class="session-meta">{% if session.git_branch %}<span class="session-branch" data-shell-tooltip="{{ session.git_branch }}" data-tooltip-overflow>{{ icon('branch') }}<span class="sr-only">Branch </span><span class="session-branch-name">{{ session.git_branch }}</span></span>{% endif %}</span>
+                        {{ row_state(session) }}
+                      </div>
                     </div>
                   </div>
                   <div class="session-utility-layer">
                     <div class="session-utility-upper">
-                      <span>질문 {{ session.user_message_count }}</span>
-                      <span>이벤트 {{ session.event_count }}</span>
-                      <time class="session-time" datetime="{{ session.last_event_at or session.started_at }}" data-local-time>{{ session.last_event_at or session.started_at or '-' }}</time>
-                      {{ session_pin_control(session, session_return_to) }}
-                    </div>
-                    {% if session.subsessions %}
+                      {% if session.subsessions %}
                       <div class="subsession-menu" data-subsession-menu>
                         <button class="subsession-trigger" type="button" aria-expanded="false" aria-controls="subsessions-{{ session.id }}" data-subsession-trigger>
-                          <span class="sr-only"><span data-session-title-label="{{ session.id }}">{{ session.display_title or session.title }}</span>의 Subsessions {{ session.subsessions | length }}개 보기</span>
-                          <span aria-hidden="true">{{ session.subsessions | length }} ▾</span>
+                          <span class="sr-only">Show {{ session.subsessions | length }} Subsessions of <span data-session-title-label="{{ session.id }}">{{ session.display_title or session.title }}</span></span>
+                          <b aria-hidden="true">{{ session.subsessions | length }}</b>
+                          <svg class="link-menu-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
                         </button>
                         <div class="subsession-dropdown" id="subsessions-{{ session.id }}" data-subsession-dropdown hidden>
                           <div class="subsession-dropdown-heading"><strong>Subsessions</strong><span>{{ session.subsessions | length }}</span></div>
@@ -163,15 +201,20 @@
                             {% for child in session.subsessions %}
                               <a href="{{ session_detail_url(child.id) }}" data-subsession-link>
                                 <strong>{{ child.display_title or child.title }}</strong>
-                                {{ original_presence(child) }}
-                                <span><span data-profile-label="{{ child.source_id }}">{{ child.source_name }}</span> · 질문 {{ child.user_message_count }} · 이벤트 {{ child.event_count }}</span>
+                                {{ original_presence(child, inline=true) }}
+                                <span>{% if child.source_id != session.source_id %}<span data-profile-label="{{ child.source_id }}">{{ child.source_name }}</span> · {% endif %}{{ child.user_message_count }} question{{ '' if child.user_message_count == 1 else 's' }} · {{ child.event_count }} event{{ '' if child.event_count == 1 else 's' }}</span>
                                 <time datetime="{{ child.last_event_at or child.started_at }}" data-local-time>{{ child.last_event_at or child.started_at or '-' }}</time>
                               </a>
                             {% endfor %}
                           </div>
                         </div>
                       </div>
-                    {% endif %}
+                      {% else %}<span class="subsession-slot" aria-hidden="true"></span>{% endif %}
+                      <span class="session-count"><b>{{ session.user_message_count }}</b> <span>question{{ '' if session.user_message_count == 1 else 's' }}</span></span>
+                      <span class="session-count"><b>{{ session.event_count }}</b> <span>event{{ '' if session.event_count == 1 else 's' }}</span></span>
+                      <time class="session-time" datetime="{{ session.last_event_at or session.started_at }}" data-local-time>{{ session.last_event_at or session.started_at or '-' }}</time>
+                      {{ session_pin_control(session, session_return_to) }}
+                    </div>
                   </div>
                 </div>
               {% endfor %}
@@ -179,30 +222,30 @@
           {% else %}
             <div class="empty-state">
               {% if selected_source != 'all' or selected_workspace is not none %}
-                <h3>조건에 맞는 세션이 없습니다</h3>
-                <p>{% if selected_source != 'all' %}<span data-profile-label="{{ selected_source }}">{{ selected_scope_label }}</span> 소스에 {% endif %}다른 소스나 프로젝트 필터를 선택해 보세요.</p>
+                <h3>No Sessions match</h3>
+                <p>{% if selected_source != 'all' %}Nothing in <span data-profile-label="{{ selected_source }}">{{ selected_scope_label }}</span> matches. {% endif %}Try another source or project filter.</p>
               {% else %}
-                <h3>수집된 세션이 없습니다</h3>
-                <p>위의 동기화 버튼으로 Claude 또는 Codex 세션을 가져와 보세요.</p>
+                <h3>No Sessions yet</h3>
+                <p>Bring in Claude or Codex Sessions with Sync above.</p>
               {% endif %}
             </div>
           {% endif %}
 
           {% if pagination is defined %}
-            <nav class="session-pagination" aria-label="세션 페이지">
-              <p><strong>{{ pagination.total }}</strong>개 세션 · {{ pagination.page }} / {{ pagination.total_pages }} 페이지</p>
+            <nav class="session-pagination" aria-label="Session pages">
+              <p><strong>{{ pagination.total }}</strong> Sessions · page {{ pagination.page }} of {{ pagination.total_pages }}</p>
               <div class="session-pagination-actions">
                 {% if pagination.previous_page %}
-                  <a class="secondary-button page-previous" href="{{ session_page_url(pagination.previous_page) }}">이전</a>
+                  <a class="secondary-button page-previous" href="{{ session_page_url(pagination.previous_page) }}">Previous</a>
                 {% else %}
-                  <span class="secondary-button unavailable page-previous" aria-disabled="true">이전</span>
+                  <span class="secondary-button unavailable page-previous" aria-disabled="true">Previous</span>
                 {% endif %}
                 {{ session_page_numbers(pagination.page_items, pagination.page, 'wide') }}
                 {{ session_page_numbers(pagination.compact_page_items | default(pagination.page_items), pagination.page, 'compact') }}
                 {% if pagination.next_page %}
-                  <a class="secondary-button page-next" href="{{ session_page_url(pagination.next_page) }}">다음</a>
+                  <a class="secondary-button page-next" href="{{ session_page_url(pagination.next_page) }}">Next</a>
                 {% else %}
-                  <span class="secondary-button unavailable page-next" aria-disabled="true">다음</span>
+                  <span class="secondary-button unavailable page-next" aria-disabled="true">Next</span>
                 {% endif %}
               </div>
             </nav>
@@ -214,16 +257,24 @@
         <aside class="secondary-column">
           <section class="side-section" data-pinned-sessions-panel>
             <div class="side-heading">
-              <h2>Pinned Sessions</h2>
+              <h2 tabindex="-1">Pinned Sessions</h2>
               <span>{{ pinned_items | length }}</span>
             </div>
             {% if pinned_groups %}
               <div class="pinned-session-list">
                 <div class="pinned-session-list-content">
+                  {# Each project group folds under its heading (caret, folder, count); a folded group stays folded in this
+                     browser. A missing recorded path is named on the heading its pins share. #}
                   {% for pinned_group in pinned_groups %}
-                    <section class="pinned-session-group">
-                      <h3 class="pinned-session-group-heading"{% if pinned_group.workspace_path %} title="{{ pinned_group.workspace_path }}"{% endif %}>{{ (pinned_group.workspace_path | project_path) if pinned_group.workspace_path else pinned_group.workspace_name }}</h3>
-                      <div class="pinned-session-group-items">
+                    {% set group_key = pinned_group.workspace_path or pinned_group.workspace_name %}
+                    {% set group_missing = (pinned_group.sessions | first).exists_now == 0 %}
+                    <section class="pinned-session-group" data-pinned-group="{{ group_key }}">
+                      <h3 class="pinned-session-group-heading">
+                        <button class="pinned-session-group-toggle" type="button" aria-expanded="true" aria-controls="pinned-group-{{ loop.index }}" data-pinned-group-toggle{% if pinned_group.workspace_path %} data-shell-tooltip="{{ pinned_group.workspace_path }}" data-tooltip-overflow{% endif %}>
+                          {{ icon('chevron_left', 'pinned-group-caret') }}{{ icon('folder_open') }}<span class="pinned-group-name">{{ (pinned_group.workspace_path | project_path) if pinned_group.workspace_path else pinned_group.workspace_name }}</span>{% if group_missing %}<span class="missing-label">Path missing</span>{% endif %}<span class="pinned-group-count"><span class="sr-only">, Pinned </span>{{ pinned_group.sessions | length }}</span>
+                        </button>
+                      </h3>
+                      <div class="pinned-session-group-items" id="pinned-group-{{ loop.index }}">
                         {% for pinned_session in pinned_group.sessions %}
                           {{ pinned_session_row(pinned_session) }}
                         {% endfor %}
@@ -244,14 +295,14 @@
               </div>
             {% else %}
               <div class="pinned-session-empty">
-                <strong>고정한 Session이 없습니다</strong>
-                <span>목록이나 상세 화면의 핀 버튼으로 다시 찾을 Session을 고정하세요.</span>
+                <strong>No pinned Sessions</strong>
+                <span>Pin a Session from the list or its page to find it here again.</span>
               </div>
             {% endif %}
           </section>
 
           <section class="side-section source-status-section">
-            <div class="side-heading"><h2>수집 소스</h2>{% if desktop_edition %}<button type="button" class="text-button" data-settings-open="sessions">관리</button>{% else %}<a href="/sources">관리</a>{% endif %}</div>
+            <div class="side-heading"><h2>Sources</h2>{% if desktop_edition %}<button type="button" class="text-button" data-settings-open="sessions">Manage</button>{% else %}<a href="/sources">Manage</a>{% endif %}</div>
             {% for source in sources if source.provider_kind in ['claude', 'codex'] %}
               <div class="source-status-row source-health-{{ source.last_scan_status or 'unknown' }}">
                 <span class="source-name"><i class="source-indicator" {{ profile_attrs(source.id) }}></i><span data-profile-label="{{ source.id }}">{{ source.name }}</span></span>
@@ -268,27 +319,22 @@
     </section>
 
     <section data-inventory-panel="projects" {% if inventory_mode != 'projects' %}hidden{% endif %}>
-      <section class="metric-band compact" aria-label="프로젝트 현황">
-        <div class="metric"><strong>{{ project_total }}</strong><span>감지된 프로젝트</span></div>
-        <div class="metric"><strong>{{ unavailable_project_total }}</strong><span>현재 없는 경로</span></div>
-        <div class="metric"><strong>{{ project_items | sum(attribute='session_count') }}</strong><span>연결 세션</span></div>
-      </section>
-
       <div class="section-toolbar">
-        <div><h2>프로젝트 활동</h2><p>최근 활동 순 · 세션 기반</p></div>
+        <div><h2>Project activity</h2><p>By recent activity · from Sessions</p></div>
       </div>
       {% if project_items %}
         <div class="project-list">
           {% for project in project_items %}
             <a class="project-row" href="/sessions?workspace={{ project.id }}">
-              <div class="project-state {{ 'available' if project.exists_now else 'missing' }}" title="{{ value_label("workspace.exists-now", 1 if project.exists_now else 0) }}"></div>
+              <div class="project-state {{ 'available' if project.exists_now else 'missing' }}" data-shell-tooltip="{{ value_label("workspace.exists-now", 1 if project.exists_now else 0) }}"></div>
               <div class="project-main">
                 <div class="project-title-line">
-                  <h2>{{ project.canonical_path | project_path }}</h2>
+                  {% set project_label = project.canonical_path | project_path %}
+                  <h2>{{ (project_label | split('/') | last) or project_label }}</h2>
                   {% if project.git_root %}<span class="git-label">Git</span>{% endif %}
-                  {% if not project.exists_now %}<span class="missing-label">경로 없음</span>{% endif %}
+                  {% if not project.exists_now %}<span class="missing-label">Path missing</span>{% endif %}
                 </div>
-                <p class="path-line" title="{{ project.canonical_path }}">{{ project.canonical_path | project_path }}</p>
+                <p class="path-line" data-shell-tooltip="{{ project.canonical_path }}" data-tooltip-overflow>{{ project.canonical_path | project_path }}</p>
               </div>
               <div class="project-stat"><strong>{{ project.session_count }}</strong><span>Sessions</span></div>
               <div class="project-stat"><strong>{{ project.event_count }}</strong><span>Events</span></div>
@@ -299,8 +345,8 @@
         </div>
       {% else %}
         <div class="empty-state">
-          <h3>감지된 프로젝트가 없습니다</h3>
-          <p>Session 소스를 동기화하면 작업 경로별 활동이 여기에 표시됩니다.</p>
+          <h3>No projects found</h3>
+          <p>Sync the Session sources to see activity by working path here.</p>
         </div>
       {% endif %}
     </section>

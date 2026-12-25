@@ -177,6 +177,15 @@ WHERE session_id = ? AND event_type = 'message'
 ORDER BY sequence, id
 "#;
 
+pub const SESSION_PARSE_REVISION: &str = r#"
+SELECT sources.provider_kind, MIN(source_files.session_contract_version) AS revision
+FROM sessions
+JOIN sources ON sources.id = sessions.source_id
+LEFT JOIN source_files ON source_files.session_id = sessions.id
+WHERE sessions.id = ?
+GROUP BY sources.provider_kind
+"#;
+
 pub const SESSION_PARENT: &str = r#"
 SELECT parents.*,
        sources.provider_kind,

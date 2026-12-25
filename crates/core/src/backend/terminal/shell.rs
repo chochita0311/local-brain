@@ -1,4 +1,4 @@
-//! Immutable zsh shims preserve the user's startup scope and ZDOTDIR state.
+//! Immutable zsh shims restore the user's ZDOTDIR at the first startup file and add hooks.
 use crate::{
     backend::{storage, BackendError, Config, Result},
     files,
@@ -74,14 +74,9 @@ pub fn verify(root: &Path) -> Result<()> {
     let value = files::read_json(&manifest, 16 * 1024)
         .map_err(|_| failure("셸 연동 파일을 확인해 주세요."))?
         .ok_or_else(|| failure("셸 연동 파일을 확인해 주세요."))?;
-    let expected = [
-        "launcher",
-        "hooks.zsh",
-        ".zshenv",
-        ".zprofile",
-        ".zshrc",
-        ".zlogin",
-    ];
+    // Only .zshenv runs from this folder: it restores the user's ZDOTDIR, so zsh reads every
+    // later startup file itself (the approach kitty, Ghostty and iTerm2 use).
+    let expected = ["launcher", "hooks.zsh", ".zshenv"];
     if !value.as_object().is_some_and(|map| {
         map.len() == 3
             && map

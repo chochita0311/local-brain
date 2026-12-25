@@ -1,0 +1,10 @@
+{
+  "font": "Noto Sans KR (variable weight)",
+  "version": "2.004",
+  "source": "google/fonts repository, ofl/notosanskr, revision 5bd87dfc",
+  "license": "SIL Open Font License 1.1 (OFL.txt)",
+  "modified": false,
+  "files": [
+    {"path": "NotoSansKR-wght.ttf", "sha256": "194018e6b2b293a7964f037b25c0249ce1418bc9ab3c971060a03aa57861e252", "bytes": 10414588}
+  ]
+}

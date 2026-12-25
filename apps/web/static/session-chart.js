@@ -20,7 +20,7 @@
     hoverPreview.id = 'session-chart-hover-preview';
     hoverPreview.removeAttribute('data-chart-preview');
     hoverPreview.setAttribute('data-chart-hover-preview', '');
-    hoverPreview.setAttribute('aria-label', '세션 미리보기');
+    hoverPreview.setAttribute('aria-label', 'Session preview');
     hoverPreview.tabIndex = 0;
     hoverPreview.classList.add('is-hover-preview');
     for (const selector of ['[data-chart-close]', '.session-chart-preview-actions', '[data-chart-activity-status]', '.session-chart-stack-selector select']) hoverPreview.querySelector(selector).remove();
@@ -59,10 +59,12 @@
     const dated = [];
     const undated = [];
     const timeZone = document.body.dataset.timezone || undefined;
-    const dateLabel = new Intl.DateTimeFormat(undefined, { timeZone, month: 'short', day: 'numeric' });
-    const yearDate = new Intl.DateTimeFormat(undefined, { timeZone, year: 'numeric', month: 'short', day: 'numeric' });
-    const fullDate = new Intl.DateTimeFormat(undefined, { timeZone, dateStyle: 'medium', timeStyle: 'short' });
-    const tickTime = new Intl.DateTimeFormat(undefined, { timeZone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    // The app's numeric date style: 11-28, 2026-11-28, 2026-11-28 15:19 and 11-28 15:19.
+    const stampWith = (options) => ({ format: (time) => window.LocalBrainTime.stamp(time, { ...options, timeZone }) });
+    const dateLabel = stampWith({ year: false, time: false });
+    const yearDate = stampWith({ time: false });
+    const fullDate = stampWith({});
+    const tickTime = stampWith({ year: false });
     for (const record of records) {
       if (!Number.isSafeInteger(record.id) || record.id <= 0 || byId.has(record.id)) continue;
       const item = { ...record, pinned: pinnedIds.has(record.id), time: record.observed_at ? Date.parse(record.observed_at) : NaN };
@@ -177,8 +179,8 @@
     }
     function showPreferenceError(kind) {
       preferenceError.hidden = !kind;
-      preferenceMessage.textContent = kind === 'load' ? '프로젝트 설정을 불러오지 못했습니다.' : kind === 'save' ? '프로젝트 선택을 저장하지 못했습니다.' : '';
-      preferenceRetry.textContent = kind === 'load' ? '다시 불러오기' : '다시 저장';
+      preferenceMessage.textContent = kind === 'load' ? "Couldn't load the project selection." : kind === 'save' ? "Couldn't save the project selection." : '';
+      preferenceRetry.textContent = kind === 'load' ? 'Load again' : 'Save again';
     }
     function saveProjectPreference(onlyIfMissing = false) {
       const knownKeys = new Set(projects.map(project => project.key));
@@ -287,7 +289,7 @@
       for (const item of byId.values()) {
         const key = item.project_key ?? item.cwd_raw ?? '';
         if (!groups.has(key)) groups.set(key, {
-          key, name: item.project_name || key.split('/').filter(Boolean).pop() || '실행 폴더 없음',
+          key, name: item.project_name || key.split('/').filter(Boolean).pop() || 'No launch folder',
           path: item.project_path || key, items: [], tracks: []
         });
         groups.get(key).items.push(item);
@@ -297,12 +299,12 @@
         const branches = new Set(project.items.map(chartBranch));
         const hasBranches = [...branches].some(Boolean);
         const baseline = branches.has('master') ? 'master' : branches.has('main') ? 'main' : null;
-        const rootTrack = { branch: baseline, name: baseline || (hasBranches ? '기준선' : ''), items: [], root: true };
+        const rootTrack = { branch: baseline, name: baseline || (hasBranches ? 'Baseline' : ''), items: [], root: true };
         project.tracks.push(rootTrack);
         const byBranch = new Map();
         if (baseline || !hasBranches) byBranch.set(baseline, rootTrack);
         for (const branch of [...branches].filter(name => !byBranch.has(name)).sort((a, b) => Number(!a) - Number(!b) || compare(a || '', b || ''))) {
-          const track = { branch, name: branch || '브랜치 없음', items: [], root: false };
+          const track = { branch, name: branch || 'No branch', items: [], root: false };
           project.tracks.push(track); byBranch.set(branch, track);
         }
         for (const item of project.items) byBranch.get(chartBranch(item)).items.push(item);
@@ -390,16 +392,17 @@
     function sourceCue(item) {
       return item.provider_kind === 'codex' ? 'CX' : item.provider_kind === 'claude' ? 'CL' : item.source_name.slice(0, 2).toUpperCase();
     }
+    // The lists' pinned pixel pin (head filled), drawn at its 9px size beside the point, never over its cue.
     function pinIcon() {
       const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('viewBox', '0 0 9 9');
+      svg.setAttribute('shape-rendering', 'crispEdges');
       svg.setAttribute('aria-hidden', 'true');
       svg.setAttribute('focusable', 'false');
       svg.classList.add('session-chart-pin-icon');
-      for (const d of ['M8 3h8l-1 6 3 3v2H6v-2l3-3-1-6Z', 'M12 14v7']) {
-        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-        path.setAttribute('d', d); svg.append(path);
-      }
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M2 0h5v1h-5zM2 1h5v1h-5zM2 2h5v1h-5zM2 3h5v1h-5zM1 4h7v1h-7zM4 5h1v1h-1zM4 6h1v1h-1zM4 7h1v1h-1z');
+      svg.append(path);
       return svg;
     }
     function makeNode(item) {
@@ -468,8 +471,8 @@
         heading.type = 'button';
         heading.className = 'session-chart-project-heading';
         heading.dataset.projectKey = project.key;
-        heading.title = project.path || project.name;
-        heading.setAttribute('aria-label', `${project.name} 프로젝트 확대${project.path ? ' · ' + project.path : ''}`);
+        heading.dataset.shellTooltip = project.path || project.name; heading.setAttribute('data-tooltip-overflow', '');
+        heading.setAttribute('aria-label', `Zoom to ${project.name}${project.path ? ' · ' + project.path : ''}`);
         heading.addEventListener('click', () => focusProject(project));
         const name = document.createElement('strong'); name.textContent = project.name;
         const path = document.createElement('small'); path.textContent = project.path;
@@ -487,7 +490,7 @@
           label.className = 'session-chart-branch-label';
           label.classList.toggle('is-selected', selected?.track === track);
           label.style.top = `${track.y * rowScale - cameraY}px`;
-          label.textContent = track.name; label.title = track.name;
+          label.textContent = track.name; label.dataset.shellTooltip = track.name; label.setAttribute('data-tooltip-overflow', '');
           projectAxis.append(label);
           const first = track.root ? project.first : track.first;
           const x = Number.isFinite(first) ? (first - origin) * scale - cameraX : 0;
@@ -522,7 +525,7 @@
         stackSignature = signature;
       }
       if (selected) stackSelect.value = selected.id;
-      root.querySelector('[data-chart-stack-label]').textContent = `이 위치의 세션 ${items.length}개`;
+      root.querySelector('[data-chart-stack-label]').textContent = `${items.length} Sessions at this point`;
     }
     function drawAxis() {
       axis.replaceChildren();
@@ -570,8 +573,8 @@
         dot.className = 'session-chart-event';
         dot.style.left = `${bucket.x - hitSize * rowScale / 2}px`;
         dot.style.top = `${y}px`;
-        const label = `${activity.timestamps.length ? '이벤트' : '메타데이터 시각'} ${bucket.count}개 · ${fullDate.format(bucket.first)}${bucket.last !== bucket.first ? ` — ${fullDate.format(bucket.last)}` : ''}`;
-        dot.title = label;
+        const label = `${bucket.count} ${activity.timestamps.length ? (bucket.count === 1 ? 'event' : 'events') : (bucket.count === 1 ? 'metadata time' : 'metadata times')} · ${fullDate.format(bucket.first)}${bucket.last !== bucket.first ? ` — ${fullDate.format(bucket.last)}` : ''}`;
+        dot.dataset.shellTooltip = label;
         dot.setAttribute('aria-label', label);
         dot.addEventListener('click', () => { activityStatus.textContent = label; });
         eventLayer.append(dot);
@@ -638,12 +641,12 @@
           cue.dataset.profileId = mixedSource ? '' : item.source_id;
           cue.dataset.profileColor = mixedSource ? 'gray' : item.color;
           cue.textContent = mixedSource ? '+' : sourceCue(item);
-          button.querySelector('.session-chart-node-copy strong').textContent = item.stack.length > 1 ? `세션 ${item.stack.length}개` : item.title;
+          button.querySelector('.session-chart-node-copy strong').textContent = item.stack.length > 1 ? `${item.stack.length} Sessions` : item.title;
           const pinnedCount = item.stack.filter(peer => peer.pinned).length;
-          const pinLabel = pinnedCount ? item.stack.length > 1 ? `핀 고정된 세션 ${pinnedCount}개 포함 · ` : '핀 고정됨 · ' : '';
+          const pinLabel = pinnedCount ? item.stack.length > 1 ? `${pinnedCount} pinned · ` : 'Pinned · ' : '';
           button.classList.toggle('is-pinned', pinnedCount > 0);
           button.querySelector('.session-chart-pin-marker').hidden = !pinnedCount;
-          button.setAttribute('aria-label', `${item.stack.includes(selected) ? '설명 해제' : '설명 고정'} · ${item.stack.length > 1 ? `${item.stack.length}개의 세션 · ` : ''}${pinLabel}${mixedSource ? '여러 소스' : item.source_name} · ${item.title} · ${fullDate.format(item.time)}`);
+          button.setAttribute('aria-label', `${item.stack.includes(selected) ? 'Release the preview' : 'Keep the preview'} · ${item.stack.length > 1 ? `${item.stack.length} Sessions · ` : ''}${pinLabel}${mixedSource ? 'Several sources' : item.source_name} · ${item.title} · ${fullDate.format(item.time)}`);
           button.classList.toggle('is-compact', item.compact);
           button.setAttribute('aria-pressed', String(item.stack.includes(selected)));
           paintOffset(item.id);
@@ -734,10 +737,10 @@
       panel.querySelector('[data-chart-preview-pin]').hidden = !item.pinned;
       panel.querySelector('[data-chart-preview-title]').textContent = item.title;
       const time = panel.querySelector('[data-chart-preview-time]');
-      time.textContent = Number.isFinite(item.time) ? fullDate.format(item.time) : '기록된 시각 없음';
+      time.textContent = Number.isFinite(item.time) ? fullDate.format(item.time) : 'No recorded time';
       if (item.observed_at) time.dateTime = item.observed_at;
       else time.removeAttribute('datetime');
-      panel.querySelector('[data-chart-preview-path]').textContent = item.cwd_raw || '기록 없음';
+      panel.querySelector('[data-chart-preview-path]').textContent = item.cwd_raw || 'Not recorded';
       panel.querySelector('[data-chart-preview-branch]').textContent = item.git_branch || '';
       panel.querySelector('[data-chart-preview-branch-row]').hidden = !item.git_branch;
     }
@@ -747,7 +750,7 @@
       fillPreview(hoverPreview, hovered);
       const items = stacks.get(hovered.id) || [];
       hoverPreview.querySelector('[data-chart-stack-selector]').hidden = items.length < 2;
-      hoverPreview.querySelector('[data-chart-stack-label]').textContent = `이 위치의 세션 ${items.length}개`;
+      hoverPreview.querySelector('[data-chart-stack-label]').textContent = `${items.length} Sessions at this point`;
       const button = hoverNode();
       if (!button) { hoverPreview.hidden = true; return; }
       const target = button.getBoundingClientRect();
@@ -781,7 +784,7 @@
       fillPreview(preview, selected);
       root.querySelector('[data-chart-detail]').href = sessionUrl(selected);
       activityButton.disabled = activityState === 'loading';
-      activityButton.textContent = activityState === 'error' ? '다시 불러오기' : activityState === 'loaded' ? '활동 시점 숨기기' : '활동 시점 보기';
+      activityButton.textContent = activityState === 'error' ? 'Load again' : activityState === 'loaded' ? 'Hide activity' : 'Show activity';
       if (activityState === 'idle') activityStatus.textContent = '';
       updateNodePreviewState();
     }
@@ -807,7 +810,7 @@
         const point = points[points.length - 1];
         if (point.x - cameraX + anchor > usablePlotWidth() - gap) cameraX = point.x + anchor + gap - usablePlotWidth();
       }
-      status.textContent = item ? `${item.title} 선택. 세션 상세에서 전체 대화를 볼 수 있습니다.` : '선택 해제';
+      status.textContent = item ? `${item.title} selected. Open the Session for the whole conversation.` : 'Selection cleared';
       if (fromOverview) focusSelection();
       scheduleRender();
     }
@@ -883,13 +886,13 @@
       const visibleCount = projects.length - hiddenProjects.size;
       projectAll.checked = visibleCount === projects.length;
       projectAll.indeterminate = visibleCount > 0 && visibleCount < projects.length;
-      root.querySelector('[data-chart-project-filter-label]').textContent = visibleCount === projects.length ? '프로젝트' : `프로젝트 · ${visibleCount}/${projects.length}`;
+      root.querySelector('[data-chart-project-filter-label]').textContent = visibleCount === projects.length ? 'Projects' : `Projects · ${visibleCount}/${projects.length}`;
       for (const checkbox of projectOptions.querySelectorAll('input')) checkbox.checked = !hiddenProjects.has(checkbox.dataset.projectKey);
     }
     function updateUndated() {
       const panel = root.querySelector('[data-chart-undated]');
       panel.hidden = !visibleUndated.length;
-      root.querySelector('[data-chart-undated-summary]').textContent = `날짜를 확인할 수 없는 세션 ${visibleUndated.length}개`;
+      root.querySelector('[data-chart-undated-summary]').textContent = `${visibleUndated.length} Sessions without a known date`;
       const items = root.querySelector('[data-chart-undated-items]');
       items.replaceChildren();
       for (const item of visibleUndated) {
@@ -901,7 +904,7 @@
       const hasProjects = projects.some(project => project.visible);
       const empty = root.querySelector('[data-chart-undated-empty]');
       empty.hidden = !!visibleDated.length;
-      empty.textContent = hasProjects ? '날짜를 확인할 수 있는 세션이 없습니다.' : '선택된 프로젝트 없음';
+      empty.textContent = hasProjects ? 'No Sessions with a known date.' : 'No project selected';
       root.querySelectorAll('[data-chart-action]').forEach(button => {
         const action = button.dataset.chartAction;
         if (action === 'focus') return;
@@ -974,7 +977,7 @@
       const controller = new AbortController();
       activityController = controller;
       activityState = 'loading';
-      activityStatus.textContent = '활동 시점을 불러오는 중…';
+      activityStatus.textContent = 'Loading activity…';
       updatePreview();
       try {
         const response = await fetch(`/sessions/${item.id}/chart-activity`, { signal: controller.signal, cache: 'no-store' });
@@ -985,14 +988,14 @@
         activity = result;
         activityState = 'loaded';
         const datedCount = result.timestamps.length;
-        activityStatus.textContent = `이벤트 ${datedCount}개${result.undated_events ? ` · 시각 없음 ${result.undated_events}개` : ''}${!datedCount ? ' · 메타데이터 시각만 표시' : ''}`;
+        activityStatus.textContent = `${datedCount} ${datedCount === 1 ? 'event' : 'events'}${result.undated_events ? ` · ${result.undated_events} without a time` : ''}${!datedCount ? ' · metadata times only' : ''}`;
         updatePreview();
         focusSelection();
       } catch (error) {
         if (controller.signal.aborted || selected !== item) return;
         activity = null;
         activityState = 'error';
-        activityStatus.textContent = '활동 시점을 불러오지 못했습니다. 다시 시도하거나 세션 상세를 여세요.';
+        activityStatus.textContent = "Couldn't load the activity. Try again or open the Session.";
         updatePreview();
       }
     });

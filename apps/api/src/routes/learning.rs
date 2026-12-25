@@ -59,7 +59,7 @@ fn render(
         .insert("referrer-policy", "no-referrer".parse().unwrap());
     Ok(response)
 }
-pub(super) fn home(
+fn today(
     state: &AppState,
     request: &RequestContext,
     _: &Params,
@@ -285,7 +285,7 @@ fn submit(
     };
     Ok(transport::redirect(
         &if fields["action"] == "read" && fields["return_to"] == "home" {
-            "/#today-title".into()
+            "/learning/today#today-title".into()
         } else if fields["action"] == "read" && fields["return_to"] == "note" {
             format!("/learning/{id}/note#article-finish")
         } else {
@@ -367,6 +367,7 @@ fn visibility(
 pub fn install(mut router: Router<AppState>) -> Router<AppState> {
     for (path, handler) in [
         ("/learning", library as super::Handler),
+        ("/learning/today", today),
         ("/learning/{lesson_id}", reader),
         ("/learning/{lesson_id}/note", note),
     ] {

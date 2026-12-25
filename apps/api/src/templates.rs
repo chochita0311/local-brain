@@ -50,7 +50,8 @@ pub fn value_label(name: &str, value: Value) -> String {
 }
 fn trusted_html_paths(template: &str) -> &'static [&'static str] {
     match template {
-        "session.html" | "subsession.html" => &["/events/*/rendered_body"],
+        // The paged conversation partial renders the same message views as the Session page.
+        "session.html" | "subsession.html" | "_conversation_page.html" => &["/events/*/rendered_body"],
         "document.html" => &["/document/rendered_body"],
         "context.html" => &["/selected_document/rendered_body"],
         "app-docs.html" => &["/body/html"],

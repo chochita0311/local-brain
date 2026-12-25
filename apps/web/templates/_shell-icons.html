@@ -1,3 +1,6 @@
 {% macro icon(name, class_name='') -%}
-<svg class="app-icon {{ class_name }}" viewBox="0 0 960 960" fill="currentColor" aria-hidden="true" focusable="false" data-icon="{{ name }}"><use href="{{ url_for('static', path='/icons/material-symbols.svg') }}?v={{ asset_version }}#{{ name }}"></use></svg>
+<svg class="app-icon {{ class_name }}" viewBox="0 0 9 9" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true" focusable="false" data-icon="{{ name }}"><use href="{{ url_for('static', path='/icons/pixel-icons.svg') }}?v={{ asset_version }}#{{ name }}"></use></svg>
+{%- endmacro %}
+{% macro brand_mark(class_name='') -%}
+<svg class="brand-mark {{ class_name }}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path class="brand-mark-l" fill="currentColor" d="M1 2h1v1h-1zM1 3h1v1h-1zM1 4h1v1h-1zM1 5h1v1h-1zM1 6h1v1h-1zM1 7h1v1h-1zM1 8h1v1h-1zM1 9h1v1h-1zM1 10h1v1h-1zM1 11h1v1h-1zM1 12h1v1h-1zM1 13h5v1h-5z"/><path class="brand-mark-b" d="M7 1h8v1h-8zM7 2h8v1h-8zM7 3h2v1h-2zM12 3h3v1h-3zM7 4h2v1h-2zM10 4h2v1h-2zM13 4h2v1h-2zM7 5h2v1h-2zM10 5h2v1h-2zM13 5h2v1h-2zM7 6h2v1h-2zM10 6h2v1h-2zM13 6h2v1h-2zM7 7h2v1h-2zM12 7h3v1h-3zM7 8h2v1h-2zM10 8h2v1h-2zM13 8h2v1h-2zM7 9h2v1h-2zM10 9h2v1h-2zM13 9h2v1h-2zM7 10h2v1h-2zM10 10h2v1h-2zM13 10h2v1h-2zM7 11h2v1h-2zM12 11h3v1h-3zM7 12h8v1h-8zM7 13h8v1h-8zM7 14h8v1h-8z"/></svg>
 {%- endmacro %}

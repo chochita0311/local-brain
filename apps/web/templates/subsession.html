@@ -1,19 +1,28 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_conversation.html" import conversation_message %}
 {% from "_source_cue.html" import source_cue, profile_attrs with context %}
+{% from "_shell-icons.html" import icon %}
 {% block title %}{{ value_label("session.role", "subsession") }} · {{ session.title }} · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Sessions', 'href': session_list_url | default('/sessions')}, {'label': session.display_title or session.title, 'href': parent_url | default('/sessions/' ~ session.id)}, {'label': subsession.title}]) }}{% endblock %}
 {% block content %}
-  <nav class="detail-backlinks" aria-label="Subsession 상세 탐색"><a class="back-link" href="{{ parent_url | default('/sessions/' ~ session.id) }}">상위 Session으로 돌아가기</a><a class="back-link" href="{{ session_list_url | default('/sessions') }}">Sessions 목록</a></nav>
-  <section class="session-heading"><div class="session-source large" {{ profile_attrs(session.source_id) }}><span aria-hidden="true">{{ source_cue(session.provider_kind, session.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ session.source_id }}">{{ session.source_name }}</span> {{ value_label("session.role", "subsession") }}</span></div><div class="session-heading-copy"><p class="eyebrow">{{ value_label("session.role", "subsession") | upper }} · LAZY VIEW</p><h1>{{ subsession.title }}</h1><p class="heading-copy path-copy">{{ file_name }}</p></div></section>
-  <div class="scope-notice">이 대화는 요청 시 원본에서 읽었으며 LocalBrain 세션 수, 검색, 활동 통계에는 포함되지 않습니다. 도구 활동은 원본 이벤트에 남아 있지만 이 화면에서는 숨깁니다.</div>
-  <section class="timeline-section">
-    <div class="section-toolbar"><div><h2>대화</h2><p>{{ events | length }}개 메시지 · 원본 이벤트 {{ event_count }}개</p></div></div>
-    <div class="event-timeline">
-      {% for event in events %}
-        {{ conversation_message(event, '상위 Session', session.source_name ~ ' Subsession') }}
-      {% else %}
-        <div class="empty-state conversation-empty"><p>표시할 대화 메시지가 없습니다.</p><small>도구 활동은 원본 이벤트 수에 포함되지만 대화 화면에는 표시하지 않습니다.</small></div>
-      {% endfor %}
+  {# A Subsession read on request uses the frame of a Session reader without a rail: the head spans the page,
+     and the notice and conversation keep the Sessions list's column. #}
+  <div class="session-detail-layout reader-flat">
+    <div class="session-detail-head">
+      <div class="reader-top"><nav class="detail-backlinks" aria-label="Subsession navigation"><a class="back-link" href="{{ parent_url | default('/sessions/' ~ session.id) }}">{{ icon('chevron_left') }}Back to parent Session</a><a class="back-link" href="{{ session_list_url | default('/sessions') }}">{{ icon('chevron_left') }}Sessions list</a></nav></div>
+      <section class="session-heading"><div class="session-source large" {{ profile_attrs(session.source_id) }}><span aria-hidden="true">{{ source_cue(session.provider_kind, session.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ session.source_id }}">{{ session.source_name }}</span> {{ value_label("session.role", "subsession") }}</span></div><div class="session-heading-copy"><p class="eyebrow">{{ value_label("session.role", "subsession") | upper }} · LAZY VIEW</p><h1 data-shell-tooltip="{{ subsession.title }}" data-tooltip-overflow>{{ subsession.title }}</h1><p class="heading-copy path-copy">{{ file_name }}</p></div></section>
     </div>
-  </section>
+    <div class="scope-notice">This conversation was read from its original on request and is not counted in LocalBrain's Session totals, search or activity statistics. Tool activity stays in the original events but is hidden here.</div>
+    <section class="timeline-section">
+      <div class="section-toolbar"><div><h2>Conversation</h2><p>{{ events | length }} messages · {{ event_count }} original events</p></div></div>
+      <div class="event-timeline">
+        {% for event in events %}
+          {{ conversation_message(event, 'Parent Session', session.source_name ~ ' Subsession') }}
+        {% else %}
+          <div class="empty-state conversation-empty"><p>No conversation messages to show.</p><small>Tool activity counts toward the original events but is not shown in the conversation.</small></div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
 {% endblock %}

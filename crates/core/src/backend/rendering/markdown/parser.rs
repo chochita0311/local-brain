@@ -1,6 +1,10 @@
 //! Display Markdown syntax adapter. HTML is disabled in the grammar, so source
 //! tags remain prose without suppressing Markdown between or inside those tags.
 //! The presentation layer retains its existing event vocabulary and byte ranges.
+//! Emphasis beside CJK text follows the markdown-cjk-friendly amendment (`cjk_emphasis`).
+//! Bare web addresses follow GFM literal autolinks; bare e-mail and XMPP addresses stay prose.
+
+mod cjk_emphasis;
 
 use ::markdown::{mdast, Constructs, ParseOptions};
 use pulldown_cmark::{Alignment, CodeBlockKind, Event, HeadingLevel, LinkType, Tag};
@@ -27,7 +31,6 @@ fn options(inline: bool) -> ParseOptions {
         constructs: Constructs {
             html_flow: false,
             html_text: false,
-            gfm_autolink_literal: false,
             ..Constructs::gfm()
         },
         gfm_strikethrough_single_tilde: false,
@@ -55,7 +58,8 @@ pub(super) fn events(source: &str) -> Result<Vec<SpannedEvent>, ()> {
 
 pub(super) fn parse(source: &str) -> Result<Parsed, ()> {
     let options = options(false);
-    let root = ::markdown::to_mdast(source, &options).map_err(|_| ())?;
+    let mut root = ::markdown::to_mdast(source, &options).map_err(|_| ())?;
+    cjk_emphasis::apply(&mut root, source);
     let mut definitions = BTreeMap::new();
     let mut named_notes = BTreeSet::new();
     collect_definitions(&root, &mut definitions, &mut named_notes);
@@ -85,8 +89,9 @@ pub(super) fn inline_events(
     for identifier in definitions.keys() {
         input.push_str(&format!("[{identifier}]: localbrain-reference\n"));
     }
-    let mdast::Node::Root(root) = ::markdown::to_mdast(&input, &options(true)).map_err(|_| ())?
-    else {
+    let mut tree = ::markdown::to_mdast(&input, &options(true)).map_err(|_| ())?;
+    cjk_emphasis::apply(&mut tree, &input);
+    let mdast::Node::Root(root) = tree else {
         return Err(());
     };
     let Some(mdast::Node::Paragraph(mut paragraph)) = root.children.into_iter().next() else {
@@ -330,6 +335,13 @@ impl Adapter<'_> {
             mdast::Node::Delete(value) => {
                 self.container(Tag::Strikethrough, &value.children, &range)?;
             }
+            mdast::Node::Link(link) if literal_autolink(self.source, &range) && !web_url(&link.url) => {
+                // GFM also links bare e-mail and XMPP addresses; only web addresses become links.
+                self.push(
+                    Event::Text(self.source.get(range.clone()).ok_or(())?.to_string().into()),
+                    &range,
+                );
+            }
             mdast::Node::Link(link) => {
                 self.container(
                     Tag::Link {
@@ -434,6 +446,18 @@ impl Adapter<'_> {
         self.push(Event::Text(alt.to_string().into()), range);
         self.push(Event::End(end), range);
     }
+}
+
+/// A GFM literal autolink is a bare address in prose: its source has no `[text](…)` or `<…>`.
+fn literal_autolink(source: &str, range: &Range<usize>) -> bool {
+    source
+        .get(range.clone())
+        .is_some_and(|raw| !raw.starts_with(['[', '<']))
+}
+
+fn web_url(url: &str) -> bool {
+    let lower = url.to_ascii_lowercase();
+    lower.starts_with("http://") || lower.starts_with("https://")
 }
 
 fn position(position: Option<&::markdown::unist::Position>) -> Result<Range<usize>, ()> {

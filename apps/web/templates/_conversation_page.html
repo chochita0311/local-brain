@@ -1,0 +1,5 @@
+{% from "_conversation.html" import conversation_message %}
+{% for event in events %}
+  {{ conversation_message(event, 'Parent Session' if parent else 'You', session.source_name ~ ' Subsession' if parent else session.source_name) }}
+{% endfor %}
+{% if next_offset is not none %}{% include "_conversation_more.html" %}{% endif %}

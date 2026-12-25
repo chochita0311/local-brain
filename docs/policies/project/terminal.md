@@ -74,7 +74,8 @@ missing newly required exports. Runtime lock tarballs use the public registry.
 
 - One manager per configured data/cache scope owns its PTYs. A transient macOS
   launchd bootstrap job in the logged-in user's GUI domain outlives the invoking backend and browser. An empty manager can
-  idle-exit after 60s without terminals or IPC connections. KeepAlive is disabled;
+  idle-exit after 60s without terminals or IPC connections; the next terminal then
+  starts it again, verifying the cached runtime payload's SHA-256 digests first. KeepAlive is disabled;
   a private launch configuration exists only during bootstrap and is removed in
   its finally path. No login agent or permanent launch/environment file remains.
 - Closing a view/navigation, hiding the app window or ordinary app Quit preserves execution. Sleep does not request termination, but the OS can suspend computation; wake/reopen revalidates actual liveness and reconnects. System shutdown ends ordinary continuity with no replay. App Quit stops only its own backend/schedules, not the independent terminal manager.
@@ -242,15 +243,16 @@ state opens the hidden-tab list; the primary New action creates another instance
 
 Terminal fills the space directly beside the shared app navigation, retaining the
 shared header and accessible main/heading. Its upper rail contains named
-workspaces; the lower rail lists terminals across workspaces and focuses the
-exact pane. Hidden/background tabs are excluded from this foreground list and
+workspaces; the lower rail, Agents, lists foreground terminals whose program
+reports its state ([Program Status](#program-status)) across workspaces and focuses
+the exact pane. Hidden/background tabs are excluded from this list and
 the tab strip while their execution continues. The footer separates Background,
 Settings and Management; its dedicated list restores the same executions or ends
 their tab. Explicit reported hidden errors/completions mark that footer action.
 The top tab strip belongs to the selected group;
 the toolbar + creates a visible tab grouping terminals. Split controls belong
 to each pane header and target that exact terminal's cwd/shell.
-The bottom bar shows cwd, connection/input readiness and live shell count.
+The bottom bar shows the focused terminal's program title and cwd and the current tab's running/prompt counts. A service-connection notice appears at its left only while connecting, disconnected or stopped; per-pane states (restoring, read-only, exited, error, ending) are signals in the pane header with their words in the tooltip and accessible name.
 
 Workspace identity is independent of cwd and process lifetime. Each workspace
 holds tabs, and each tab holds up to four terminals with independent folders.
@@ -336,7 +338,7 @@ the running condition, ◦ only when all meet the prompt condition, otherwise an
 empty reserved slot. Unknown, finished-without-prompt and exited metadata do not
 fabricate prompt/running. Exact command/process descriptions and result badges
 remain available. A running agent CLI can be waiting internally; ● does not mean
-the agent is thinking. Program title activity is a separate report below.
+the agent is thinking. Program status and title activity are separate reports below.
 
 All indicators occupy the shared20px navigation slot. The small ring and dot
 share their painted outer diameter; fill distinguishes prompt from execution.
@@ -346,21 +348,80 @@ selection; inactive windows retain selected IDs with neutral borders. Tab title
 controls retain their12rem width and truncate names. Live indicator/title/result
 updates preserve buttons and cannot shift the separate close target.
 
-Programs can report a leading braille glyph in their OSC0/2 title. Render that
-exact title prefix separately beside the name, update it from stream metadata,
-and remove it when the reported title removes it. Preserve manually named tabs.
-For a group, represent the focused pane's glyph when present, otherwise the first
-reporting pane in that tab. This is program-supplied title presentation, not a
-LocalBrain agent-thinking/needs-input protocol. A live agent CLI or shell command
-is not proof that the agent is working. Do not synthesize program activity from
-shell execution, output text or silence. Non-prefix braille remains ordinary
+### Program Status
+
+Programs report their own state with the
+[OSC 7501 Program Status Protocol](https://control-codes.page/proposals/osc-7501/)
+(revision 0.4). The manager answers the support query `OSC 7501;?` with exactly
+`OSC 7501;?:states=idle,working,done,blocked,error:kinds=permission,question,auth`
+ended by `ESC \`; nothing from a report is ever written back. Reports may end with
+either `ESC \` or BEL.
+
+The manager keeps only the root record (a report without `id`) of each terminal,
+in memory. It accepts `state` idle, working, blocked, done, error and clear;
+`kind` permission, question or auth with blocked only; and `app` of letters,
+digits and `_ . + -`. It validates `msg` and `title` and then drops them; it ignores
+`progress` and child records (reports with `id`). None of them is shown, stored,
+logged or indexed. A malformed pair
+is skipped and a repeated key's last value wins. A report is discarded whole when
+its body after `7501;` exceeds 4087 bytes, a key exceeds 16 bytes, `app` exceeds
+32 bytes, `msg` or `title` exceeds its size cap (2732/2048 and 256/192 encoded/
+decoded bytes) or is not base64 of UTF-8 free of control characters, `id` breaks
+the protocol grammar, or `state` is missing or unknown. An invalid `kind` or `app`
+is treated as absent.
+
+The public terminal state carries `program`: `null` or `{app, state, kind, change,
+ended}`. `change` is a manager-wide counter that increases only when state, kind
+or app changes. A new shell prompt (OSC133 A) or the shell's exit removes working,
+blocked and idle records; done and error stay with `ended: true`. RIS (full reset)
+and `state=clear` without an id remove the record. Without OSC133 prompts, a
+record ends only when replaced, cleared, reset or the terminal exits.
+
+An agent terminal is a live terminal with `program`. The view shows done and
+error until it has shown that change with actual painted input focus in an active
+window, the same acknowledgement as command completion, held for the view and
+manager generation and never stored. A seen result rests as idle while its program
+is still in the foreground and leaves the agent list once `ended`. Terminal errors,
+input faults, closing and exit take precedence over the agent state.
+
+The Agents rail lists foreground agent terminals across workspaces. A row shows
+its signal with `workspace · tab` on the first line and `app` (a generic agent
+label when none is reported), plus the pane name in a multi-pane tab, on the
+second; it keeps the ⋯ actions and focuses that exact
+pane. Grouped order, the default, follows workspace, tab and pane order. Priority
+order is blocked, error, done, working, idle, the most recent change first within
+a state. The choice lasts for the page view. Agents in hidden tabs stay in
+Background until their tab is restored. Ordinary terminals stay in the tab strip,
+pane headers and status bar.
+
+Pane headers, tabs, Agents rows and Background rows show the agent state in the
+program slot beside the name: working as a braille spinner drawn by LocalBrain (a
+still dot under reduced motion), blocked as `?`, done as a star, idle as a ring and
+error as `!`, with the app, state and blocked kind in the tooltip and accessible
+name. A tab or Background row shows its most urgent agent, the focused pane first
+among equals. A pane connection or service signal hides the pane header's agent
+signal while it is shown.
+
+A program that does not report its state can still show a leading braille glyph
+in its OSC0/2 title. Render that exact title prefix in the program slot, update it
+from stream metadata, and remove it when the reported title removes it. Preserve
+manually named tabs. For a group, represent the focused pane's glyph when present,
+otherwise the first reporting pane in that tab. A title glyph is presentation, not
+agent state. A live agent CLI or shell command is not proof that the agent is
+working. Do not synthesize program activity from shell execution, output text,
+title text, silence or process liveness. Non-prefix braille remains ordinary
 title text. No native Dock integration, OS badge or multiwindow model is added.
+Pane headers, tabs, the rail and the status bar apply stream metadata once it
+settles (150ms, at most 400ms during continuous output) and change only what
+differs, so a state or title that reverts sooner, such as a fast command's running
+mark or title, is not drawn; terminal output itself is not delayed.
 Displayed panes receive stream metadata; inactive/hidden panes also refresh
 through the existing three-second model poll while the document is visible.
 A brief command can finish between polls. Hiding or a background browser page
-does not imply that its last displayed glyph is a fresh liveness guarantee.
+does not imply that its last displayed agent signal or glyph is a fresh liveness
+guarantee.
 
-Shell command status remains separate in the status bar and descriptions:
+Shell command status remains separate in pane descriptions and tooltips:
 reported running, prompt waiting, completion/result and unknown retain their
 exact metadata meanings. Unseen completion, failure, faults and termination may
 add a separate result/status badge without replacing the view or program mark.
@@ -371,7 +432,7 @@ input faults and closing retain precedence. Output silence/text and shell
 liveness never imply prompt, busy, success or a request for user input.
 
 The rail footer's Background disclosure expands an inline list, rather than a
-modal. Hidden tabs stay outside the foreground strip/task list. Its rows retain
+modal. Hidden tabs stay outside the foreground strip and Agents list. Its rows retain
 ◇, program title glyphs, completion/error badges, useful workspace/count context,
 name-to-restore and a direct whole-tab × with explicit accessible scope. The
 header retains aggregate hidden count/error/new-completion attention. The list
@@ -391,10 +452,16 @@ New zsh terminals created through the web/app host automatically report OSC133
 prompt/running/completion/result and OSC7 cwd. A versioned launcher and startup
 shims live under owner-private `<data>/terminal-shell/zsh-<identity>/`, independent
 of app and runtime payload paths. The selected zsh remains the shell; the launcher
-restores its `SHELL`, chains user `.zshenv/.zprofile/.zshrc/.zlogin` at startup scope,
-tracks effective ZDOTDIR (unset/empty/export), and appends deduplicated precmd/
-preexec hooks without capturing command text. The completion hook captures `$?`
-before other work and emits UTF-8 URL-encoded cwd. User startup files are not
+restores its `SHELL` and points ZDOTDIR at the shim folder, whose only startup file,
+`.zshenv`, restores the user's ZDOTDIR (or its absence), removes the launcher's
+helper variables, sources the user's `.zshenv` at startup scope and, for interactive
+shells, appends deduplicated precmd/preexec hooks without capturing command text.
+zsh then reads every later system and user startup file itself, so ZDOTDIR-derived
+behavior such as macOS `/etc/zshrc` history file and key codes, and a ZDOTDIR the user
+changes, match any terminal. Kitty, Ghostty and iTerm2 inject zsh integration the
+same way. A user startup file that replaces the hook arrays removes the hooks; that
+shell then reports no command state, which stays unknown rather than inferred.
+The completion hook captures `$?` before other work and emits UTF-8 URL-encoded cwd. User startup files are not
 edited. Generated files are private and hash-verified, never silently overwritten
 when corrupt; an interrupted preparation resumes only matching owned files.
 Preparation occurs on explicit creation, not list/page reads. Existing launchers

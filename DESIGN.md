@@ -1,4 +1,4 @@
-# Design Brief: Calm Professional Workspace
+# Design Brief: Phosphor Desk
 
 ## Role
 
@@ -12,26 +12,27 @@ Durable tokens, component contracts, layout rules, state mappings, and implement
 
 The starting point is a screen-plus-context source set:
 
-- **Initial upstream design system (AI)** supplies upstream palette, typography, spacing, shape, and component cues. It was reviewed through authenticated Figma access during the initial design pass on 2026-07-15. External file identifiers are intentionally not retained here.
+- **Phosphor Desk brand direction** supplies the palette, the light and dark themes, typography, pixel iconography, the mark and the motion character. The owner's decisions are kept in the [brand direction plan](docs/plans/design/session-brand-directions.md).
+- **Initial upstream design system (AI)** supplies the spacing rhythm, type scale, restrained shape and component cues. Its palette, typography and iconography are not used. External file identifiers are intentionally not retained here.
 - **LocalBrain's product policies, routes, templates, and current screens** supply product hierarchy, navigation, data density, state vocabulary, privacy needs, and responsive constraints.
 - **This brief** records the creative interpretation. The constitution records the reconciled rules that survive beyond either source.
 
-The upstream design system is a strong visual guide, not a complete LocalBrain specification. Commerce-specific concepts, unsupported states, and source-specific component assumptions do not transfer automatically. LocalBrain adds the feedback, accessibility, provenance, console, long-path, and dense-workflow rules needed by the product.
+Neither source is a complete LocalBrain specification. Commerce-specific concepts, unsupported states, and source-specific component assumptions do not transfer automatically. LocalBrain adds the feedback, accessibility, provenance, console, long-path, and dense-workflow rules needed by the product.
 
 ### First-Use Setup
 
 The first-use setup adapts the owner's [Tesla homepage](https://www.tesla.com/)
-reference (2026-10-23) for quiet centered hierarchy, stable navigation, bottom page
+reference for quiet centered hierarchy, stable navigation, bottom page
 dots and a coherent crossfade. LocalBrain keeps its compact settings-dialog
-geometry, neutral surfaces, warm actions, SF-oriented type and shared motion
-tokens. The four actual steps determine the dot count; source registration and
+geometry, neutral surfaces, ink-inverted primary actions, the bundled faces and
+shared motion tokens. The four actual steps determine the dot count; source registration and
 explicit model-install authority determine navigation. No promotional imagery,
 auto-advance or foreign theme is imported.
 
 ### Profile Settings And About
 
-Session profile settings draw on the owner's [iPhone Duo reference](https://www.apple.com/iphone-duo/)
-(2026-10-23): concise headings, deliberate whitespace, grouped surfaces and detail
+Session profile settings draw on the owner's [iPhone Duo reference](https://www.apple.com/iphone-duo/):
+concise headings, deliberate whitespace, grouped surfaces and detail
 revealed when requested. A compact overview leads to an editor within the same
 pane. Agent home is primary; only a custom Session-folder override is placed in a
 disclosure. Collection paths, errors and explicit registration authority remain
@@ -40,12 +41,12 @@ and restrained palette; Apple product imagery, promotional scale and pill-shaped
 controls do not transfer.
 
 The owner's [Notion reference](https://www.notion.com/ko), selected for
-profile settings on 2026-10-25, contributes light, independently movable rows.
+profile settings, contributes light, independently movable rows.
 LocalBrain keeps its own shell, tokens and supported actions. Color-only tag
 controls evoke familiar label palettes; source toggles stay textual while record
 cues retain provider letters and colors.
 
-The owner-supplied desktop About-dialog reference (2026-10-24) contributes only
+The owner-supplied desktop About-dialog reference contributes only
 its icon/name/version hierarchy and whitespace. LocalBrain uses its existing LB
 mark and settings family; reference branding, license text and screenshots are
 not product assets. The About pane keeps only identity and the actual version.
@@ -62,7 +63,7 @@ restrained radii and buttons govern its appearance. The reference supplies no
 widget-editing or content-generation behavior.
 
 The owner's [Chochita Archive technical note](https://chochita0311.github.io/archive/note?id=43)
-(2026-10-17) supplies the reading rhythm of an introduction, code, connected
+supplies the reading rhythm of an introduction, code, connected
 explanatory sections and References. The owner rejected the initial short-answer
 composition as shallow. The interpretation is one substantive
 technical article reconstructed from work: explain the mechanism, preserve its
@@ -78,7 +79,7 @@ This extends the existing typography, neutral surfaces and restrained accent.
 
 ### Sessions Chart Exploration
 
-The **Chochita Archive / Andromeda collection** (owner-selected, 2026-10-06)
+The **Chochita Archive / Andromeda collection**
 contributes spatial point/card exploration, selection focus and camera interaction.
 The owner's **Obsidian Graph view** reference contributes the feeling of tension
 when pulling a point. Both are interaction references within LocalBrain's existing
@@ -109,8 +110,8 @@ and are shared across browsers; camera state remains local to the tab. The canva
 uses balanced end insets around centered source targets, visible-project endpoint
 anchoring and more resisted travel before spring return, retaining compact branch
 geometry. Only a genuine preference failure introduces contextual recovery copy.
-Existing pinned Sessions use a static halo in the native pin color and the
-established pin shape, without recoloring source cues or adding pulse. Two-segment
+Existing pinned Sessions keep the established pin shape; no halo, ring or second
+hue marks pin state, and source cues are not recolored or pulsed. Two-segment
 List/Chart omits a divider; the source header uses Dashboard separators and `All`.
 
 Independent time zoom compresses history without shrinking Project and branch
@@ -128,55 +129,56 @@ grace. These point/card interactions introduce no new visual language.
 
 ## Creative North Star
 
-**The Trusted Tool**
+**The Trusted Tool, lit like a quiet console**
 
-LocalBrain should feel like a well-made professional instrument that is already at hand when work resumes. It earns trust through density without chaos, hierarchy without decoration, and consistency without rigidity.
+LocalBrain should feel like a well-made instrument already at hand when work resumes: a developer's desk at night where the terminal glows softly and everything else stays out of the way. It earns trust through density without chaos, hierarchy without decoration, and one calm signal color that always means "alive here".
 
-The closest physical analogy is a quality notebook beside a disciplined workbench: structured, quiet, evidence-rich, and ready to use.
+The closest analogy is a phosphor terminal beside a good notebook: dark, legible, a little crafted at the edges (pixel labels, the inverted-B mark), and never loud.
 
 ## Tone And Feel
 
 The interface should feel:
 
-- professionally clear
-- calm under information load
-- structured without feeling bureaucratic
+- calm under information load, in both light and dark
+- crafted rather than templated: small pixel details show a maker's hand
 - neutral enough for source material to remain the subject
 - precise about state, provenance, and consequence
-- familiar to a desktop user returning after an interruption
+- quiet when everything is normal, clear the moment something is not
 
 The interface should never feel:
 
-- playful, promotional, or commerce-led
-- like a generic widget dashboard assembled from unrelated cards
+- promotional, commerce-led, or like a landing page
+- like a generic AI-generated dashboard: gradient heroes, stat-card grids, glass panels, emoji, icon confetti
 - visually louder than the work context it contains
 - dependent on animation to explain state
 - vague about whether information is imported, inferred, confirmed, unavailable, or stale
 
 ## Color Direction
 
-The canvas is a fine-grained cool neutral field with white content surfaces and restrained structural borders. A dark inverse surface is reserved for persistent navigation and focused technical contexts such as a live console; it is not a general content background.
+Light and dark are one identity. Light is bright paper with the same faint green cast as night (`#f8fbf9` ground, white sheets, quiet gray rails), never warm or yellow; dark is near-black night with a faint green cast. Long reading stays neutral in both.
 
-A warm red-orange is the brand accent. It marks the strongest action or selection within an action group, not every interactive element. Destructive actions use a darker, separately named danger red so urgency is not confused with ordinary brand emphasis.
+The live console stays dark in both themes. The Terminal stage uses a forest-gray ground (`#151a18`) with off-white text (`#c6cfc9`) and green only for prompts, success and the cursor, for long-session comfort in the family of iTerm2 Dark Background and Catppuccin Mocha.
 
-Feedback color has conventional meaning:
+Green is the single identity color. It marks what is alive, current or resumable: running work, the current item, the resume point, the cursor and the mark. The primary action is not green; it is ink inverted (dark on light, light on dark), so the green signal never competes with the main action. Destructive actions use a separately named danger red.
 
-- green communicates healthy, available, accepted, or completed
-- amber communicates paused, pending, interrupted, or attention required
-- red communicates blocked, failed, unreadable, or destructive
-- blue communicates links, informational focus, and queued or navigational context
+Feedback color keeps conventional meaning:
 
-Color never carries state alone. Every status also has a text label, icon, shape, or structural treatment.
+- green communicates live, running, healthy or completed
+- amber communicates connecting, pending, waiting for you, or attention required
+- red communicates stopped, failed, exited, unreadable, or destructive
+- blue communicates links and informational context
+
+Color never carries state alone. Every status also has a text label, glyph, shape, or structural treatment.
 
 ## Typography Direction
 
-LocalBrain uses the macOS system family without external font delivery:
+All faces are bundled so the app renders the same everywhere:
 
-- **SF Pro Display** direction for page and major section headings
-- **SF Pro Text** direction for body, labels, controls, and dense rows
-- **SFMono-compatible system monospace** for paths, identifiers, source excerpts, and Run output
+- **Noto Sans KR** for headings, body, labels and controls (Korean and Latin in one family)
+- **Neo둥근모** for short pixel labels only: group names, the wordmark and small section tags
+- **D2Coding** for paths, identifiers, code, terminal output and Run output
 
-The hierarchy is compact but not miniature. Micro text is reserved for nonessential metadata; actions, state labels, and body content remain readable without relying on hover or zoom.
+The hierarchy is compact but not miniature. Pixel type is a signature, not a reading face.
 
 ## Composition And Density
 
@@ -188,19 +190,19 @@ Long paths, titles, evidence excerpts, and generated summaries are normal conten
 
 ## Shape, Surface, And Depth
 
-Controls use modest corners, content containers use a slightly larger radius, and dialogs or sheets use the largest radius. Pills are reserved for compact counts, statuses, and filters.
+Corners stay small and crisp (3–6px for badges, controls and cards; 8–10px only for dialogs and sheets). Pills are reserved for compact counts and filters. Structural surfaces are flat; in dark, layers separate by a surface step and a thin line, not by shadow.
 
-Structural surfaces remain flat. Cards may use a quiet resting shadow, while overlays receive clearer elevation. Hover elevation is subtle and never shifts surrounding layout.
+Icons are 9×9 pixel drawings scaled 2×, matching the pixel labels and the inverted-B mark.
 
 ## Motion And Interaction
 
-Motion confirms continuity; it does not decorate. Hover, focus, disclosure, and status transitions are short and restrained. Running or scanning states may use a small activity cue, but the label must remain understandable when motion is disabled.
+Motion confirms continuity and marks rare moments; it does not decorate. Hover, focus, disclosure and status changes are short (120–240ms). Entrances may take 320ms with an easing that settles quickly. Live work may show a small activity cue (a braille spinner, a blinking cursor). The Home screen alone plays the LOCAL BRAIN sand sculpture once: 0/1 grains rise into a heap over the letters, slide away, and leave shaded glyph letters.
 
-Reduced-motion preferences remove nonessential translation and pulsing. Loading states stay inside the region that owns the work instead of replacing the whole shell.
+Reduced-motion preferences stop every cue on its still glyph and show the sculpture's final frame. Loading states stay inside the region that owns the work.
 
 ## What This Is Not
 
-- Not a mobile-first product; narrow layouts preserve access and readability without pretending to be the primary mode.
+- Not a mobile-first product; every screen still works down to 320px, preserving access and readability without pretending narrow is the primary mode.
 - Not a marketing surface; no hero treatment, promotional gradient, or decorative feature block belongs in the application shell.
 - Not a commerce UI; upstream loyalty, shopping, and sub-brand patterns are outside the LocalBrain vocabulary.
 - Not a speculative AI interface; suggestions and generated summaries remain reviewable evidence, not autonomous truth.

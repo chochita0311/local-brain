@@ -11,7 +11,7 @@ const {sameProcess, ownedProcesses, signalTargets} = require('./ownership.cjs');
 const checkpoint = require('./checkpoint.cjs');
 const {PtyInput} = require('./pty-input.cjs');
 const {installColorReports} = require('./colors.cjs');
-const {shellStatus} = require('./status.cjs');
+const {shellStatus, programStatus, PROGRAM_QUERY_REPLY} = require('./status.cjs');
 const root = process.argv[2];
 const processHelper = process.argv[3];
 const payloadRoot = process.argv[4];
@@ -86,6 +86,7 @@ function publicTerminal(term) {
     closing: Boolean(term.ending || (term.shellExited && term.state !== 'exited')), error: term.stopError || null,
     inputError: term.inputError || null,
     activity: {...term.status.activity},
+    program: term.program.report(),
     controlled: Boolean(term.lease && term.lease.expires > Date.now())};
 }
 function listing() {
@@ -262,7 +263,7 @@ async function create(params) {
   catch (_) { screen.dispose(); throw new Failure('spawn_failed', '셸을 시작하지 못했습니다.'); }
   let exited;
   const term = {id, tabId, name, cwd, shell, cols, rows, screen, serializer, pty: child,
-    state: 'running', exitCode: null, status: shellStatus(), seq: 0, snapshotSeq: 0, tail: [], tailBytes: 0,
+    state: 'running', exitCode: null, status: shellStatus(), program: programStatus(), seq: 0, snapshotSeq: 0, tail: [], tailBytes: 0,
     tailFloor: 0, pendingBytes: 0, parsed: Promise.resolve(), waiters: new Set(),
     lease: null, ending: null, owner: {pid: child.pid, born: null}, members: [], ownershipLost: false,
     exited: new Promise(resolve => { exited = resolve; })};
@@ -273,7 +274,20 @@ async function create(params) {
   } else tabs.set(tabId, {id: tabId, name, cwd, hidden: false, direction: 'right', terminals: [id]});
   screen.parser.registerOscHandler(133, data => {
     if (term.status.accept(data)) revision++;
+    if ((data === 'A' || data.startsWith('A;')) && term.program.ended()) revision++;
     return true;
+  });
+  // Program status is the program's own report; the only reply is the fixed support answer.
+  screen.parser.registerOscHandler(7501, data => {
+    const result = term.program.accept(data);
+    if (result === 'query') reply(PROGRAM_QUERY_REPLY);
+    else if (result) revision++;
+    return true;
+  });
+  // RIS (full reset) removes every program record; the default reset still runs.
+  screen.parser.registerEscHandler({final: 'c'}, () => {
+    if (term.program.reset()) revision++;
+    return false;
   });
   screen.onTitleChange(title => {
     if (title) { term.name = title.replace(/[\x00-\x1f\x7f]/g, '').slice(0, 120); revision++; }
@@ -325,6 +339,7 @@ async function create(params) {
   });
   child.onExit(({exitCode, signal}) => {
     term.shellExited = true;
+    if (term.program.ended()) revision++;
     term.input.dispose();
     term.lease = null;
     term.parsed.then(() => {

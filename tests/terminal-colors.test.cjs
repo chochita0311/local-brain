@@ -16,12 +16,12 @@ test('headless answers default, changed, restored and ordered mixed OSC colors',
   installColorReports(terminal, text => replies.push(text));
   try {
     await write(terminal, osc('11;?') + osc('4;1;?;1;#123456;1;?') + osc('10;#abcdef;?'));
-    assert.deepEqual(replies, [osc('11;rgb:1919/1919/1919'), osc('4;1;rgb:cccc/0000/0000'),
-      osc('4;1;rgb:1212/3434/5656'), osc('11;rgb:1919/1919/1919')]);
+    assert.deepEqual(replies, [osc('11;rgb:1515/1a1a/1818'), osc('4;1;rgb:cccc/0000/0000'),
+      osc('4;1;rgb:1212/3434/5656'), osc('11;rgb:1515/1a1a/1818')]);
     replies.length = 0;
     await write(terminal, osc('104') + osc('4;1;?') + osc('10;?') + osc('110') + osc('10;?'));
     assert.deepEqual(replies, [osc('4;1;rgb:cccc/0000/0000'), osc('10;rgb:abab/cdcd/efef'),
-      osc('10;rgb:ffff/ffff/ffff')]);
+      osc('10;rgb:c6c6/cfcf/c9c9')]);
   } finally { terminal.dispose(); }
 });
 

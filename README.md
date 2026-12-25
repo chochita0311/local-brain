@@ -108,7 +108,7 @@ for macOS security prompts and installation requirements.
 
 1. Follow the setup window to connect a Codex or Claude Code profile and any
    document sources you want to use. You can choose **Set up later**.
-2. Open **Sessions** and select **Sync** (`동기화`) to collect your conversations,
+2. Open **Sessions** and select **Sync** to collect your conversations,
    or open **Local Contexts** to read connected documents.
 3. Use the shared search field to find a remembered phrase. Keyword search needs
    no model; AI search is an optional download in **Settings → Search Model** and

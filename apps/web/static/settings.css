@@ -11,7 +11,7 @@
 .settings-layout { display: grid; flex: 1; min-height: 0; grid-template-columns: var(--settings-nav-width) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
 .settings-nav { display: flex; flex-direction: column; min-height: 0; gap: var(--space-compact); padding: var(--space-control-gap); overflow-y: auto; overscroll-behavior: contain; background: var(--surface-subtle); }
 .settings-nav button { text-align: left; border: 0; border-radius: var(--radius-control); padding: var(--space-control-block) var(--space-control-inline); color: var(--text-secondary); background: transparent; cursor: pointer; }
-.settings-nav button[aria-current] { background: var(--surface-default); color: var(--text-primary); font-weight: 600; }
+.settings-nav button[aria-current] { background: var(--surface-brand-soft); color: var(--text-primary); box-shadow: var(--elevation-navigation-active); font-weight: var(--type-semibold); }
 .settings-body { padding: var(--space-card); overflow-y: auto; overscroll-behavior: contain; min-width: 0; min-height: 0; }
 .settings-body h3 { margin: 0 0 var(--space-card); font-size: var(--type-section-size); line-height: var(--type-line-title); font-weight: var(--type-semibold); }
 .settings-body h4 { margin: 0; font-size: var(--type-body-size); line-height: var(--type-line-title); font-weight: var(--type-semibold); }
@@ -33,7 +33,7 @@
 .settings-select-trigger { display: flex; align-items: center; justify-content: space-between; gap: var(--space-control-gap); width: 100%; min-height: var(--settings-control-height); height: var(--settings-control-height); padding: var(--space-compact) var(--space-control-gap); border: var(--border-width-control) solid var(--border-default); border-radius: var(--radius-control); color: var(--text-primary); background: var(--surface-default); font: inherit; font-size: var(--type-body-small-size); font-weight: var(--type-regular); text-align: left; cursor: pointer; }
 .settings-select-trigger span { min-width: 0; overflow-wrap: anywhere; }
 .settings-select-trigger svg { flex: none; width: var(--select-disclosure-size); height: var(--select-disclosure-size); fill: none; stroke: currentColor; stroke-width: 1.5; }
-.settings-select-menu { position: absolute; z-index: 20; top: calc(100% + var(--space-compact)); left: 0; right: 0; padding: var(--space-compact); border: var(--border-width-control) solid var(--border-default); border-radius: var(--radius-control); background: var(--surface-overlay); box-shadow: var(--elevation-overlay); }
+.settings-select-menu { position: absolute; z-index: 20; top: calc(100% + var(--space-compact)); left: 0; right: 0; padding: var(--space-compact); border: var(--border-width-control) solid var(--border-section); border-radius: var(--radius-control); background: var(--surface-overlay); box-shadow: var(--elevation-overlay); }
 .settings-select-menu[hidden] { display: none; }
 .settings-select-menu [role='option'] { display: flex; align-items: center; justify-content: space-between; gap: var(--space-control-gap); min-height: var(--settings-control-height); padding: var(--space-compact) var(--space-control-gap); font-size: var(--type-body-small-size); font-weight: var(--type-regular); border-radius: var(--radius-control); overflow-wrap: anywhere; cursor: pointer; }
 .settings-select-menu [data-active] { background: var(--surface-muted); }
@@ -274,3 +274,23 @@
 .settings-search-cutoff p { margin: 0; font-size: var(--type-body-small-size); }
 [data-cutoff-status]:empty { display: none; }
 [data-cutoff-status][data-error="true"] { color: var(--text-danger); }
+/* Tone of the app shell. The dialog title speaks in the panel voice (the pixel face of "Pinned Sessions"),
+   rules have section weight, the category list reads like the app navigation (a neutral current item with
+   the green start edge, never a green fill), and a group of rows is open rows under one rule, like the
+   Sessions list, instead of a box or a stack of boxed cards. Form fields keep their 3:1 boundary. */
+.settings-header { border-bottom-color: var(--border-section); }
+.settings-header h2 { color: var(--text-strong); font-family: var(--type-pixel-font); font-size: var(--type-pixel-size); font-weight: var(--type-regular); -webkit-font-smoothing: none; }
+.settings-header [data-settings-close] { height: var(--control-toolbar-height); min-height: var(--control-toolbar-height); padding-block: var(--space-none); font-size: var(--type-body-small-size); }
+.settings-nav { gap: var(--space-micro); background: var(--surface-navigation); }
+.settings-nav button { min-height: calc(var(--control-min-height) + var(--space-micro)); padding: var(--space-none) var(--space-control-gap) var(--space-none) var(--space-row-block); color: var(--text-navigation-muted); font: inherit; font-size: var(--type-body-small-size); font-weight: var(--type-medium); transition: background-color var(--motion-state-duration) var(--motion-ease), color var(--motion-state-duration) var(--motion-ease); }
+.settings-nav button:hover { color: var(--text-navigation); background: var(--surface-hover); }
+.settings-nav button[aria-current] { color: var(--text-navigation); background: var(--surface-navigation-active); box-shadow: var(--elevation-navigation-active); font-weight: var(--type-semibold); }
+.settings-nav button:focus-visible { outline: var(--border-width-focus) solid var(--focus-ring); outline-offset: calc(var(--border-width-focus) * -1); }
+.settings-group { border: var(--border-width-none); border-top: var(--border-width-control) solid var(--border-section); border-radius: var(--radius-flat); }
+.settings-group-row { padding-inline: var(--space-none); }
+.settings-source-list { gap: var(--space-none); padding: var(--space-none); border-top: var(--border-width-control) solid var(--border-section); }
+.settings-source-row { padding-inline: var(--space-none); background: transparent; border: var(--border-width-none); border-bottom: var(--border-width-control) solid var(--divider-row); border-radius: var(--radius-flat); box-shadow: none; }
+.settings-source-list:empty { border-top: var(--border-width-none); }
+/* A row being dragged lifts off the open list on the overlay surface, so the rows under it stay legible. */
+.settings-source-row.settings-order-ghost { padding-inline: var(--space-control-gap); background: var(--surface-overlay); border: var(--border-width-control) solid var(--border-section); border-radius: var(--radius-control); box-shadow: var(--elevation-overlay); }
+@media (prefers-reduced-motion: reduce) { .settings-nav button { transition: none; } }

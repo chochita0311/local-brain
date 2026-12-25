@@ -42,29 +42,6 @@ fn model_status(state: &AppState) -> Result<Value> {
 fn cutoff(state: &AppState) -> Value {
     search::index::search_settings(&state.config).unwrap_or_else(|_|json!({"cutoff":null,"default_cutoff":search::Profile::default().cutoff,"revision":null,"error":"검색 관련도 설정을 읽지 못했습니다. 다시 확인해 주세요."}))
 }
-fn home(
-    state: &AppState,
-    request: &RequestContext,
-    params: &Params,
-    body: &[u8],
-) -> Result<Response> {
-    if state.config.desktop {
-        let prefs = preferences::effective_preferences(&state.config)?;
-        return Ok(transport::redirect(
-            &if prefs["onboarding_completed"] == true {
-                format!(
-                    "/{}",
-                    prefs["startup_screen"]
-                        .as_str()
-                        .unwrap_or("sessions-dashboard")
-                )
-            } else {
-                "/onboarding".into()
-            },
-        ));
-    }
-    super::learning::home(state, request, params, body)
-}
 fn page(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -> Result<Response> {
     state.render(
         request,
@@ -533,8 +510,7 @@ fn choose_path(
 }
 pub fn install(mut router: Router<AppState>) -> Router<AppState> {
     for (path, handler) in [
-        ("/", home as super::Handler),
-        ("/settings", page),
+        ("/settings", page as super::Handler),
         ("/onboarding", onboarding),
         ("/api/settings", settings),
         ("/api/settings/search", get_cutoff),

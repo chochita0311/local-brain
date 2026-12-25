@@ -5,12 +5,14 @@ use super::super::{
 };
 use super::usage;
 use crate::backend::{BackendError, Result};
+use regex::Regex;
 use serde_json::Value;
 use std::{
     collections::{HashMap, HashSet},
     fs,
     io::Read,
     path::Path,
+    sync::LazyLock,
 };
 
 fn unique_json(source: &SourceJson, text: &str) -> Option<Value> {
@@ -86,23 +88,69 @@ fn user_text(source: &SourceJson, text: &str) -> String {
     }
     parts.join("\n\n")
 }
+/// The text item Codex places before an attached image: `<image>`, `<image name=[Image #1]>` or
+/// `<image name=[Image #1] path="…">`.
+static IMAGE_OPEN_TAG: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#"^<image(?: name=(\[[^\]\r\n]*\]))?(?: path="([^"\r\n]*)")?>$"#)
+        .expect("valid image tag pattern")
+});
+fn input_text(item: &Value) -> Option<&str> {
+    (item["type"] == "input_text")
+        .then(|| item["text"].as_str())
+        .flatten()
+        .map(|text| text.py_trim())
+}
+/// Codex wraps each attached image in three content items: the open tag, the `input_image` data
+/// and `</image>`. Returns the attachment's label (its name and file name) and the number of
+/// items the envelope spans; an open tag without its closing item stays ordinary text.
+fn image_envelope(items: &[Value]) -> Option<(String, usize)> {
+    let captures = IMAGE_OPEN_TAG.captures(input_text(items.first()?)?)?;
+    let close = (1..items.len().min(3)).find(|&index| input_text(&items[index]) == Some("</image>"))?;
+    if items[1..close].iter().any(|item| item["type"] != "input_image") {
+        return None;
+    }
+    let name = captures.get(1).map_or("[Image]", |name| name.as_str());
+    let file = captures
+        .get(2)
+        .and_then(|path| path.as_str().rsplit(['/', '\\']).next())
+        .filter(|file| !file.is_empty());
+    Some((
+        file.map_or_else(|| name.to_owned(), |file| format!("{name} {file}")),
+        close + 1,
+    ))
+}
+/// Like Codex's own `user_message` event, a message keeps what the person typed; the typed text
+/// already carries the `[Image #N]` placeholders. A message that is only attachments keeps their
+/// labels so the turn stays in the conversation.
 fn user_content(source: &SourceJson, value: &Value) -> String {
     if let Some(s) = value.as_str() {
         return user_text(source, s);
     }
-    value
-        .as_array()
-        .map(|items| {
-            items
-                .iter()
-                .map(|item| text_from_content(&Value::Array(vec![item.clone()])))
-                .filter(|s| !s.is_empty())
-                .map(|s| user_text(source, &s))
-                .filter(|s| !s.is_empty())
-                .collect::<Vec<_>>()
-                .join("\n\n")
-        })
-        .unwrap_or_default()
+    let Some(items) = value.as_array() else {
+        return String::new();
+    };
+    let (mut parts, mut attachments) = (Vec::new(), Vec::new());
+    let mut index = 0;
+    while index < items.len() {
+        if let Some((label, span)) = image_envelope(&items[index..]) {
+            attachments.push(label);
+            index += span;
+            continue;
+        }
+        let text = text_from_content(&Value::Array(vec![items[index].clone()]));
+        index += 1;
+        if !text.is_empty() {
+            let text = user_text(source, &text);
+            if !text.is_empty() {
+                parts.push(text);
+            }
+        }
+    }
+    if parts.is_empty() {
+        attachments.join("\n\n")
+    } else {
+        parts.join("\n\n")
+    }
 }
 fn loaded_skill(text: &str) -> Option<(String, String)> {
     let v = text.py_trim();
@@ -246,6 +294,40 @@ fn replay_second(path: &Path) -> Result<Option<String>> {
     }
     Ok(None)
 }
+/// A subagent rollout that copies its parent's context names where its own history starts:
+/// `subagent_history_start_ordinal` on the first `session_meta`, a 0-based record ordinal in this
+/// file, with the inherited records before it. Several Codex versions write that boundary at or
+/// past the end of the file, so it is trusted only when the record there is the child's own
+/// first `thread_settings_applied`; otherwise nothing is skipped.
+fn inherited_until(path: &Path) -> Result<Option<i64>> {
+    let mut lines = JsonLines::new(path)?;
+    let Some(first) = lines.next() else {
+        return Ok(None);
+    };
+    let (_, Some(first)) = first? else {
+        return Ok(None);
+    };
+    let Some(boundary) = (first["type"] == "session_meta")
+        .then(|| first["payload"]["subagent_history_start_ordinal"].as_i64())
+        .flatten()
+        .filter(|boundary| *boundary > 1)
+    else {
+        return Ok(None);
+    };
+    for line in lines {
+        let (line, record) = line?;
+        if line - 1 < boundary {
+            continue;
+        }
+        let own = record.as_ref().is_some_and(|record| {
+            record["type"] == "thread_settings_applied"
+                || record["type"] == "event_msg"
+                    && record["payload"]["type"] == "thread_settings_applied"
+        });
+        return Ok(own.then_some(boundary));
+    }
+    Ok(None)
+}
 struct Response {
     line: i64,
     time: Option<String>,
@@ -278,6 +360,7 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
     let mut hints: HashMap<usize, HashSet<String>> = HashMap::new();
     let mut texts: HashMap<(String, String), HashSet<Option<String>>> = HashMap::new();
     let replay = replay_second(path)?;
+    let inherited = inherited_until(path)?;
     let mut skip_replay = replay.is_some();
     let (fallback_tier, fallback_source) = tier(path)?;
     let mut current_tier = fallback_tier.clone();
@@ -290,6 +373,10 @@ pub(super) fn parse(path: &Path, control: &ScanControl) -> Result<ParsedSession>
     for line in lines {
         control.check()?;
         let (line, record) = line?;
+        // Copied parent context belongs to the parent Session: no messages, tools, usage or times.
+        if inherited.is_some_and(|boundary| line > 1 && line - 1 < boundary) {
+            continue;
+        }
         let Some(record) = record.filter(Value::is_object) else {
             session.skipped_lines += 1;
             continue;

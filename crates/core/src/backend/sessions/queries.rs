@@ -1,5 +1,5 @@
 use super::{source_presence_columns, sql};
-use crate::backend::{clock, db, Config, Result};
+use crate::backend::{clock, db, ingest, Config, Result};
 use rusqlite::{params, params_from_iter, types::Value as SqlValue, Connection};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -201,7 +201,7 @@ pub fn session_chart_inventory(
                 .next()
                 .filter(|s| !s.is_empty())
                 .unwrap_or(if folder.is_empty() {
-                    "실행 폴더 없음"
+                    "No launch folder"
                 } else {
                     &folder
                 })
@@ -332,8 +332,33 @@ pub fn session_detail(conn: &Connection, id: i64) -> Result<Option<Value>> {
 pub fn session_events(conn: &Connection, id: i64, limit: i64) -> Result<Vec<Value>> {
     db::rows(conn, sql::SESSION_EVENTS, params![id, limit])
 }
+/// Conversation messages in source order. Claude rows stored under an earlier Session revision
+/// cannot be parsed again once the original is gone, so their user text is read with the current
+/// envelope rules; the stored rows stay as they were.
 pub fn session_conversation_events(conn: &Connection, id: i64) -> Result<Vec<Value>> {
-    db::rows(conn, sql::SESSION_CONVERSATION_EVENTS, [id])
+    let mut events = db::rows(conn, sql::SESSION_CONVERSATION_EVENTS, [id])?;
+    let stale = db::row(conn, sql::SESSION_PARSE_REVISION, [id])?.is_some_and(|row| {
+        row["provider_kind"] == "claude"
+            && row["revision"]
+                .as_i64()
+                .is_none_or(|revision| revision < ingest::CLAUDE_SESSION_REVISION)
+    });
+    if stale {
+        events.retain_mut(|event| {
+            if event["role"] != "user" {
+                return true;
+            }
+            match event["text"].as_str().map(ingest::stored_claude_user_text) {
+                Some(Some(text)) => {
+                    event["text"] = json!(text);
+                    true
+                }
+                Some(None) => false,
+                None => true,
+            }
+        });
+    }
+    Ok(events)
 }
 pub fn session_parent(conn: &Connection, id: i64) -> Result<Option<Value>> {
     db::row(conn, sql::SESSION_PARENT, [id])

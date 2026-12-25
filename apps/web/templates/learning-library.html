@@ -3,7 +3,7 @@
 {% block styles %}<link rel="stylesheet" href="{{ url_for('static', path='/learning.css') }}?v={{ asset_version }}">{% endblock %}
 {% block content %}
 <div class="learning-home">
-  <a class="learning-back" href="/">← Dashboard</a>
+  <a class="learning-back" href="/learning/today">← Dashboard</a>
   <header class="page-heading"><div><p class="eyebrow">MY LEARNING</p><h1>업무에서 이어지는 배움</h1><p class="heading-copy">관심 있는 주제를 골라 읽거나, 내 말로 답해보세요.</p></div></header>
   {% if error %}<p class="learning-error" role="alert">{{ error }}</p>{% endif %}
   {% if notice %}<p class="learning-notice" role="status">{{ notice }}</p>{% endif %}

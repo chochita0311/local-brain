@@ -2,6 +2,12 @@
 (() => {
   const editorFor = (node) => node?.closest?.("[data-session-title-editor]");
   const field = (editor) => editor.querySelector(".session-title-input");
+  // A page title's field is a textarea that wraps like the title: its height follows its text.
+  const fit = (input) => {
+    if (input.tagName !== "TEXTAREA") return;
+    input.style.height = "auto";
+    input.style.height = `${input.scrollHeight}px`;
+  };
   const clickedCaret = (summary, event) => {
     if (event.detail === 0) return null; // Keyboard activation has no text point.
     const label = summary.querySelector("[data-session-title-label]");
@@ -27,16 +33,16 @@
   const present = (saved) => {
     document.querySelectorAll(`[data-session-title-label="${saved.id}"]`).forEach((label) => {
       label.textContent = saved.effective_title;
-      label.title = saved.effective_title;
+      if (label.hasAttribute("data-shell-tooltip")) label.dataset.shellTooltip = saved.effective_title;
     });
     document.querySelectorAll(`[data-session-title-link="${saved.id}"]`).forEach((link) => {
-      link.setAttribute("aria-label", `세션 열기: ${saved.effective_title}`);
+      link.setAttribute("aria-label", `Open Session: ${saved.effective_title}`);
     });
     document.querySelectorAll(`[data-session-title-editor="${saved.id}"]`).forEach((editor) => {
       const input = field(editor);
       input.value = input.dataset.savedTitle = saved.effective_title;
       input.placeholder = saved.title;
-      editor.querySelector("summary").setAttribute("aria-label", `제목 편집: ${saved.effective_title}`);
+      editor.querySelector("summary").setAttribute("aria-label", `Edit title: ${saved.effective_title}`);
       if (editor.closest(".session-heading")) document.title = `${saved.effective_title} · LocalBrain`;
     });
   };
@@ -55,13 +61,13 @@
     input.disabled = true;
     editor.setAttribute("aria-busy", "true");
     editor.titleSave = (async () => {
-      let failureMessage = "제목을 저장하지 못했습니다. 다시 저장해 주세요.";
+      let failureMessage = "Couldn't save the title. Save it again.";
       try {
         const response = await fetch(form.action, {
           method: "POST", body, headers: {Accept: "application/json"}, keepalive: true,
         });
         if (!response.ok) {
-          if (response.status === 400) failureMessage = "한 줄로 500자 이내의 제목을 입력한 뒤 다시 저장해 주세요.";
+          if (response.status === 400) failureMessage = "Enter a title on one line, up to 500 characters, and save again.";
           throw new Error("title-save-failed");
         }
         const saved = await response.json();
@@ -86,7 +92,10 @@
     })();
     return editor.titleSave;
   };
-  document.querySelectorAll("[data-session-title-editor]").forEach((editor) => editor.classList.add("is-enhanced"));
+  const enhance = (root) => root.querySelectorAll("[data-session-title-editor]").forEach((editor) => editor.classList.add("is-enhanced"));
+  enhance(document);
+  // Rows that an in-place refresh brings in edit the same way.
+  document.addEventListener("localbrain:content", (event) => enhance(event.detail?.root || document));
   document.addEventListener("click", (event) => {
     const editor = editorFor(event.target);
     if (editor && event.target.closest("summary")) {
@@ -98,6 +107,7 @@
       editor.style.width = "100%";
       editor.open = true;
       const input = field(editor);
+      fit(input);
       input.focus({preventScroll: true});
       const offset = caret ?? input.value.length;
       input.setSelectionRange(offset, offset);
@@ -115,6 +125,18 @@
     event.preventDefault();
     save(editor);
   });
+  // A title is one line: a line break typed or pasted into the wrapping field becomes a space where it stood.
+  document.addEventListener("input", (event) => {
+    const input = event.target;
+    if (!input.matches?.("textarea.session-title-input")) return;
+    if (!event.isComposing && /[\r\n]/.test(input.value)) {
+      const caret = input.value.slice(0, input.selectionStart).replace(/[\r\n]+/g, " ").length;
+      input.value = input.value.replace(/[\r\n]+/g, " ");
+      input.setSelectionRange(caret, caret);
+    }
+    fit(input);
+  });
+  window.addEventListener("resize", () => document.querySelectorAll("[data-session-title-editor][open] textarea.session-title-input").forEach(fit));
   document.addEventListener("compositionstart", (event) => {
     if (event.target.matches(".session-title-input")) event.target.dataset.composing = "true";
   });

@@ -11,9 +11,9 @@
       {% else %}
         <li class="source-tree-document">
           {% if link_mode == 'document' %}
-            <a class="{% if selected_document_id == node.id %}active{% endif %}" href="/documents/{{ node.id }}" title="{{ node.relative_path }}" data-document-reader-link data-context-href="/context?root={{ source_id }}&document={{ node.id }}" {% if selected_document_id == node.id %}aria-current="page"{% endif %}>
+            <a class="{% if selected_document_id == node.id %}active{% endif %}" href="/documents/{{ node.id }}" data-shell-tooltip="{{ node.relative_path }}" data-tooltip-overflow data-document-reader-link data-context-href="/context?root={{ source_id }}&document={{ node.id }}" {% if selected_document_id == node.id %}aria-current="page"{% endif %}>
           {% else %}
-            <a class="{% if selected_document_id == node.id %}active{% endif %}" href="/context?root={{ source_id }}&document={{ node.id }}" title="{{ node.relative_path }}" data-context-document-link {% if selected_document_id == node.id %}aria-current="page"{% endif %}>
+            <a class="{% if selected_document_id == node.id %}active{% endif %}" href="/context?root={{ source_id }}&document={{ node.id }}" data-shell-tooltip="{{ node.relative_path }}" data-tooltip-overflow data-context-document-link {% if selected_document_id == node.id %}aria-current="page"{% endif %}>
           {% endif %}
             <span class="tree-file-symbol">{{ 'N' if node.content_type == 'application/x-apple-note' else ('P' if node.content_type == 'application/pdf+text' else 'F') }}</span>
             <span>{{ node.name }}</span>

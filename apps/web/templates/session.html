@@ -1,73 +1,83 @@
 {% extends "base.html" %}
+{% from "_breadcrumbs.html" import breadcrumbs %}
 {% from "_conversation.html" import conversation_message %}
 {% from "_session_pin.html" import session_pin_control with context %}
 {% from "_session_title.html" import session_title %}
 {% from "_source_cue.html" import source_cue, profile_attrs with context %}
 {% from "_session_source_presence.html" import original_presence with context %}
+{% from "_shell-icons.html" import icon %}
 {% set session_return_to = (request.url.path ~ (('?' ~ request.url.query) if request.url.query else '')) if request is defined else '/sessions/' ~ session.id %}
 {% set session_pin_error = request.query_params.get('pin_error') if request is defined else none %}
 {% block title %}{{ session.display_title or session.title }} · LocalBrain{% endblock %}
+{% block breadcrumbs %}{{ breadcrumbs([{'label': 'Sessions', 'href': session_list_url | default('/sessions')}] + ([{'label': parent.display_title or parent.title, 'href': parent_url | default('/sessions/' ~ parent.id)}] if parent else []) + [{'label': session.display_title or session.title}]) }}{% endblock %}
 {% block content %}
-  <nav class="detail-backlinks" aria-label="Session 상세 탐색">
-    {% if search_return %}<a class="back-link" href="{{ search_return }}">검색 결과로 돌아가기</a>{% endif %}
-    {% if parent %}<a class="back-link" href="{{ parent_url | default('/sessions/' ~ parent.id) }}">상위 Session으로 돌아가기</a>{% endif %}
-    <a class="back-link" href="{{ session_list_url | default('/sessions') }}">Sessions {{ 'Chart' if request.query_params.get('display') == 'chart' else '목록' }}</a>
-  </nav>
-  {% if session_pin_error and session_pin_error != 'storage-unavailable' %}
-    <div class="session-pin-notice" role="alert">
-      {% if session_pin_error == 'missing' %}
-        세션을 찾을 수 없어 핀 상태를 바꾸지 못했습니다.
-      {% elif session_pin_error == 'ineligible' %}
-        기본 작업 Session만 핀으로 고정할 수 있습니다.
-      {% endif %}
-    </div>
-  {% endif %}
-  <section class="session-heading">
-    <div class="session-source large" {{ profile_attrs(session.source_id) }}><span aria-hidden="true">{{ source_cue(session.provider_kind, session.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ session.source_id }}">{{ session.source_name }}</span> · {{ value_label("session.role", session.session_role) }}</span></div>
-    <div class="session-heading-copy">
-      {% if parent %}<p class="eyebrow">{{ value_label("session.role", "subsession") | upper }}</p>{% endif %}
-      {% if session.id and session.session_role == 'primary' and session.session_class == 'work' %}
-        {{ session_title(session, session_return_to, 'h1') }}
-      {% else %}
-        <h1>{{ session.display_title or session.title }}</h1>
-      {% endif %}
-      <p class="heading-copy path-copy">{{ (session.workspace_path or session.cwd_raw or session.source_path) | project_path }}</p>
-      <div class="session-meta session-original-info">
-        {{ original_presence(session, show_present=true) }}
-        {% if session.source_presence_checked_at %}<span>확인 <time datetime="{{ session.source_presence_checked_at }}" data-local-time>{{ session.source_presence_checked_at }}</time></span>{% endif %}
-        {% if session.source_presence_state != 'PRESENT' and session.source_presence_error %}<span>{{ session.source_presence_error }}</span>{% endif %}
-      </div>
-    </div>
-    {% if not parent and session.session_role == 'primary' %}
-      <div class="session-heading-action">
-        {% if workflow_available %}<a class="button-link secondary-button session-workflow-link" href="/sessions/{{ session.id }}/workflow">작업 흐름</a>{% endif %}
-        {{ session_pin_control(session, session_return_to, 'detail') }}
-      </div>
-    {% endif %}
-  </section>
 
-  <div class="session-detail-layout{% if related_context %} has-related-context{% endif %}">
+  {% set questions = questions | default(events | selectattr('role', 'equalto', 'user') | list) %}
+  {% set has_jumps = questions | length > 1 %}
+  <div class="session-detail-layout reader-flat{% if related_context or has_jumps %} has-reader-rail{% endif %}{% if related_context %} has-related-context{% endif %}">
+    <div class="session-detail-head">
+      <div class="reader-top">
+        <nav class="detail-backlinks" aria-label="Session navigation">
+          {% if search_return %}<a class="back-link" href="{{ search_return }}">{{ icon('chevron_left') }}Back to search results</a>{% endif %}
+          {% if parent %}<a class="back-link" href="{{ parent_url | default('/sessions/' ~ parent.id) }}">{{ icon('chevron_left') }}Back to parent Session</a>{% endif %}
+          <a class="back-link" href="{{ session_list_url | default('/sessions') }}">{{ icon('chevron_left') }}Sessions {{ 'chart' if request.query_params.get('display') == 'chart' else 'list' }}</a>
+        </nav>
+        {% if not parent and session.session_role == 'primary' %}
+          <div class="session-heading-action">
+            {% if workflow_available %}<a class="reader-action session-workflow-link" href="/sessions/{{ session.id }}/workflow">{{ icon('account_tree') }}<span>Workflow</span></a>{% endif %}
+            {{ session_pin_control(session, session_return_to, 'detail') }}
+          </div>
+        {% endif %}
+      </div>
+      {% if session_pin_error and session_pin_error != 'storage-unavailable' %}
+        <div class="session-pin-notice" role="alert">
+          {% if session_pin_error == 'missing' %}
+            Couldn't change the pin: the Session was not found.
+          {% elif session_pin_error == 'ineligible' %}
+            Only primary work Sessions can be pinned.
+          {% endif %}
+        </div>
+      {% endif %}
+      <section class="session-heading">
+        <div class="session-heading-copy">
+          {# The location line names the provider (the lists' cue), the recorded path and, after the branch
+             glyph, the branch; a glyph rather than a slash separates them, since both contain slashes. #}
+          <p class="reader-location">
+            <span class="session-source" {{ profile_attrs(session.source_id) }}><span aria-hidden="true">{{ source_cue(session.provider_kind, session.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ session.source_id }}">{{ session.source_name }}</span> · {{ value_label("session.role", session.session_role) }}</span></span>
+            <span class="reader-path">{{ (session.workspace_path or session.cwd_raw or session.source_path) | project_path }}</span>
+            {% if session.git_branch %}<span class="reader-branch">{{ icon('branch') }}<span class="sr-only">Branch </span>{{ session.git_branch }}</span>{% endif %}
+          </p>
+          {% if parent %}<p class="eyebrow">{{ value_label("session.role", "subsession") | upper }}</p>{% endif %}
+          {% if session.id and session.session_role == 'primary' and session.session_class == 'work' %}
+            {{ session_title(session, session_return_to, 'h1') }}
+          {% else %}
+            <h1 data-shell-tooltip="{{ session.display_title or session.title }}" data-tooltip-overflow>{{ session.display_title or session.title }}</h1>
+          {% endif %}
+        </div>
+      </section>
+    </div>
     <div class="session-detail-orientation">
       <section class="detail-strip session-detail-strip">
         <div>
           <span>Session ID</span>
           <strong class="session-id-value">
-            <code tabindex="0" title="{{ session.external_id }}" aria-describedby="session-native-id">{{ short_session_id | default(session.external_id[:8], true) }}</code>
-            <button class="session-id-copy" type="button" data-session-id-copy="{{ session.external_id }}" aria-label="전체 Session ID 복사" hidden>
+            <code tabindex="0" data-shell-tooltip="{{ session.external_id }}" aria-describedby="session-native-id">{{ short_session_id | default(session.external_id[:8], true) }}</code>
+            <button class="session-id-copy" type="button" data-session-id-copy="{{ session.external_id }}" aria-label="Copy the full Session ID" hidden>
               <svg viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1" stroke="currentColor"/><path d="M10.5 3.5v-1a1 1 0 0 0-1-1h-7a1 1 0 0 0-1 1v7a1 1 0 0 0 1 1h1" stroke="currentColor"/></svg>
             </button>
             <span id="session-native-id" class="sr-only">{{ session.external_id }}</span>
           </strong>
         </div>
-        <div><span>마지막 활동</span><strong class="session-activity-value"><time datetime="{{ session.last_event_at }}" data-local-time>{{ session.last_event_at or '-' }}</time></strong></div>
-        <div><span>질문</span><strong>{{ session.user_message_count }}</strong></div>
-        <div><span>원본 이벤트</span><strong>{{ session.event_count }}</strong></div>
-        <div><span>브랜치</span><strong>{{ session.git_branch or '-' }}</strong></div>
-        <div><span>현재 경로</span><strong class="{{ 'available' if session.exists_now else 'missing' }}">{{ value_label("workspace.exists-now", 1 if session.exists_now else 0) }}</strong></div>
+        <div><span>Last activity</span><strong class="session-activity-value"><time datetime="{{ session.last_event_at }}" data-local-time>{{ session.last_event_at or '-' }}</time></strong></div>
+        <div><span>Questions</span><strong>{{ session.user_message_count }}</strong></div>
+        <div><span>Events</span><strong>{{ session.event_count }}</strong></div>
+        {# The two presences sit side by side in one vocabulary: the original Session file and the recorded path. #}
+        <div><span>Source</span><strong class="session-presence-value">{{ original_presence(session, show_present=true) }}</strong></div>
+        <div><span>Path</span><strong class="session-presence-value"><span class="session-path-state {{ 'is-present' if session.exists_now else 'is-missing' }}">{{ value_label("workspace.exists-now", 1 if session.exists_now else 0) }}</span></strong></div>
       </section>
 
       {% if parent %}
-        <section class="scope-notice parent-session-notice"><span>상위 Session · <span data-profile-label="{{ parent.source_id }}">{{ parent.source_name }}</span></span><a href="{{ parent_url | default('/sessions/' ~ parent.id) }}">{{ parent.display_title or parent.title }}</a></section>
+        <section class="scope-notice parent-session-notice"><span>Parent Session · <span data-profile-label="{{ parent.source_id }}">{{ parent.source_name }}</span></span><a href="{{ parent_url | default('/sessions/' ~ parent.id) }}">{{ parent.display_title or parent.title }}</a></section>
       {% endif %}
 
       {% if subsessions %}
@@ -76,10 +86,13 @@
           <div class="subsession-list">
             {% for subsession in subsessions %}
               <a href="{{ subsession.url }}">
-                <span class="session-source" {{ profile_attrs(subsession.source_id) }}><span aria-hidden="true">{{ source_cue(subsession.provider_kind, subsession.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ subsession.source_id }}">{{ subsession.source_name }}</span> · {{ value_label("session.role", "subsession") }}</span></span>
-                <div><strong>{{ subsession.display_title or subsession.title }}</strong><small>{{ subsession.external_id }}</small>{{ original_presence(subsession) }}</div>
-                <span class="subsession-question-count">질문 {{ subsession.user_message_count }}</span>
-                <span class="subsession-event-count">이벤트 {{ subsession.event_count }}</span>
+                <div class="subsession-title">
+                  {% if subsession.source_id != session.source_id %}<span class="session-source" {{ profile_attrs(subsession.source_id) }}><span aria-hidden="true">{{ source_cue(subsession.provider_kind, subsession.source_name) }}</span><span class="sr-only"><span data-profile-label="{{ subsession.source_id }}">{{ subsession.source_name }}</span> · </span></span>{% endif %}
+                  <strong>{{ subsession.display_title or subsession.title }}</strong>
+                  <small>{{ subsession.external_id }}{{ original_presence(subsession, inline=true) }}</small>
+                </div>
+                <span class="subsession-question-count"><b>{{ subsession.user_message_count }}</b> question{{ '' if subsession.user_message_count == 1 else 's' }}</span>
+                <span class="subsession-event-count"><b>{{ subsession.event_count }}</b> event{{ '' if subsession.event_count == 1 else 's' }}</span>
                 <time datetime="{{ subsession.last_event_at }}" data-local-time>{{ subsession.last_event_at or '-' }}</time>
               </a>
             {% endfor %}
@@ -88,24 +101,48 @@
       {% endif %}
     </div>
 
-    {% if related_context %}
-      {% include "_session_related_context.html" %}
+    {% if related_context or has_jumps %}
+      <div class="reader-rail" data-reader-rail>
+        {% if has_jumps and related_context %}
+          <div class="reader-rail-tabs" role="tablist" aria-label="Questions and references" data-reader-rail-tabs hidden>
+            <button type="button" role="tab" id="reader-tab-jumps" aria-controls="reader-panel-jumps" aria-selected="true">Questions <span>{{ questions | length }}</span></button>
+            <button type="button" role="tab" id="reader-tab-related" aria-controls="reader-panel-related" aria-selected="false" tabindex="-1">References</button>
+          </div>
+        {% endif %}
+        {% if has_jumps %}
+          <nav class="reader-jumps" id="reader-panel-jumps" aria-labelledby="reader-jumps-title" data-reader-jumps>
+            <div class="side-heading"><h2 id="reader-jumps-title">Questions</h2><span>{{ questions | length }}</span></div>
+            <ol class="reader-jump-list">
+              {% for question in questions %}
+                <li><a href="#event-{{ question.id }}" data-reader-jump="event-{{ question.id }}"><time datetime="{{ question.occurred_at }}" data-local-clock>{{ question.occurred_at or '' }}</time><span>{{ question.text }}</span></a></li>
+              {% endfor %}
+            </ol>
+          </nav>
+        {% endif %}
+        {% if related_context %}
+          {% include "_session_related_context.html" %}
+        {% endif %}
+      </div>
     {% endif %}
 
+    {# Back to top (NN/g guidelines): one labelled command in the lower right, shown once the reader is well
+       into a long Session; it returns to the page start and moves focus there. #}
+    <button class="back-to-top" type="button" aria-label="Back to top" data-back-to-top hidden>{{ icon('to_top') }}<span>Top</span></button>
     <section class="timeline-section">
       <div class="section-toolbar">
-        <div><h2>대화</h2><p>{{ events | length }}개 메시지 · 도구 활동은 원본 이벤트에 남아 있지만 이 화면에서는 숨깁니다.</p></div>
+        <div><h2>Conversation</h2><p>{{ events_total | default(events | length) }} messages · tool activity hidden</p></div>
       </div>
       <div class="event-timeline">
         {% for event in events %}
           {{ conversation_message(
             event,
-            '상위 Session' if parent else '나',
+            'Parent Session' if parent else 'You',
             session.source_name ~ ' Subsession' if parent else session.source_name
           ) }}
         {% else %}
-          <div class="empty-state conversation-empty"><p>표시할 대화 메시지가 없습니다.</p><small>도구 활동은 원본 이벤트 수에 포함되지만 대화 화면에는 표시하지 않습니다.</small></div>
+          <div class="empty-state conversation-empty"><p>No conversation messages to show.</p><small>Tool activity counts toward the original events but is not shown in the conversation.</small></div>
         {% endfor %}
+        {% if next_offset is not none %}{% include "_conversation_more.html" %}{% endif %}
       </div>
     </section>
   </div>
