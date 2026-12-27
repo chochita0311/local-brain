@@ -15,14 +15,6 @@ SCHEMA = ROOT / "crates/core/resources/schema.sql"
 MANIFEST = ROOT / "crates/core/resources/schema-presentation.json"
 
 
-def fresh_connection() -> sqlite3.Connection:
-    connection = sqlite3.connect(":memory:")
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.executescript(";\n".join(effective_schema_sql(ROOT)))
-    return connection
-
-
 def index_columns(connection: sqlite3.Connection, table: str, index: str) -> list[str]:
     return [
         row["name"]
@@ -32,6 +24,14 @@ def index_columns(connection: sqlite3.Connection, table: str, index: str) -> lis
 
 
 class SchemaCleanupAuditTests(unittest.TestCase):
+    def fresh_connection(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(":memory:")
+        self.addCleanup(connection.close)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.executescript(";\n".join(effective_schema_sql(ROOT)))
+        return connection
+
     def test_audit_checker_and_resolved_ledger_are_current(self):
         result = subprocess.run(
             [
@@ -109,7 +109,7 @@ class SchemaCleanupAuditTests(unittest.TestCase):
                 self.assertIn("schema cleanup audit failed", result.stderr)
 
     def test_removed_indexes_leave_required_unique_autoindex_coverage(self):
-        connection = fresh_connection()
+        connection = self.fresh_connection()
         cases = (
             (
                 "activity_events",
@@ -138,7 +138,7 @@ class SchemaCleanupAuditTests(unittest.TestCase):
                 )
 
     def test_added_indexes_support_current_query_prefixes(self):
-        connection = fresh_connection()
+        connection = self.fresh_connection()
         additions = (
             (
                 "idx_checkpoints_workstream_version",

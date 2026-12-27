@@ -590,8 +590,9 @@ class NativeMermaidVerifierTests(unittest.TestCase):
     def test_http_failure_is_not_mistaken_for_an_asset(self):
         with tempfile.TemporaryDirectory(prefix="lb-native-mermaid-missing-") as folder:
             with asset_server(Path(folder)) as (url, _):
-                with self.assertRaisesRegex(AssertionError, "did not return 200"):
+                with self.assertRaisesRegex(AssertionError, "did not return 200") as failure:
                     mermaid.loopback_fetch(url)("missing.js")
+                self.assertTrue(failure.exception.__cause__.closed)
 
 
 if __name__ == "__main__":

@@ -755,7 +755,13 @@ async fn claude_rows_from_an_earlier_revision_read_with_current_envelope_rules()
     let host = Host::features(false, &[]);
     let conn = localbrain_core::backend::db::connect(&host.state.config).unwrap();
     conn.execute("INSERT INTO sources(id,provider_kind,name,root_path) VALUES(98,'claude','Synthetic Claude','/synthetic-claude')",[]).unwrap();
-    for (session, revision) in [(93, 8), (94, localbrain_core::backend::ingest::CLAUDE_SESSION_REVISION)] {
+    for (session, revision) in [
+        (93, 8),
+        (
+            94,
+            localbrain_core::backend::ingest::CLAUDE_SESSION_REVISION,
+        ),
+    ] {
         conn.execute("INSERT INTO sessions(id,source_id,external_id,source_path,title,event_count,started_at,ended_at) VALUES(?1,98,?2,?3,'Synthetic Claude',5,'2026-11-18T00:00:00Z','2026-11-18T00:01:00Z')",rusqlite::params![session, format!("synthetic-claude-{session}"), format!("/synthetic-claude/{session}.jsonl")]).unwrap();
         conn.execute("INSERT INTO source_files(source_id,session_id,path,size_bytes,mtime_ns,last_scanned_at,presence_state,session_contract_version) VALUES(98,?1,?2,1,1,'2026-11-18T00:02:00Z','MISSING',?3)",rusqlite::params![session, format!("/synthetic-claude/{session}.jsonl"), revision]).unwrap();
         for (index, role, text) in [
@@ -772,7 +778,9 @@ async fn claude_rows_from_an_earlier_revision_read_with_current_envelope_rules()
     let page = |id: i64| {
         let host = &host;
         async move {
-            let response = host.request("GET", &format!("/sessions/{id}"), Value::Null).await;
+            let response = host
+                .request("GET", &format!("/sessions/{id}"), Value::Null)
+                .await;
             assert_eq!(response.status(), 200);
             String::from_utf8(bytes(response).await).unwrap()
         }
@@ -781,7 +789,10 @@ async fn claude_rows_from_an_earlier_revision_read_with_current_envelope_rules()
     let stale = page(93).await;
     assert!(stale.contains("/effort max"), "{stale}");
     assert!(stale.contains("Typed question"));
-    assert!(!stale.contains("Synthetic output") && !stale.contains("task-notification"), "{stale}");
+    assert!(
+        !stale.contains("Synthetic output") && !stale.contains("task-notification"),
+        "{stale}"
+    );
     // Rows already parsed by the current revision are shown as stored.
     let current = page(94).await;
     assert!(current.contains("Synthetic output"));
@@ -864,7 +875,9 @@ async fn inventory_dashboard_keyword_and_native_session_mutations_render_togethe
     let detail = host.request("GET", "/sessions/91", Value::Null).await;
     let detail = String::from_utf8(bytes(detail).await).unwrap();
     let body = |html: &str| {
-        let start = html.find("data-conversation-markdown>").expect("message body");
+        let start = html
+            .find("data-conversation-markdown>")
+            .expect("message body");
         html[start..start + html[start..].find("</div>").unwrap()].to_owned()
     };
     assert_eq!(body(&page), body(&detail));

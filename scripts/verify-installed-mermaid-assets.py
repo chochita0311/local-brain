@@ -73,6 +73,7 @@ def loopback_fetch(url, token=None):
                     raise AssertionError("Static asset did not return 200: " + asset)
                 return response.read()
         except HTTPError as error:
+            error.close()
             raise AssertionError("Static asset did not return 200: " + asset) from error
 
     return fetch
