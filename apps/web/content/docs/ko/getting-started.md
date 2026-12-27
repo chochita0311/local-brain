@@ -56,7 +56,7 @@ LocalBrain에서 AI 코딩 대화와 프로젝트 문서를 모아 읽고, 이�
 | 설명서 | 다루는 내용 |
 | --- | --- |
 | [설정](/help/settings) | 옵션, 소스, 동기화, 저장공간과 백업 |
-| [세션](/help/sessions) | 대화, 프로젝트, 핀과 활동 차트 |
+| [세션](/help/sessions) | 대화, 프로젝트, 핀과 Constellation |
 | [세션 대시보드](/help/sessions-dashboard) | 사용량과 예상 비용 |
 | [로컬 문서](/help/local-contexts) | 문서 연결과 읽기 |
 | [검색](/help/search) | 키워드·선택형 AI 검색 |

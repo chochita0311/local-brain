@@ -11,9 +11,16 @@
 - Execution Profile: frontend-product
 - Required Evaluators: `design`, `functional`, `ux-heuristic`
 - Created: `2026-12-01`
-- Updated: `2026-12-01`
+- Updated: `2026-12-27`
 
 ## Implementation Goal
+
+The Chart references below describe the 2026-12-01 screen. On 2026-12-27
+[PRD-0033](../prd/prd-0033-session-constellation.md) replaced it. For a new
+evaluation use the [Constellation selection and interaction rules](../../policies/design/surfaces/sessions-chart.md#layout-and-interaction)
+in place of the held-node rule in R1. The other open decisions remain with
+[FEAT-0190](../feature/feat-0190-sessions-and-reading-alignment.md).
+
 - Sessions list, chart and Projects, Session reading, Subsession and Workflow Focus follow the Phosphor Desk constitution in both themes and at narrow widths.
 
 ## In-Scope Behavior

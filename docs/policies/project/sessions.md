@@ -1,6 +1,6 @@
 # Sessions
 
-This contract owns Session identity, inventory, pins, Chart data and conversation/reference reading. [Session Ingestion](session-ingestion.md) owns collection, and [Sessions Chart Design](../design/surfaces/sessions-chart.md) owns Chart geometry and interaction presentation.
+This contract owns Session identity, inventory, pins, Constellation data and conversation/reference reading. [Session Ingestion](session-ingestion.md) owns collection, and [Session Constellation Design](../design/surfaces/sessions-chart.md) owns field geometry and interaction.
 
 ## Session Identity And Hierarchy
 
@@ -14,7 +14,7 @@ This contract owns Session identity, inventory, pins, Chart data and conversatio
 
 `title` retains the normalized native title. A primary work Session may have a
 nullable `display_title` override; Session lists, detail/parent labels, pins and
-Chart show the override when set, otherwise the source title. This does not
+Constellation show the override when set, otherwise the source title. This does not
 change source text, search indexing, timestamps, ordering or source provenance.
 Subsession and maintenance titles have no user-edit action.
 
@@ -79,6 +79,13 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
   when given) with a continuation marker while more remain. The reader requests the
   following pages right after the first render, up to 1,000 messages, and the rest as
   the reader nears the end. Nothing is stored for paging.
+- A question link targets the existing `#event-<id>` in its own reader.
+  A conversation with more than one question shows the Questions list.
+  Keep the linked question selected there until the reader scrolls on or
+  chooses another one, even if the last message is already visible.
+  On a failed jump, pause background paging and retain the pending target
+  for Retry. A newer jump supersedes the old one. Keep the reader's return
+  link and stacked question list reachable below the sticky header.
 - Recognized Claude slash command envelopes show the command and the user's
   arguments. Generated compaction summaries, recognized local command outputs,
   harness-written records (background task notices, other-session messages) and
@@ -133,7 +140,9 @@ The ingestion owner defines failure, partial-file, eligibility and repair rules.
   in document order and precedes the conversation. Subsession detail has no rail
   and its evidence is not rolled up.
 
-## Session Inventory And Chart
+<a id="session-inventory-and-chart"></a>
+
+## Session Inventory And Constellation
 
 The application uses a persistent left navigation boundary. Dashboard, Sessions Dashboard, Workstreams, Sessions, Atlassian, Local Contexts, and Sources have distinct responsibilities so source inspection does not overload the Session timeline.
 
@@ -151,23 +160,35 @@ The fixed pin hit area has no visible outline border and no background of its ow
 
 Enhanced pin mutations update the Pinned Sessions panel and every pin control of that Session in place, preserve document and panel scroll positions, keep the current inventory query state, and return focus to the changed control. The request is form-encoded, so the server's response is the same inventory page (`return_to`); when a response still lacks the changed row's control, the client refetches the current page before adopting it. Each Pinned Sessions row also carries an unpin control outside its Session link; unpinning there moves focus to the row that took its place and offers Undo in a notice ("Session unpinned") that pins the Session again. Pin mutations remain local POST actions; they never write source files or imply native Claude/Codex process resume.
 
-### Chart Behavior
+### Constellation Behavior
 
-List is the default; Chart retains the same complete source/workspace scope
-independently of List pages and age. It represents retained timestamp, launch
-folder and branch observations, not Git ancestry, duration or inferred work
-identity. The complete [Chart presentation contract](../design/surfaces/sessions-chart.md)
-owns Project visibility controls, overlap selectors, hover/held previews, pin
-cues, zoom/pan, labels, reduced motion and recovery. The read and preference
-contracts below define the data and persistence behind those interactions.
-List retains its ordering, pagination, source filters, pins and child disclosures.
-Chart controls do not change Session Workflow Focus or Auto Work.
+Sessions opens as a list. Its Constellation action opens a modal over the
+same page. The selected source and workspace bound both surfaces. The graph
+includes every eligible primary work Session across pages and ages, including
+disconnected and undated records. Pinning never expands its scope. Subsessions,
+including forks classified as children, and maintenance Sessions cannot supply
+points or intermediate links. The Project checkboxes affect the graph alone.
+
+Layout groups use distinct linked neighbors within a launch folder. Their
+resolution, forces, perspective and light are presentation choices. Dragging
+a group, pinning a star or releasing a position changes only the tab's view.
+These actions leave Session pins, source records, branch keys, links and
+saved Project visibility intact.
+
+Use the [Constellation design](../design/surfaces/sessions-chart.md) for
+interaction and [navigation contract](navigation-and-history.md) for return
+state. A Session can have several earlier or later neighbors. Every link is
+an inference, with a plain description of the supporting evidence. Branch
+groups remain available even where evidence is sparse. The graph does not
+inspect Git history, claim ancestry, infer task completion, call an external
+service or save suggested relationships. It has no dependency on work
+organization, analysis or workflow assignments.
 
 ## Synchronization And Session Inventory Read Models
 
 [Session Synchronization](session-ingestion.md#session-synchronization) owns collection, repair,
 source transactions and scheduling. This section owns the inventory and
-Chart read projections that consume those normalized records.
+Constellation read projections that consume those normalized records.
 
 Projects includes only working paths with at least one primary work Session in
 the selected source scope. A retained Git root, Local Context document, maintenance
@@ -192,15 +213,51 @@ The child projection carries the existing `user_message_count` beside
 source events. The detail row renders question, event, then activity date.
 Detail links retain the selected source/workspace only as return orientation.
 
-The additive Sessions Chart uses `display=chart`; `display=list` or an absent or
-unrecognized display value selects the existing paginated List. Scope repair and
-the Session-only sync redirect retain Chart state. The full Chart projection
-selects primary work metadata without pagination, age cutoff or body/source-file
-reads. `parse_timestamp` normalizes valid `started_at`/`last_event_at` to UTC;
-the latest valid value anchors the point. Only metadata-undated rows need an
-Event-time fallback. Those Session IDs are read in bounded batches of 500;
-timestamps retain the retained source-compatible parsing and UTC min/max rules, without body
-reads or a lexicographic SQL minimum. The Chart never calls activity-segment construction.
+### Constellation Read Contract
+
+`/sessions?display=constellation` and legacy `display=chart` open the same
+modal when enhancement is available. All entries render the list. Scope and
+page repair retain a requested graph entry. Opening and closing update the
+current history entry and preserve the underlying list. Links to Session detail
+carry source, workspace and page for a return through `display=constellation`.
+First-use setup takes precedence, including recovery when its script fails.
+
+`GET /api/sessions/constellation` is a lazy, local, no-store read. Unknown
+source or workspace returns 400. Unparseable or out-of-range workspace
+values return 422. A read transaction supplies the Session inventory,
+relationship evidence and scoped preference. It returns these fields.
+
+- `sessions` contains each local ID, display title, source ID, provider and
+  profile name, recorded branch, normalized folder key, name and display
+  path, first and latest observed times and their source, pin timestamp,
+  event count and `has_passages`.
+- `links` contains the `from` and `to` local IDs, `kind` (`flow` or `related`)
+  and `reasons`. Reasons include a direct handoff flag, shared branch flag,
+  up to three shared title terms, shared context and reference counts and a
+  semantic match flag. A symmetric link's stored order has no direction.
+  Optional `reasons.question` identifies the kind of question match.
+  Optional `questions` contains `from` and `to` local Event IDs. Omit the
+  object if neither side has a usable anchor. Either side can be null.
+  Emit only the importer's 64-hexadecimal-character IDs for sampled user
+  messages. On a flow B → C, an optional `separate_from` array lists the
+  local IDs A for which A → B and B → C refer to separate work in B.
+  Both links remain inspectable. Without these fields, ordinary navigation
+  and Session access still work.
+- `indexed_sessions` counts rows with usable sampled passages. Recompute
+  visible coverage after filtering. `preference` distinguishes a successful
+  read of `hidden_projects`, including a missing row or saved empty list,
+  from a failed read with `available=false`. No raw prompts, vectors,
+  native IDs, reference addresses or source-file paths are projected as
+  evidence. This is a display preference. Hiding a project removes its
+  nodes and links in the browser without changing inventory admission.
+
+Normalize the recorded launch folder lexically, expanding `~` using the
+configured home. Never resolve symlinks or merge separate worktrees by Git
+root. Missing folders without a recorded path have no shared project identity.
+Take the UTC minimum and maximum of valid `started_at` and `last_event_at`.
+Only when both are unusable, read Event times for groups of up to 500 Session
+IDs and use the same parser for their UTC bounds. Keep rows without usable
+times. No activity segments or elapsed-work estimates are needed.
 
 `GET /sessions/{id}/chart-activity` admits only an existing primary work Session
 and returns ordered timestamp occurrences, total/undated Event counts and labeled
@@ -209,40 +266,186 @@ tool argument or opaque source identity and performs no database mutation.
 An explicit activity action presents retained Event-time occurrences, undated
 counts and a separately labeled metadata-only time fallback. Points indicate
 observations, never continuous duration, inactivity or completion.
-Initial Chart metadata carries only ID, title, source cue fields, recorded
-execution path/branch, lexically normalized folder key/name/display path,
-earliest/latest valid observed time and provenance. `~` uses the local home;
-normalization never reads Git history, resolves symlinks or groups by Git root.
-Timestamp fallback continues to read only Event times when metadata is unusable.
-The template additionally projects IDs from the already-loaded complete eligible
-pin inventory; no new SQL, limit or mutation is introduced. Chart intersects these
-identities with scoped records. A static pin cue reflects any pinned member of a
-pixel aggregate; the selector and preview use the exact original member's status.
-The browser builds case-insensitive folder-name/full-path ordered bands, missing
-folder last, and stored-branch membership once per scope. Observed master/main owns
-the baseline; feature-only data has a neutral structural guide. Missing branch
-data never acquires a branch identity. Guide joins terminate at the first retained
-observation, without asserting a Git fork, merge or Session relationship.
-Guides begin at the first retained metadata observation, with Event timestamp
-fallback only when metadata is unusable.
 
-The browser constructs folder/branch membership once per scope, renders only
-viewport points and exposes all original identities in same-track pixel
-aggregates. Current observations and exact counts remain inspectable through
-the [Chart presentation contract](../design/surfaces/sessions-chart.md).
+### Constellation Evidence
 
-Camera, selection ID,
-vertical scale and List page use scope-specific version-four sessionStorage, which
-also carries visibility as a navigation fallback. Per-entry camera/selection
-restoration must not replace this scope-owned visibility fallback. The dedicated
+Each nonempty launch-folder key forms an independent comparison set. Require
+at least two Sessions. A missing branch or exact `HEAD` supplies no named
+branch evidence. A branch alone or proximity in time cannot create a link.
+
+1. Read meaningful terms from the displayed and original titles. Ignore
+   folder and filename fallback titles. For `full` Sessions use up to
+   12 sampled user messages in source order for matching. A first query
+   fetches up to 13 rows to detect longer conversations. For those, keep the
+   first and last two, plus the first user message in each of eight
+   nonoverlapping intervals of intervening Event sequence numbers.
+   An empty interval contributes nothing. Use at most 1,200 characters
+   per sampled message for matching, checking one more for truncation
+   and dropping the trailing partial word. Apply the reader's legacy Claude cleanup and
+   ignore recognized setup envelopes, quoted blocks, fenced examples
+   and excluded alternatives. These filters can miss natural phrasing.
+   The first and last two requests feed the original context count.
+   Retain up to 32 distinct terms after filtering scaffolding, routine
+   date and request language, and common words. Apply the same filter
+   to public title evidence and private context before nomination and
+   scoring. Recognize common Korean request endings on known generic
+   stems before removing particles. Ignore recognized path and URL
+   scaffolding, including host and query text. Keep a ticket key in an HTTP
+   path or a conventional branch name. Treat a compound branch such as
+   `fix/receipt_queue` as one name. Its prefix supplies no independent vote.
+   These vocabulary and address filters are heuristic.
+
+   A cut-off identifier cannot nominate a match. Count a match against
+   a complete name in the other displayed title only when the original
+   sampled request starts with the truncated title and completes the same
+   identifier there. This contributes one context term. The explanation
+   can quote only the visible prefix with an ellipsis. Other private
+   matches contribute counts only. Prefer names and less common terms
+   within the three displayed clues. Use at most 100 distinct
+   recorded reference targets from a current scan. Only user mentions
+   and successful resource reads qualify.
+   Exclude common project files. Ignore terms present in more than one fifth
+   of the folder's Sessions (threshold clamped to 5–96) and targets present
+   in more than one tenth (threshold clamped to 4–32).
+2. A request to resume a unique full Session UUID in this folder can
+   establish an explicit handoff. Inspect up to four IDs per affirmative
+   sentence and eight distinct IDs per Session. Reject known negative
+   formulations and excluded alternatives. Natural-language recognition
+   is heuristic and can miss intent.
+3. Optionally sample the [current local search publication](natural-language-search.md#optional-session-evidence).
+   Inspect the first and last 12 fragments, taking at most two distinct
+   message blocks at each end. With more than four sampled requests and
+   spare capacity, inspect the central 12 ordinals for up to two additional
+   blocks corresponding to sampled interior user messages. Reserve these
+   for question matching. Limit the per-folder sample count to a
+   shared budget of 32,768 vectors. Compare normalized vectors from
+   different body hashes at cosine similarity of at least 0.82. Missing
+   or unusable evidence leaves the remaining signals available.
+4. Use an inverted index of branch, term, target, question term and vector sign buckets
+   to nominate candidates. Bound each Session to 2,048 posting visits and
+   32 ordinary nominations. Compare the deduplicated union plus explicit
+   handoffs. Other Sessions can nominate the same Session, so it can
+   participate in more than 32 comparisons. Give a term its higher title
+   weight only when present in both displayed titles. Count a word already present in both title and
+   context inventories only once per nomination. Strong evidence ranks
+   first. Distance in observation order breaks ties.
+5. Count two points per shared title term and one per other shared term,
+   capped at three points from other terms. An ordinary match requires
+   four points, two shared targets, one target plus two points, or passage
+   similarity plus two points or one target. A shared ticket or compound
+   branch name in both titles, including a verified cut-off name, qualifies
+   with a matching branch or more than two total topic points.
+   If each title names a single unambiguous ticket, a shared uncommon
+   key also works across branches. Recognize uppercase keys such as
+   `SHOP-421` and explicitly labeled numbers such as `PR #34`. When
+   these keys differ, repeated wording alone is insufficient. Preserve
+   ordinary comparison when either names the other's ticket, a specific
+   target or another named item is shared, or a direct handoff applies.
+   Do not use this shortcut or conflict check for a list of tickets,
+   a cut-off identifier or a title that fills the term budget.
+   A shared focused branch lowers the requirement to two points, one
+   target or a passage match. Treat `main`, `master`, `develop`,
+   `development`, `trunk`, `dev` and `release` as common branch names.
+   For remaining pairs, one shared context term and a qualifying passage
+   match or a [corroborated question](#matching-questions) can use spare
+   capacity. Rank these after all ordinary and explicit matches.
+   A bucket collision alone supplies no evidence.
+6. Direct a supported flow from the earlier observed interval to the
+   later one only when they are strictly disjoint. An explicit handoff
+   points from the referenced Session to the requester unless timing
+   contradicts it or both refer back to one another. Otherwise keep
+   ambiguous links symmetric. Allow two incoming, three outgoing and two
+   undirected links per Session for ordinary evidence. Retain explicit
+   handoffs even above these limits. Skip ordinary shortcuts already
+   covered by a stronger or equally ranked two-step path before consuming
+   endpoint capacity. An incompatible turn through a multi-topic Session
+   cannot replace a direct link. The display is a bounded selection of
+   candidates.
+
+Cache derived links and coverage for the last scope in memory, partitioned
+by project. Recheck reference validity, Session metadata and import identity,
+index generation and current eligibility on each read. A changed signature
+recomputes the group. Evidence processing reads normalized local data only.
+No source file is opened by the graph.
+
+### Matching questions
+
+Track up to 32 informative terms per sampled message and their positions
+separately from the Session context count. Apply the same per-folder
+frequency limit in a separate table. A matching pair of questions can
+locate the actual text behind an independently supported link (`terms`).
+For an explicit handoff, locate the request in the receiving Session.
+The identifier alone cannot locate a question in the earlier one.
+
+Use the following cues to admit an additional candidate. Compare individual
+questions or a question and a displayed title. A title supplies a position
+only when its terms occur together in a sampled question. Repeating a
+ticketed request in a generic title cannot bypass conflicting ticket keys.
+Separate title tickets can still lead to the same specific interior ticket.
+
+- `ticket` matches one unambiguous ticket on each side. `identifier`
+  matches a compound name with another term. `branch` requires two
+  co-occurring terms and the same focused branch. `title` requires every
+  informative title term together and at least two terms found only in
+  this pair of Sessions.
+- `repeated` requires two pairs of distinct requests, at least two
+  common terms per pair, a different clue contributed by each pair and a
+  term linking the two requests on at least one side.
+- `passage` requires an interior block, a term found only in these two
+  Sessions and similarity of at least 0.82 between those two questions.
+  `closest` also requires such a term and strictly ordered observations.
+  Rank existing user passages against nominated earlier and later
+  candidates separately. Both questions must favor the opposite Session,
+  with a competing Session in at least one direction and no tie.
+  The exact question pair must be best in at least one direction with
+  similarity of at least 0.60. This is a relative comparison within
+  the sampled candidates. It supplies no probability of continuity.
+
+When both Sessions have sampled questions, ordinary context alone on a
+focused branch needs at least two shared informative terms. If all
+overlapping question pairs have competing evidence favoring other
+Sessions, omit a weak, ordered focused-branch match below four points
+without named work, a shared target, passage support or a matching ticket
+or compound identifier.
+
+Keep the turn through a Session when evidence overlaps in a question,
+including another request that brings the two clues together. When both
+sides have disjoint positions, separate the paths unless the two matched
+questions in that Session have compatible indexed passages at similarity
+of at least 0.60. Two disjoint keyed questions stay separate even then.
+An unknown position alone cannot prove a switch. All these checks are
+estimates. A missing link does not mean the task ended.
+
+### Project Visibility And Return State
+
+The entry and the scoped `localbrain:session-constellation:1:<source>:<workspace>`
+tab fallback store transient navigation, including temporary project focus,
+the Splits filter, expanded evidence, visible path batches and position
+within the activity strip. A split has at least two outgoing flows in the
+visible catalog. Search filters starting points only. A question link
+opened directly in Compare returns there. Selecting a candidate or a later
+stop first creates a Back to split action. Keep one return to the split
+with its comparison state, reading position and route-specific
+stop, even when the reader follows a date along the way. Retain the
+neighbor used to approach the selected Session and the split. Resolve
+the actual question against current links each time the view opens.
+Clear an absent arrival and drop comparison when fewer than two
+compatible exits remain. Keep project focus
+by launch folder and branch focus by folder and recorded branch. A reimport
+can change the Session that represents either group. Recheck those keys,
+saved Session IDs and split eligibility when the catalog changes.
+Scope navigation never writes a relationship or checkbox preference. Undo for a
+layout reset stays in memory for the open graph only. The legacy time-axis
+camera does not transfer to the new coordinate system. The
 `session_chart_preferences` table owns durable visibility per logical source and
 workspace scope; empty workspace scope means all workspaces. It has no cascading
 FK and stores only sorted hidden-folder keys and update time. DB state, including
 an empty all-selected list, overrides browser state. Only known keys affect the
 screen; absent hidden keys remain available when their folders return. An absent
 DB row permits migration from valid
-`localbrain:session-chart-projects:1:<source>:<workspace>` localStorage, then legacy
-tab visibility, through create-if-absent. Clear the old browser key only after DB
+`localbrain:session-chart-projects:1:<source>:<workspace>` localStorage, then
+`localbrain:session-chart:4:<source>:<workspace>` tab visibility, through
+create-if-absent. Clear the old browser key only after DB
 confirmation. Server load failure never triggers automatic migration.
 
 `PUT /sessions/chart/project-visibility` validates local same-origin access,
@@ -259,10 +462,9 @@ newest pending choice; bounded keepalive requests support navigation, while load
 failure exposes a native contextual retry and preserves in-memory use. Only confirmed
 writes are durable; abrupt closure with unconfirmed queued work is not a save receipt.
 Preference writes occur on filter changes rather than camera rendering. Browser
-storage denial keeps filtering/navigation usable in memory. Earlier valid camera time/scale/selection migrates; old-spacing Y is discarded.
-The [Chart design](../design/surfaces/sessions-chart.md) owns toolbar, scaled
-geometry, fit/endpoint behavior and bounded transient panning. Ordinary detail's
-Chart backlink adds return state only; Workflow projection/correction is unchanged.
+storage denial keeps filtering and navigation usable in memory. The
+[Constellation design](../design/surfaces/sessions-chart.md) owns geometry,
+selection, focus and retry behavior.
 
 ## Session Conversation And Identity Reading
 
@@ -287,4 +489,7 @@ Existing Claude `/subagents/` links redirect to that route, which still reads th
 
 - `crates/core/src/backend/sessions/subagents.rs`: lazy Claude Subsession compatibility discovery over the source-native `subagents/` directory
 
-- `crates/core/src/backend/sessions/mod.rs`: scoped, bounded user-selected Chart visibility in the private primary DB, independent of observations and browser camera state
+- `crates/core/src/backend/sessions/metadata.rs` owns bounded Project visibility in the private primary DB.
+- `crates/core/src/backend/sessions/constellation/` owns project-local evidence and inferred links.
+- `apps/api/src/routes/sessions.rs` serves scoped inventory and detail return links.
+- `apps/web/static/session-constellation.js` coordinates the modal, field, project filter and inspector.

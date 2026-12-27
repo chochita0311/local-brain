@@ -169,3 +169,35 @@ fn cancellation_rolls_back_the_active_source_and_keeps_completed_sources() {
     assert_eq!(sessions[0], prior[0]);
     assert_eq!(sessions[1]["source_id"], 1002);
 }
+#[test]
+fn constellation_does_not_treat_a_claude_folder_title_as_topic_evidence() {
+    use localbrain_core::backend::{search::SearchService, sessions::constellation::Constellation};
+    let f = Fixture::new();
+    for (id, branch, message) in [
+        (1, "promotions", "Cart prices"),
+        (2, "colors", "Dark theme"),
+    ] {
+        let record = json!({"type":"assistant","sessionId":format!("assistant-only-{id}"),
+            "cwd":"/shop/ledger-export","gitBranch":branch,
+            "timestamp":format!("2026-0{id}-01T00:00:00Z"),
+            "message":{"role":"assistant","content":message}});
+        fs::write(
+            f.config.claude_root.join(format!("assistant-{id}.jsonl")),
+            record.to_string(),
+        )
+        .unwrap();
+    }
+    let imported =
+        ingest::scan_claude_sessions(&f.config, false, &ScanControl::default(), &NoObservers)
+            .unwrap();
+    assert_eq!(imported["imported"], 2);
+    let search = SearchService::new(f.config.clone());
+    let graph = Constellation::default()
+        .read(&f.db, &f.config, &search, None, None)
+        .unwrap();
+    assert_eq!(graph["sessions"].as_array().unwrap().len(), 2);
+    for item in graph["sessions"].as_array().unwrap() {
+        assert_eq!(item["title"], "ledger-export");
+    }
+    assert_eq!(graph["links"], json!([]));
+}

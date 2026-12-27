@@ -3,7 +3,10 @@ use crate::backend::{clock, db, models, sources, storage::files, Config, Result}
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-use std::{collections::BTreeSet, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    path::Path,
+};
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Source {
     pub key: String,
@@ -48,6 +51,25 @@ pub fn read_sources(
     config: &Config,
     keys: Option<&BTreeSet<String>>,
 ) -> Result<(Vec<Source>, Value)> {
+    read_snapshot(config, keys, &mut BTreeMap::new())
+}
+
+// Collected in the same transaction as the inputs whose exact revisions
+// are checked by the publisher. Ingestion replaces imported_at together
+// with the messages, even for a correction with the same last event.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct SessionImport {
+    pub source: i64,
+    pub external: String,
+    pub imported: String,
+    pub root: String,
+}
+
+pub(super) fn read_snapshot(
+    config: &Config,
+    keys: Option<&BTreeSet<String>>,
+    imports: &mut BTreeMap<i64, SessionImport>,
+) -> Result<(Vec<Source>, Value)> {
     let model_cache = models::embedding_cache_root(config)?;
     let registered = sources::registered_session_roots(config)?;
     let connection = Connection::open_with_flags(
@@ -87,6 +109,15 @@ pub fn read_sources(
             empty_sessions += 1;
             continue;
         }
+        imports.insert(
+            id,
+            SessionImport {
+                source: source_id,
+                external: row["external_id"].as_str().unwrap().into(),
+                imported: row["imported_at"].as_str().unwrap().into(),
+                root: registered[&source_id].clone(),
+            },
+        );
         let first = |keys: &[&str]| {
             keys.iter()
                 .filter_map(|key| row[*key].as_str())

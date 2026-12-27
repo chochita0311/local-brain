@@ -64,10 +64,14 @@ fn url(path: &str, pairs: &[(&str, String)]) -> String {
         format!("{path}?{}", search::urlencode(pairs))
     }
 }
+fn graph_entry(request: &RequestContext) -> bool {
+    matches!(request.parameter("display"), "chart" | "constellation")
+}
+
 fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -> Result<Response> {
     let projects_page = request.path == "/projects";
-    let display = if !projects_page && request.parameter("display") == "chart" {
-        "chart"
+    let display = if !projects_page && graph_entry(request) {
+        "constellation"
     } else {
         "list"
     };
@@ -96,8 +100,8 @@ fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
             || db::row(conn, "SELECT 1 FROM workspaces WHERE id=?", [workspace])?.is_some();
         if !valid_source || !valid_workspace {
             let mut pairs = vec![];
-            if display == "chart" {
-                pairs.push(("display", "chart".into()));
+            if display == "constellation" {
+                pairs.push(("display", display.into()));
             }
             if valid_source && source != "all" {
                 pairs.push(("source", source.clone()));
@@ -118,8 +122,8 @@ fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
             && (requested.is_none_or(|page| page <= 0) || requested != page["page"].as_i64())
         {
             let mut pairs = vec![("page", page["page"].to_string())];
-            if display == "chart" {
-                pairs.push(("display", "chart".into()));
+            if display == "constellation" {
+                pairs.push(("display", display.into()));
             }
             if let Some(selected) = selected {
                 pairs.push(("source", selected.into()));
@@ -130,29 +134,6 @@ fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
             return Ok((Value::Null, Some(url("/sessions", &pairs))));
         }
         let pinned = sessions::list_all_pinned_sessions(conn)?;
-        let mut preference = json!({"hidden_projects":null,"available":true});
-        if display == "chart" {
-            match sessions::get_project_visibility(conn, &source, workspace) {
-                Ok(hidden) => preference["hidden_projects"] = json!(hidden),
-                Err(_) => preference["available"] = json!(false),
-            }
-        }
-        let mut chart = if display == "chart" {
-            sessions::session_chart_inventory(conn, &state.config, selected, workspace)?
-        } else {
-            vec![]
-        };
-        let metadata = profiles::profile_map(conn)?;
-        for item in &mut chart {
-            let key = item["source_id"].to_string();
-            let profile = metadata.get(&key);
-            item["color"] = profile
-                .map(|profile| profile["color"].clone())
-                .unwrap_or_else(|| json!("gray"));
-            if let Some(profile) = profile {
-                item["source_id"] = profile["id"].clone();
-            }
-        }
         let label = selected
             .and_then(|selected| {
                 scopes.iter().find(|scope| {
@@ -167,7 +148,7 @@ fn inventory(state: &AppState, request: &RequestContext, _: &Params, _: &[u8]) -
             .count();
         let sync = request.parameter("sync");
         Ok((
-            json!({"active_page":"sessions","selected_inventory":if projects_page{"projects"}else{"sessions"},"selected_display":display,"chart_project_preference":preference,"chart_sessions":chart,"page_title":if projects_page{"Projects"}else{"Sessions"},"selected_source":source,"selected_source_label":label,"selected_workspace":workspace,"stats":dashboard::dashboard_stats(conn,selected)?,"sessions":page["items"],"pagination":page,"pinned_sessions":pinned,"pinned_session_groups":sessions::group_pinned_sessions(&pinned,&state.config),"sources":dashboard::source_inventory(conn)?,"session_source_scopes":scopes,"projects":projects,"project_count":projects.len(),"missing_count":missing,"sync_outcome":(["complete","partial","failed"].contains(&sync).then_some(sync))}),
+            json!({"active_page":"sessions","selected_inventory":if projects_page{"projects"}else{"sessions"},"page_title":if projects_page{"Projects"}else{"Sessions"},"selected_source":source,"selected_source_label":label,"selected_workspace":workspace,"stats":dashboard::dashboard_stats(conn,selected)?,"sessions":page["items"],"pagination":page,"pinned_sessions":pinned,"pinned_session_groups":sessions::group_pinned_sessions(&pinned,&state.config),"sources":dashboard::source_inventory(conn)?,"session_source_scopes":scopes,"projects":projects,"project_count":projects.len(),"missing_count":missing,"sync_outcome":(["complete","partial","failed"].contains(&sync).then_some(sync))}),
             None,
         ))
     })?;
@@ -215,8 +196,8 @@ fn show(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -
             .ok_or_else(|| BackendError::not_found("Session not found"))?;
         let (source, workspace, navigation) = navigation(conn, request)?;
         let mut list = format!("/sessions{navigation}");
-        if request.parameter("display") == "chart" {
-            let mut pairs = vec![("display", "chart".into())];
+        if graph_entry(request) {
+            let mut pairs = vec![("display", "constellation".into())];
             if source != "all" {
                 pairs.push(("source", source.clone()));
             }
@@ -311,7 +292,12 @@ fn conversation_questions(events: &[Value]) -> Vec<Value> {
 }
 /// The next messages of a Session conversation as HTML. `until` names a message id the reader
 /// needs (a question-list target); the response then extends through that message.
-fn conversation(state: &AppState, request: &RequestContext, params: &Params, _: &[u8]) -> Result<Response> {
+fn conversation(
+    state: &AppState,
+    request: &RequestContext,
+    params: &Params,
+    _: &[u8],
+) -> Result<Response> {
     let id = identifier(params, "session_id")?;
     let offset = query(request, "offset", "0");
     let offset = offset
@@ -325,7 +311,10 @@ fn conversation(state: &AppState, request: &RequestContext, params: &Params, _: 
         let start = offset.min(all.len());
         let mut end = (start + CONVERSATION_PAGE).min(all.len());
         if !until.is_empty() {
-            if let Some(index) = all.iter().position(|event| event["id"].as_str() == Some(until.as_str())) {
+            if let Some(index) = all
+                .iter()
+                .position(|event| event["id"].as_str() == Some(until.as_str()))
+            {
                 end = end.max(index + 1);
             }
         }
@@ -550,6 +539,55 @@ fn title(
         destination.split('#').next().unwrap()
     )))
 }
+fn validate_graph_scope(
+    conn: &rusqlite::Connection,
+    source: &str,
+    workspace: Option<i64>,
+) -> Result<()> {
+    if source != "all"
+        && !sessions::session_source_scopes(conn)?
+            .iter()
+            .any(|item| item["id"].as_i64().map(|id| id.to_string()).as_deref() == Some(source))
+    {
+        return Err(BackendError::invalid("scope", "Invalid source scope"));
+    }
+    if workspace.is_some()
+        && db::row(conn, "SELECT 1 FROM workspaces WHERE id=?", [workspace])?.is_none()
+    {
+        return Err(BackendError::invalid("scope", "Invalid workspace scope"));
+    }
+    Ok(())
+}
+
+fn constellation(
+    state: &AppState,
+    request: &RequestContext,
+    _: &Params,
+    _: &[u8],
+) -> Result<Response> {
+    let source = profiles::canonical_source_id(&query(request, "source", "all"));
+    let workspace = workspace(request)?;
+    let payload = database(&state.config, false, |conn| {
+        // Rows, evidence and preferences share a consistent read snapshot.
+        conn.execute_batch("BEGIN")?;
+        validate_graph_scope(conn, &source, workspace)?;
+        let selected = (source != "all").then_some(source.as_str());
+        let mut graph = state.services.constellation.read(
+            conn,
+            &state.config,
+            &state.services.search,
+            selected,
+            workspace,
+        )?;
+        graph["preference"] = match sessions::get_project_visibility(conn, &source, workspace) {
+            Ok(hidden) => json!({"hidden_projects":hidden,"available":true}),
+            Err(_) => json!({"hidden_projects":null,"available":false}),
+        };
+        Ok(graph)
+    })?;
+    json_response(payload)
+}
+
 fn visibility(
     state: &AppState,
     request: &RequestContext,
@@ -579,18 +617,7 @@ fn visibility(
     let source = profiles::canonical_source_id(&query(request, "source", "all"));
     let workspace = workspace(request)?;
     let hidden = database(&state.config, true, |conn| {
-        if source != "all"
-            && !sessions::session_source_scopes(conn)?.iter().any(|item| {
-                item["id"].as_i64().map(|id| id.to_string()).as_deref() == Some(&source)
-            })
-        {
-            return Err(BackendError::invalid("scope", "Invalid source scope"));
-        }
-        if workspace.is_some()
-            && db::row(conn, "SELECT 1 FROM workspaces WHERE id=?", [workspace])?.is_none()
-        {
-            return Err(BackendError::invalid("scope", "Invalid workspace scope"));
-        }
+        validate_graph_scope(conn, &source, workspace)?;
         sessions::set_project_visibility(conn, &source, workspace, &json!(keys), missing)
     })
     .map_err(|error| {
@@ -614,6 +641,7 @@ pub fn install(mut router: Router<AppState>) -> Router<AppState> {
     for (path, handler) in [
         ("/sessions", inventory as super::Handler),
         ("/projects", inventory),
+        ("/api/sessions/constellation", constellation),
         ("/sessions/{session_id}", show),
         ("/sessions/{session_id}/chart-activity", activity),
         ("/sessions/{session_id}/conversation", conversation),

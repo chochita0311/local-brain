@@ -73,10 +73,18 @@ pub const SESSION_CHART_INVENTORY: &str = r#"
 SELECT sessions.id, sessions.source_id, COALESCE(sessions.display_title, sessions.title) AS title, sessions.started_at,
        sessions.last_event_at, sessions.cwd_raw, sessions.git_branch,
         sources.provider_kind,
-       sources.name AS source_name
+       sources.name AS source_name {evidence}
 FROM sessions JOIN sources ON sources.id = sessions.source_id
 WHERE {where}
 ORDER BY sessions.id
+"#;
+
+pub const CONSTELLATION_INPUTS: &str = r#"
+    , sessions.title AS original_title, sessions.external_id, sessions.imported_at,
+      sessions.index_policy, sources.root_path, sessions.event_count, sessions.source_path,
+      EXISTS(SELECT 1 FROM activity_events WHERE session_id=sessions.id) AS has_events,
+      (SELECT pinned_at FROM session_pins WHERE session_id=sessions.id) AS pinned_at,
+      (SELECT updated_at FROM session_reference_scans WHERE session_id=sessions.id) AS scan_stamp
 "#;
 
 pub const SESSION_CHART_ACTIVITY_0: &str = r#"

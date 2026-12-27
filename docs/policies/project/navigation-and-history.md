@@ -52,8 +52,22 @@ A namespaced opaque marker is merged with existing feature-owned `history.state`
 Bounded metadata in `sessionStorage` stores URLs, numeric window/marked-pane scroll
 and feature view coordinates/selection. It contains no page-body snapshots and
 creates no DB record, source registration, model operation, sync or telemetry.
-Filters and selected documents remain URL-owned; Chart global visibility remains
-DB/scoped-preference-owned, while per-entry camera/selection is separate.
+Inventory filters and selected documents remain URL-owned. Sessions preserves
+the loaded source, workspace and page across the Projects tab. Opening and
+closing Constellation replaces the current URL's `display` value in place.
+Opening a conversation creates a normal detail entry. Per-entry navigation
+retains the scoped pan, zoom, 3D orientation, reading controls, star
+placements, selection, branch, temporary project focus, explorer tab, bounded
+local search text and inspector scroll offset. Keep comparison and one
+return to the source split in that same entry, including the chosen arm
+for a shared destination. A date detour keeps that return. A direct jump
+from the split's date strip can return to the same date button. Restore
+the Explore panel on entry. Store final
+placements by Session ID, including fixed positions and offsets relative
+to the computed layout. Exclude intermediate drag and spring frames.
+An explicit detail backlink can use
+the latest same-tab state for this scope. The DB owns Project visibility
+separately. See [Sessions](sessions.md#constellation-behavior).
 
 Capture outgoing state before replacing the DOM; restore only after the target
 view settles, including asynchronous initial layout. Initial pageshow must not
@@ -74,7 +88,7 @@ predecessors disable the custom Back utility rather than guessing a target.
   history/render integration, with native History fallback if controller fails.
 - Schema, Atlassian, Workflow and Affinity controllers use the same marker-aware
   history methods while retaining their renderers, URL and feature state.
-- `session-chart.js`: entry camera/selection, preserving global visibility meaning.
+- `session-constellation.js` restores the graph view independently of Project visibility.
 - `base.html` / shared styles: stable disabled/available Back slot and search.
 - Marked pane attributes belong to Context/Document templates; bodies/filters are
   still rendered by their existing server owners, including their existing local

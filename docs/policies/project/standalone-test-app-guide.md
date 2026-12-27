@@ -24,11 +24,15 @@ its recipient requirements differ from a source builder's tool prerequisites.
   material; model initialization and search need additional memory. This artifact
   does not guarantee every Apple Silicon memory configuration or large-data
   performance.
-- The packaged app provides Sessions list, Chart, pins, detail and subsessions;
-  Sessions Dashboard; Local Contexts; search; Terminal with folder groups/tabs/max4 panes; settings; first-use setup; and bundled
-  Docs. It excludes the top-level Dashboard/learning, Workstreams, Auto Work,
-  Atlassian, Insights, Session workflow and Schema. Development web keeps its
-  other routes; user settings cannot enable those features in the test app.
+- A test app built from this source includes the Sessions list, Constellation,
+  pins, detail and subsessions, Sessions Dashboard, Local Contexts, search,
+  Terminal with folder groups, tabs and up to four panes, settings, first-use
+  setup and bundled Docs. An earlier ZIP may still show Chart. Check the
+  build information and the Sessions screen in the app you received.
+  The test edition excludes the top-level Dashboard and learning,
+  Workstreams, Auto Work, Atlassian, Insights, Session workflow and Schema.
+  Development web keeps its other routes. User settings cannot enable those
+  features in the test app.
 
 This artifact is an **internal, ad-hoc signed test build without Apple
 notarization**. Its first-launch procedure and local checks do not establish the

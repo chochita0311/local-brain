@@ -1,0 +1,75 @@
+<dialog class="constellation" id="session-constellation" aria-labelledby="constellation-title"
+        data-source="{{ selected_source }}" data-workspace="{{ selected_workspace if selected_workspace is not none else '' }}"
+        data-list-page="{{ pagination.page }}">
+  <header class="constellation-header">
+    <div class="constellation-heading">
+      <h2 id="constellation-title">Constellation</h2>
+      <span data-summary aria-live="polite"></span>
+    </div>
+    <details class="constellation-projects" data-projects>
+      <summary aria-label="Filter projects">{{ icon('folder_open') }}<span>Projects</span> <span data-project-count></span>{{ icon('chevron_left', 'constellation-caret') }}</summary>
+      <div class="constellation-menu">
+        <input type="search" placeholder="Find a project" aria-label="Find a project" maxlength="120" data-project-search>
+        <label class="constellation-all"><input type="checkbox" data-project-all> All projects</label>
+        <div data-project-options></div>
+      </div>
+    </details>
+    <div class="constellation-camera" role="group" aria-label="Graph zoom">
+      <button type="button" class="shell-icon-button" data-zoom="-1" aria-label="Zoom out">−</button>
+      <output data-zoom-level aria-label="Zoom">100%</output>
+      <button type="button" class="shell-icon-button" data-zoom="1" aria-label="Zoom in">+</button>
+      <button type="button" class="shell-icon-button" data-fit aria-label="Fit graph">Fit</button>
+      <button type="button" class="shell-icon-button" data-reset-layout disabled
+              title="Restore layout forces, all positions, rotation and zoom">Reset layout</button>
+    </div>
+    <button class="shell-icon-button constellation-close" type="button" data-close aria-label="Close Constellation" autofocus>{{ icon('close') }}</button>
+  </header>
+  <div class="constellation-notice" role="alert" data-preference-error hidden>
+    <span></span><button type="button" class="text-button"></button>
+  </div>
+  <div class="constellation-body">
+    <section class="constellation-scene" aria-label="Session map">
+      <div class="constellation-tools" role="group" aria-label="Space controls">
+        <button type="button" data-turn="orbit" aria-pressed="false" title="Orbit in 3D · Shift + drag or arrow keys">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" opacity=".5"/>
+            <line x1="12" y1="12" x2="21" y2="12"/><line x1="12" y1="12" x2="12" y2="3"/>
+            <line x1="12" y1="12" x2="12" y2="12" stroke-width="3" stroke-linecap="round"/>
+          </svg>Orbit
+        </button>
+        <button type="button" data-turn="roll" aria-pressed="false" title="Rotate on the screen · Shift + Alt + drag empty space or use arrow keys">Roll</button>
+        <button type="button" data-quarter title="Turn 90° clockwise · Shift + click to reverse" aria-label="Turn 90 degrees clockwise, Shift to reverse">90°</button>
+        <button type="button" data-front title="Return to front and fit the field">Front</button>
+        <span data-angle aria-label="Orientation"></span>
+        <span data-gesture-hint>Shift + drag to orbit</span>
+      </div>
+      <div class="constellation-field" data-field>
+        <canvas tabindex="0" aria-label="Session constellation. Drag a star to move it. Shift and drag to orbit. Drag space or use arrows to pan. Plus and minus zoom, zero fits. With a session selected, Shift and arrows pin and move its star. Shift and Delete releases it. Explore lists all sessions."></canvas>
+        <div class="constellation-tooltip" data-hover hidden></div>
+        <div class="constellation-state" role="status" data-state>
+          <span>Loading sessions…</span>
+          <button class="secondary-button" data-recover type="button" hidden></button>
+        </div>
+        <div class="constellation-legend" aria-hidden="true">
+          <span><i></i><span data-flow-label>Estimated flow</span></span><span data-related-label><i></i>Related</span>
+        </div>
+      </div>
+      <div class="constellation-trace" data-trace hidden></div>
+    </section>
+    <aside class="constellation-explorer" aria-label="Session explorer">
+      <div class="constellation-switch" role="group" aria-label="Inspector mode">
+        <button type="button" data-explore aria-controls="constellation-browser" aria-pressed="true">{{ icon('account_tree') }}Explore</button>
+        <button type="button" data-adjust aria-controls="constellation-settings" aria-pressed="false">{{ icon('tune') }}Adjust</button>
+      </div>
+      <div class="constellation-browser" id="constellation-browser">
+        <div class="constellation-search">
+          {{ icon('manage_search') }}
+          <input type="search" placeholder="Find a branch or session" maxlength="120" data-search aria-label="Find a branch or session">
+        </div>
+        <div class="constellation-inspector" data-inspector></div>
+        <div class="constellation-coverage" data-coverage></div>
+      </div>
+      <div class="constellation-settings" id="constellation-settings" data-settings hidden></div>
+    </aside>
+  </div>
+</dialog>

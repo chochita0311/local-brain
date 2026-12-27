@@ -173,10 +173,29 @@ pub fn session_chart_inventory(
     source: Option<&str>,
     workspace: Option<i64>,
 ) -> Result<Vec<Value>> {
+    graph_inventory(conn, config, source, workspace, false)
+}
+
+pub(super) fn graph_inventory(
+    conn: &Connection,
+    config: &Config,
+    source: Option<&str>,
+    workspace: Option<i64>,
+    evidence: bool,
+) -> Result<Vec<Value>> {
     let (conditions, args) = scope(source, workspace, false);
     let mut items = db::rows(
         conn,
-        &sql::SESSION_CHART_INVENTORY.replace("{where}", &conditions),
+        &sql::SESSION_CHART_INVENTORY
+            .replace("{where}", &conditions)
+            .replace(
+                "{evidence}",
+                if evidence {
+                    sql::CONSTELLATION_INPUTS
+                } else {
+                    ""
+                },
+            ),
         params_from_iter(args),
     )?;
     let home = config.home_dir.to_string_lossy();
@@ -337,13 +356,7 @@ pub fn session_events(conn: &Connection, id: i64, limit: i64) -> Result<Vec<Valu
 /// envelope rules; the stored rows stay as they were.
 pub fn session_conversation_events(conn: &Connection, id: i64) -> Result<Vec<Value>> {
     let mut events = db::rows(conn, sql::SESSION_CONVERSATION_EVENTS, [id])?;
-    let stale = db::row(conn, sql::SESSION_PARSE_REVISION, [id])?.is_some_and(|row| {
-        row["provider_kind"] == "claude"
-            && row["revision"]
-                .as_i64()
-                .is_none_or(|revision| revision < ingest::CLAUDE_SESSION_REVISION)
-    });
-    if stale {
+    if has_legacy_claude_text(conn, id)? {
         events.retain_mut(|event| {
             if event["role"] != "user" {
                 return true;
@@ -359,6 +372,17 @@ pub fn session_conversation_events(conn: &Connection, id: i64) -> Result<Vec<Val
         });
     }
     Ok(events)
+}
+
+pub(super) fn has_legacy_claude_text(conn: &Connection, id: i64) -> Result<bool> {
+    Ok(
+        db::row(conn, sql::SESSION_PARSE_REVISION, [id])?.is_some_and(|row| {
+            row["provider_kind"] == "claude"
+                && row["revision"]
+                    .as_i64()
+                    .is_none_or(|revision| revision < ingest::CLAUDE_SESSION_REVISION)
+        }),
+    )
 }
 pub fn session_parent(conn: &Connection, id: i64) -> Result<Option<Value>> {
     db::row(conn, sql::SESSION_PARENT, [id])

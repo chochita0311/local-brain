@@ -7,6 +7,7 @@ pub mod molecules;
 pub mod presentation;
 pub mod retrieval;
 mod service;
+pub(crate) mod session_evidence;
 pub mod source;
 mod unicode_patterns;
 use crate::backend::{BackendError, Result};

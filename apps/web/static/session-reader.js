@@ -9,7 +9,7 @@
   const FILL_LIMIT = 1000;
   const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const more = () => timeline.querySelector("[data-conversation-more]");
-  let loading = null;
+  let loading = null, destination = null;
   // One speaker's messages within the same minute read as one run: the first keeps its header, the rest
   // hide theirs from view (assistive technology still reads each) and lose the hairline between them.
   const groupRuns = () => {
@@ -25,7 +25,7 @@
   groupRuns();
 
   function load(until = "") {
-    if (loading) return loading.then(() => (until && !document.getElementById(until) ? load(until) : true));
+    if (loading) return loading.then(loaded => loaded && until && !document.getElementById(until) ? load(until) : loaded);
     const sentinel = more();
     if (!sentinel) return Promise.resolve(false);
     const url = new URL(sentinel.dataset.url, location.href);
@@ -67,10 +67,14 @@
   }
 
   timeline.addEventListener("click", (event) => {
-    if (event.target.closest("[data-conversation-retry]")) load().then((loaded) => { if (loaded) idle(fill); });
+    if (!event.target.closest("[data-conversation-retry]")) return;
+    const retry = destination ? choose(destination.id, destination.start) : load();
+    retry.then(() => idle(fill));
   });
+  // Background paging must not consume a failed jump before Retry.
+  const awaitingRetry = () => !!timeline.querySelector("[data-conversation-retry]:not([hidden])");
   const watcher = "IntersectionObserver" in window
-    ? new IntersectionObserver((entries) => { if (entries.some((entry) => entry.isIntersecting)) load(); }, { rootMargin: "1200px 0px" })
+    ? new IntersectionObserver((entries) => { if (!awaitingRetry() && entries.some((entry) => entry.isIntersecting)) load(); }, { rootMargin: "1200px 0px" })
     : null;
   function watch() {
     const sentinel = more();
@@ -79,43 +83,49 @@
   watch();
   const idle = (callback) => ("requestIdleCallback" in window ? requestIdleCallback(callback, { timeout: 500 }) : setTimeout(callback, 50));
   const fill = () => {
-    if (!more() || timeline.querySelectorAll(".event-row").length >= FILL_LIMIT) return;
+    if (!more() || awaitingRetry() || timeline.querySelectorAll(".event-row").length >= FILL_LIMIT) return;
     load().then((loaded) => { if (loaded) idle(fill); });
   };
   idle(fill);
 
   // Locating a message: scroll it under the sticky header and outline it briefly so the eye lands on it.
-  async function locate(id) {
+  async function locate(id, start) {
+    const request = { id, start };
+    destination = request;
     if (!document.getElementById(id)) await load(id);
+    if (destination !== request) return;
     const target = document.getElementById(id);
-    if (!target) return;
+    if (!target) {
+      if (awaitingRetry()) more().scrollIntoView({ block: "nearest" });
+      else destination = null;
+      return;
+    }
     // A target at the current end of the page cannot reach the top; load what follows it first.
     const below = () => document.documentElement.scrollHeight - (target.getBoundingClientRect().top + window.scrollY);
     while (more() && below() < window.innerHeight) {
       if (!(await load())) break;
     }
-    // Nearby targets glide; a far jump is immediate so the motion never reads as waiting.
-    const far = Math.abs(target.getBoundingClientRect().top) > window.innerHeight * 2;
+    if (destination !== request) return;
+    destination = null;
+    // Bringing Retry into view can make a long jump look like a nearby
+    // one. Keep the original distance as well as the remaining distance.
+    const top = target.getBoundingClientRect().top;
+    const far = Math.max(Math.abs(top), Math.abs(top + window.scrollY - start)) > window.innerHeight * 2;
     target.scrollIntoView({ behavior: reduced() || far ? "auto" : "smooth", block: "start" });
-    target.classList.remove("is-located");
+    timeline.querySelector(".is-located")?.classList.remove("is-located");
     void target.offsetWidth;
     target.classList.add("is-located");
-    target.addEventListener("animationend", () => target.classList.remove("is-located"), { once: true });
-    history.replaceState(history.state, "", "#" + id);
-  }
-  if (location.hash.startsWith("#event-") && !document.getElementById(location.hash.slice(1))) {
-    locate(decodeURIComponent(location.hash.slice(1)));
+    if (location.hash !== "#" + id) (window.LocalBrainNavigation || history).replaceState(history.state, "", "#" + id);
   }
 
   const nav = document.querySelector("[data-reader-jumps]");
-  if (!nav) return;
-  const list = nav.querySelector(".reader-jump-list");
-  const links = [...nav.querySelectorAll("a[data-reader-jump]")];
+  const list = nav?.querySelector(".reader-jump-list");
+  const links = nav ? [...nav.querySelectorAll("a[data-reader-jump]")] : [];
   let current = null;
   let frame = 0;
-  // A question chosen in the list stays the current one while the page travels to it and until the reader
-  // scrolls on their own: a short question followed closely by the next would otherwise hand the mark to
-  // the next one as soon as both pass the reading line.
+  // A link from another page and an explicit choice in Questions own the
+  // same position. A short conversation can show its last message on
+  // arrival even when the reader requested a question in the middle.
   let chosen = null, settling = false, settledAt = null, settleTimer = 0;
   const offset = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--shell-sticky-offset")) || 0;
 
@@ -131,7 +141,7 @@
     }
   };
   const mark = () => {
-    if (chosen) return show(chosen);
+    if (chosen || !links.length) return;
     // The current question is the last loaded one whose start has passed a reading line near the top;
     // at the end of a fully loaded page it is the last question in view.
     const end = !more() && window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
@@ -144,23 +154,39 @@
     }
     show(active);
   };
-  // The page has settled on the chosen question once its scroll pauses; moving on from there hands the
-  // mark back to the reading line.
+  const release = () => {
+    chosen = null;
+    timeline.querySelector(".is-located")?.classList.remove("is-located");
+  };
+  // A reader can interrupt a smooth jump before it settles. Only keep
+  // the choice if the page actually stopped at that question.
   const settle = () => {
     settling = true;
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(() => { settling = false; settledAt = window.scrollY; }, 160);
+    settleTimer = setTimeout(() => {
+      settling = false;
+      settledAt = window.scrollY;
+      const box = document.getElementById(chosen.dataset.readerJump)?.getBoundingClientRect();
+      if (!box || box.bottom <= offset() || box.top >= window.innerHeight) {
+        release();
+        mark();
+      }
+    }, 160);
   };
-  nav.addEventListener("click", (event) => {
-    const link = event.target.closest("a[data-reader-jump]");
-    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    event.preventDefault();
-    chosen = link;
+  async function choose(id, start = window.scrollY) {
+    chosen = links.find(link => link.dataset.readerJump === id);
     settling = false;
     settledAt = null;
     clearTimeout(settleTimer);
-    show(link);
-    locate(link.dataset.readerJump).then(settle);
+    show(chosen);
+    await locate(id, start);
+    if (chosen?.dataset.readerJump === id) settle();
+  }
+  nav?.addEventListener("click", (event) => {
+    const link = event.target.closest("a[data-reader-jump]");
+    if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    choose(link.dataset.readerJump);
   });
   const schedule = () => {
     cancelAnimationFrame(frame);
@@ -168,10 +194,16 @@
   };
   window.addEventListener("scroll", () => {
     if (chosen && settling) settle();
-    else if (chosen && settledAt !== null && Math.abs(window.scrollY - settledAt) > 2) chosen = null;
+    else if (chosen && settledAt !== null && Math.abs(window.scrollY - settledAt) > 2) release();
     schedule();
   }, { passive: true });
   window.addEventListener("resize", schedule);
+  if (location.hash.startsWith("#event-")) {
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); }
+    catch { /* A malformed fragment has no message to locate. */ }
+    if (id) choose(id);
+  }
   mark();
 })();
 

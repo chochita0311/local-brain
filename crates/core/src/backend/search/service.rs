@@ -20,6 +20,7 @@ struct State {
     requested: bool,
     error: Option<String>,
     had_index: bool,
+    session_index: Option<Arc<super::session_evidence::Publication>>,
     force_at: Option<index::FileStamp>,
     last_stamp: Option<(DatabaseStamp, String)>,
 }
@@ -288,6 +289,12 @@ impl SearchService {
             self.inner.engine(&cancel)?.1.evidence(rowid, generation)
         })
     }
+    /// A read may use a generation already verified by the normal search
+    /// worker. Opening Sessions never installs, starts or queries a model.
+    pub(crate) fn session_evidence(&self) -> Option<super::session_evidence::Reader> {
+        let publication = lock(&self.inner.state).session_index.clone()?;
+        super::session_evidence::Reader::open(&self.inner.config, publication).ok()
+    }
     pub fn refresh_after_scan(config: &Config, cancel: &Cancellation) -> Result<Option<Value>> {
         let (settings, profile) = index::read_settings(config)?;
         if settings["enabled"] != true {
@@ -295,15 +302,18 @@ impl SearchService {
         }
         let writer = index::writer(config)?;
         let encoder = NativeEncoder::for_index(config, profile, cancel)?;
-        Ok(Some(index::prepare_locked(
-            config,
-            &encoder,
-            profile,
-            cancel,
-            false,
-            &mut |_| {},
-            &writer,
-        )?))
+        Ok(Some(
+            index::prepare_locked(
+                config,
+                &encoder,
+                profile,
+                cancel,
+                false,
+                &mut |_| {},
+                &writer,
+            )?
+            .0,
+        ))
     }
 }
 impl Drop for SearchService {
@@ -341,7 +351,7 @@ fn watch(inner: Arc<Inner>) {
                 let force = lock(&inner.state)
                     .force_at
                     .is_some_and(|stamp| Some(stamp) == index::published_stamp(&inner.config));
-                let prepared = index::prepare_locked(
+                let (prepared, imports) = index::prepare_locked(
                     &inner.config,
                     encoder.as_ref(),
                     profile,
@@ -350,6 +360,13 @@ fn watch(inner: Arc<Inner>) {
                     &mut |_| {},
                     &writer,
                 )?;
+                let publication = super::session_evidence::Publication::capture(
+                    &inner.config,
+                    encoder.as_ref(),
+                    profile,
+                    imports,
+                );
+                lock(&inner.state).session_index = publication.map(Arc::new);
                 drop(writer);
                 if prepared["parents"].as_u64().unwrap_or(0) > 0
                     && !inner.cancel.load(Ordering::Acquire)

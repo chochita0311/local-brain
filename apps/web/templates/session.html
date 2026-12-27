@@ -20,7 +20,7 @@
         <nav class="detail-backlinks" aria-label="Session navigation">
           {% if search_return %}<a class="back-link" href="{{ search_return }}">{{ icon('chevron_left') }}Back to search results</a>{% endif %}
           {% if parent %}<a class="back-link" href="{{ parent_url | default('/sessions/' ~ parent.id) }}">{{ icon('chevron_left') }}Back to parent Session</a>{% endif %}
-          <a class="back-link" href="{{ session_list_url | default('/sessions') }}">{{ icon('chevron_left') }}Sessions {{ 'chart' if request.query_params.get('display') == 'chart' else 'list' }}</a>
+          <a class="back-link" href="{{ session_list_url | default('/sessions') }}">{{ icon('chevron_left') }}{{ 'Constellation' if request.query_params.get('display') in ['chart', 'constellation'] else 'Sessions list' }}</a>
         </nav>
         {% if not parent and session.session_role == 'primary' %}
           <div class="session-heading-action">

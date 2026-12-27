@@ -77,55 +77,32 @@ Lesson reading uses the native detail family, keeping question, personal
 response, explanation and evidence distinguishable without scores or streaks.
 This extends the existing typography, neutral surfaces and restrained accent.
 
-### Sessions Chart Exploration
+### Session Constellation
 
-The **Chochita Archive / Andromeda collection**
-contributes spatial point/card exploration, selection focus and camera interaction.
-The owner's **Obsidian Graph view** reference contributes the feeling of tension
-when pulling a point. Both are interaction references within LocalBrain's existing
-creative direction: the shell, typography, palette and source cues remain native.
-No star background, decorative links, note relationships, persistent free layout,
-Obsidian styling or inferred work grouping is imported.
+The owner uses the list for everyday reading. A single Constellation action
+opens a large dialog for finding where work continued after a long break.
+Keep the list, its position and the familiar Projects switch behind the dialog.
 
-Recorded time supplies horizontal structure. Recorded-folder Project bands and
-Git-like branch guides replace an irregular field: stored branch names and first
-Session observations own the structure, while exact `HEAD` remains original
-metadata rather than a named branch. Folders with only HEAD/missing values use one
-line without an empty baseline; mixed named-branch folders keep those values on
-one unassigned track. No actual Git ancestry or work inference is imported.
-Tension is small, transient, bounded and local to one track around fixed homes and
-recorded time anchors, with spring return.
+Use the interactive Graph Atlas Space reader as the reference. Each real
+Session has a luminous core. Colored halos gather around linked groups,
+with dimmer distant points and softer light behind the field. The field
+keeps thin links, names on dotted leaders and direct drag and turn controls.
+Keep the dialog frame and Explore and Adjust panels in the host theme.
 
-Compact tracks and a whole-diagram overview use native checkbox Project
-visibility. Footer annotations are omitted. The camera offers light resistance
-near recorded date ends; overview keeps Project and branch names scaled with
-their rows, suppresses crowded Session titles and returns to reading scale on
-selection. These controls explore retained observations; they create no new
-relationships or work classification.
+Start from the recorded folders and branches. Inspecting a path keeps the
+stars in place. Pulling a star, moving a group and turning the view let
+someone separate crowded branches while keeping the connections intact.
+Movement follows an explicit action and settles. Avoid decorative stars
+and idle motion.
 
-Project filtering occupies the toolbar's date-navigation position. Directional
-and date controls are omitted while drag, keys, zoom, fit and focus remain.
-Confirmed Project choices persist across browser close in LocalBrain's private DB
-and are shared across browsers; camera state remains local to the tab. The canvas
-uses balanced end insets around centered source targets, visible-project endpoint
-anchoring and more resisted travel before spring return, retaining compact branch
-geometry. Only a genuine preference failure introduces contextual recovery copy.
-Existing pinned Sessions keep the established pin shape; no halo, ring or second
-hue marks pin state, and source cues are not recolored or pulsed. Two-segment
-List/Chart omits a divider; the source header uses Dashboard separators and `All`.
-
-Independent time zoom compresses history without shrinking Project and branch
-spacing. The modifier gesture keeps the pointer's time and vertical orientation
-stable; whole-chart controls retain overview behavior.
-
-Temporary descriptions support inspecting a point before selection. A stronger
-native information surface and border make hover apparent while source and pin
-cues keep their meanings. Clicking holds a description; repeating the click or
-choosing empty canvas releases it. A separate temporary card leaves an already
-held description in place, including on narrow screens. The node and description
-share a continuous hover passage so moving into the card is stable. Reading stays
-temporary and local; leaving its pointer/focus ownership closes it after a short
-grace. These point/card interactions introduce no new visual language.
+Highlight the selected Session in gold and its path links in cyan. Keep
+the other stars in their branch colors and luminous at overview scale.
+Show the next conversation and reachable ends together on each branch.
+Keep activity dates within reach below the field. Explain the evidence beside
+each neighbor and make it easy to open the original conversation. Show uncertain
+direction separately. The inspector also provides a way to find work with no
+connection, no branch name or no timestamp. The layout alone implies no
+relationship, Git ancestry, elapsed work or completion.
 
 ## Creative North Star
 

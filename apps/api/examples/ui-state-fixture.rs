@@ -14,6 +14,70 @@ use localbrain_core::backend::{
 use serde_json::json;
 use std::{fs, os::unix::fs::DirBuilderExt, path::PathBuf, time::Duration};
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+
+// Use two distinct title terms per edge so that only neighbors match.
+// The long stem crosses a page of dates and a page of intermediate stops.
+// Its last two forks have four ends, crossing the inspector's third limit.
+fn long_session_path(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    let ids = (6..66).filter(|id| *id != 35).collect::<Vec<_>>();
+    let mut titles = vec![String::from("Synthetic navigation"); ids.len()];
+    for i in 1..ids.len() {
+        let parent = match i {
+            53 | 54 => 52,
+            55 | 56 => 53,
+            57 | 58 => 54,
+            _ => i - 1,
+        };
+        let shared = format!(" relay{i} stage{i}");
+        titles[i].push_str(&shared);
+        titles[parent].push_str(&shared);
+    }
+    for (i, id) in ids.iter().enumerate() {
+        let at = format!("2026-10-{:02}T{:02}:00:00Z", 1 + i / 24, i % 24);
+        conn.execute(
+            "UPDATE sessions SET title=?1,git_branch='main',started_at=?2,last_event_at=?2 WHERE id=?3",
+            rusqlite::params![titles[i], at, id],
+        )?;
+    }
+    Ok(())
+}
+
+// The two arms reconverge in a long conversation, at different questions
+// on opposite sides of the reader's first page.
+fn split_questions(conn: &rusqlite::Connection) -> rusqlite::Result<()> {
+    for (id, count) in [(2, 6), (3, 1), (4, 1), (5, 65)] {
+        let mut requests = 0;
+        for line in 1..=count {
+            let (role, text) = match (id, line) {
+                (2, 3) => ("user", "Check the checkout receipt."),
+                (2, 4) => ("user", "Review inventory reservation."),
+                (2, _) => ("user", "Continue."),
+                (3, _) => ("user", "Implement the checkout receipt formatter."),
+                (4, _) => ("user", "Change the inventory reservation expiry."),
+                (5, 1) => ("user", "Verify the receipt formatter on the printed copy."),
+                (5, 51) => (
+                    "user",
+                    "Confirm the reservation expiry when stock runs low.",
+                ),
+                _ => ("assistant", "A synthetic reply in the conversation reader."),
+            };
+            if role == "user" {
+                requests += 1;
+            }
+            conn.execute(
+                "INSERT INTO activity_events(id,session_id,sequence,source_line,event_type,role,text)
+                 VALUES(?1,?2,?3,?3,'message',?4,?5)",
+                rusqlite::params![format!("{id:032x}{line:032x}"), id, line, role, text],
+            )?;
+        }
+        conn.execute(
+            "UPDATE sessions SET event_count=?,user_message_count=? WHERE id=?",
+            rusqlite::params![count, requests, id],
+        )?;
+    }
+    Ok(())
+}
+
 fn synthetic(root: PathBuf, desktop: bool, mode: &str) -> Result<AppState> {
     if !root.is_absolute() || root.exists() {
         return Err("A new absolute task-owned fixture root is required".into());
@@ -178,8 +242,44 @@ fn synthetic(root: PathBuf, desktop: bool, mode: &str) -> Result<AppState> {
             let other = root.join("second-project");
             fs::create_dir(&other)?;
             database(&config, true, |conn| {
-                for id in 2..36 {
+                for id in 2..66 {
                     conn.execute("INSERT INTO sessions(id,source_id,workspace_id,external_id,source_path,title,cwd_raw,started_at,last_event_at) VALUES (?,1,1,?,?,?,?,'2026-11-01T00:00:00Z','2026-11-01T00:00:00Z')",rusqlite::params![id,format!("synthetic-navigation-{id}"),config.codex_root.join(format!("retained-{id}.jsonl")).to_str(),format!("Synthetic navigation Session {id}"),workspace.to_str()])?;
+                }
+                if desktop {
+                    long_session_path(conn)?;
+                    split_questions(conn)?;
+                }
+                // A months-long split and join, kept off the first list page.
+                for (id, title, branch, date) in [
+                    (
+                        2,
+                        "Checkout receipt inventory reservation",
+                        "main",
+                        "2026-01-01",
+                    ),
+                    (
+                        3,
+                        "Checkout receipt formatter",
+                        "feature/receipt",
+                        "2026-03-01",
+                    ),
+                    (
+                        4,
+                        "Inventory reservation expiry",
+                        "feature/stock",
+                        "2026-05-01",
+                    ),
+                    (
+                        5,
+                        "Receipt formatter reservation expiry",
+                        "integration",
+                        "2026-09-01",
+                    ),
+                ] {
+                    conn.execute(
+                        "UPDATE sessions SET title=?1,git_branch=?2,started_at=?3,last_event_at=?3 WHERE id=?4",
+                        rusqlite::params![title,branch,format!("{date}T00:00:00Z"),id],
+                    )?;
                 }
                 conn.execute("INSERT INTO workspaces(canonical_path,display_name,exists_now) VALUES (?,'Second synthetic Project',1)",[other.to_str()])?;
                 let other_id = conn.last_insert_rowid();

@@ -95,6 +95,9 @@
   "GET /sessions": [
     []
   ],
+  "GET /api/sessions/constellation": [
+    []
+  ],
   "PUT /sessions/chart/project-visibility": [
     []
   ],

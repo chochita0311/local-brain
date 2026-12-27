@@ -125,7 +125,7 @@ The same Resource may relate to multiple Threads. Relationship-specific evidence
 | Feature | Current owner |
 | --- | --- |
 | Native collection, eligibility, revisions and reference evidence | [Session Ingestion](session-ingestion.md) |
-| Identity, inventory, pins, Chart, conversation and direct references | [Sessions](sessions.md) |
+| Identity, inventory, pins, Constellation, conversation and direct references | [Sessions](sessions.md) |
 | Token/cost meaning, frozen Project attribution and Sessions Dashboard | [Usage And Cost](usage-and-cost.md) |
 | Episode direction, Focus, assertions and correction | [Session Workflow](workflow.md) |
 | Pure provisional artifact-pair descriptor | [Workstream Candidates](workstream-candidates.md) |
@@ -154,7 +154,7 @@ web. Both editions use the [common local settings contract](desktop-app-and-sett
 automatic AI search when installed/enabled, model-free keywords otherwise, and completion-based 10-minute
 Session synchronization. The gear and ⌘, open the shared settings dialog.
 
-Session inventory, pins, Chart and detail follow [Sessions](sessions.md).
+Session inventory, pins, Constellation and detail follow [Sessions](sessions.md).
 
 ### Dashboard
 

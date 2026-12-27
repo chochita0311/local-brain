@@ -2,7 +2,7 @@ use super::{
     digest, failure,
     model::{Encoder, ExecutionOptions},
     molecules::{for_each_molecule, Profile},
-    source::{read_sources, Source},
+    source::{read_snapshot, SessionImport, Source},
 };
 use crate::backend::{
     db,
@@ -90,10 +90,9 @@ pub fn read_json(path: &Path) -> Result<Value> {
     Ok(serde_json::from_slice(&fs::read(path)?)?)
 }
 pub fn atomic_json(path: &Path, value: &Value) -> Result<()> {
-    let pending = PathBuf::from(format!("{}.pending", path.display()));
-    if fs::symlink_metadata(&pending).is_ok() {
-        return Err(failure("UNOWNED_OUTPUT"));
-    }
+    // The writer or settings lock serializes publishers. A crashed writer's
+    // temporary file is neither a lock nor safe for another writer to remove.
+    let pending = path.with_file_name(format!(".search-{}.pending", uuid::Uuid::new_v4().simple()));
     if fs::symlink_metadata(path).is_ok() {
         let info = files::owned_file(path)?;
         if info.mode() & 0o077 != 0 {
@@ -503,6 +502,7 @@ pub fn prepare(
     profile.validate()?;
     let writer = writer(config)?;
     prepare_locked(config, encoder, profile, cancel, force, progress, &writer)
+        .map(|(stats, _)| stats)
 }
 
 pub(super) fn prepare_locked(
@@ -513,7 +513,7 @@ pub(super) fn prepare_locked(
     force: bool,
     progress: &mut dyn FnMut(&Value),
     writer: &Writer,
-) -> Result<Value> {
+) -> Result<(Value, BTreeMap<i64, SessionImport>)> {
     let stage = writer.root.join("building.sqlite3");
     let active = writer.root.join("index.sqlite3");
     let mut contract = encoder.contract();
@@ -571,7 +571,8 @@ pub(super) fn prepare_locked(
                 builder.prior = Some(prior);
             }
         }
-        let (sources, coverage) = read_sources(config, None)?;
+        let mut imports = BTreeMap::new();
+        let (sources, coverage) = read_snapshot(config, None, &mut imports)?;
         for (key, value) in coverage.as_object().unwrap() {
             builder.stats[key] = value.clone();
         }
@@ -607,7 +608,7 @@ pub(super) fn prepare_locked(
             builder.connection.take();
             fs::remove_file(&stage)?;
             builder.report()?;
-            return Ok(builder.stats.clone());
+            return Ok((builder.stats.clone(), imports));
         }
         builder.known = db::rows(builder.connection(), "SELECT input_hash FROM vectors", [])?
             .iter()
@@ -678,7 +679,7 @@ pub(super) fn prepare_locked(
         }
         .into();
         builder.report()?;
-        Ok(builder.stats.clone())
+        Ok((builder.stats.clone(), imports))
     })();
     if let Err(error) = &outcome {
         if let Some(connection) = &builder.connection {

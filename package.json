@@ -14,6 +14,7 @@
     "build:mermaid": "node scripts/build-mermaid-assets.mjs build",
     "check:mermaid": "node scripts/build-mermaid-assets.mjs check",
     "test:mermaid": "node scripts/test-mermaid-assets.mjs",
+    "test:constellation": "node --test tests/session-constellation.test.mjs",
     "test:workflow-map": "node --test tests/workflow-map.test.mjs"
   },
   "dependencies": {

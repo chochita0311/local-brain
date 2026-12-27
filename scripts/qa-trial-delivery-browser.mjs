@@ -121,6 +121,10 @@ try {
   for(const mode of ['', '?display=chart']) {
     await navigate('/sessions'+mode);
     assert(await evaluate(`!document.querySelector('a[href^="/workstreams"],a[href^="/sources"],a[href*="/workflow"]')`),'no hidden links '+mode);
+    if (mode) {
+      await wait('document.querySelector("#session-constellation").open');
+      await click('[data-close]'); await wait('location.search===""');
+    }
     const selector=mode?'[data-settings-open]':'[data-settings-open="sessions"]';
     await click(selector); await wait('document.querySelector("#settings-dialog").open');
     if(mode) await click('[data-settings-tab="sessions"]');
@@ -129,7 +133,7 @@ try {
     await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
     await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
     await wait('!document.querySelector("#settings-dialog").open');
-    assert(await evaluate('location.pathname+location.search')==='/sessions'+mode,'dialog retains session view '+mode);
+    assert(await evaluate('location.pathname+location.search')==='/sessions','dialog retains session list '+mode);
   }
   for(const path of ['/sessions/1','/sessions-dashboard','/projects','/context','/documents/1','/natural-search?mode=keyword&q=synthetic','/help']) {
     await navigate(path);
@@ -137,8 +141,10 @@ try {
   }
   for(const outcome of ['complete','partial','failed']) {
     await navigate('/sessions?display=chart&sync='+outcome);
-    assert(await evaluate(`!!document.querySelector('#session-sync-result [data-settings-open="sessions"]') && !document.querySelector('a[href="/sources"]')`),'Chart sync recovery uses available settings '+outcome);
-    await click('#session-sync-result [data-settings-open="sessions"]');
+    await wait('document.querySelector("#session-constellation").open');
+    await click('[data-close]');
+    assert(await evaluate(`!!document.querySelector('#session-sync-result:not([hidden])') && !!document.querySelector('[data-settings-open="sessions"]') && !document.querySelector('a[href="/sources"]')`),'sync recovery uses available settings '+outcome);
+    await click('[data-settings-open="sessions"]');
     await wait('document.querySelector("#settings-dialog").open && !document.querySelector("[data-source-add]").disabled');
     await click('[data-settings-close]');
     await wait('!document.querySelector("#settings-dialog").open');
@@ -154,15 +160,17 @@ try {
     if(outcome!=='complete')profiles.push({source_id:99,provider_kind:'codex',display_label:'Synthetic unavailable',root:join(canonicalRuntime,'missing-profile'),color:'blue'});
     await writeFile(join(runtime,'data/session-sources.toml'),'schema_version = 2\n'+profiles.map(profile=>'\n[[session_sources]]\n'+Object.entries(profile).map(([key,value])=>key+' = '+JSON.stringify(value)).join('\n')).join('\n'));
     if(outcome==='failed') await rename(recordRoot,recordRoot+'-offline');
-    await navigate('/sessions?display=chart');
+    await navigate('/sessions');
     await wait('!document.querySelector("#session-sync-button").disabled');
     const generation=await evaluate('(async()=>Number((await(await fetch("/api/sessions/sync/status")).json()).generation||0))()');
     await click('#session-sync-button');
+    await click('[data-constellation-open]');
+    await wait('document.querySelector("#session-constellation").open');
     await wait(`(async()=>{const value=await(await fetch('/api/sessions/sync/status')).json();return !value.running&&!value.queued&&Number(value.generation||0)>${generation};})()`);
     const actual=await evaluate('(async()=>(await(await fetch("/api/sessions/sync/status")).json()).outcome)()');
     if(actual!==outcome) await writeFile(join(output,'sync-failure.json'),JSON.stringify(await evaluate('(async()=>(await(await fetch("/api/sessions/sync/status")).json()))()'),null,2));
     assert(actual===outcome,'actual synchronization transition '+outcome+' observed '+actual);
-    assert(await evaluate('location.pathname+location.search')==='/sessions?display=chart','background completion retains Chart '+outcome);
+    assert(await evaluate('location.pathname+location.search')==='/sessions?display=constellation','background completion retains Constellation '+outcome);
     if(outcome==='failed')await rename(recordRoot+'-offline',recordRoot);
   }
   for(const slug of ['', 'settings','sessions-dashboard','sessions','local-contexts','search']) {

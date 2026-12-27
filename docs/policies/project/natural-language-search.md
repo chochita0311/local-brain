@@ -96,8 +96,31 @@ allowed result slots. Snippets, scores, ordering and evidence URLs are unchanged
 - After activation the running app observes changes to the normalized DB after Sync, queues coalesced refreshes and prioritizes foreground query encoding between background batches (default 8 molecules). It does not watch unobserved original files. CLI scan also completes/schedules refresh explicitly. Startup catches changes made while the app was stopped and warms an enabled nonempty search model after checking the index. Empty corpora skip model loading. Disabling a source removes it at query time even before regeneration.
 - CLI and browser queries, evidence reads and automatic refresh use the device and batch size recorded by the active native generation. They continue to validate the full model, profile and runtime identity before reading vectors. A host without the recorded device can build a replacement using its available runtime.
 - State: disabled, model-missing, preparing, partial, ready, failed, no-data. A completed eligible corpus with no matches is a distinct result state. Cache loss preserves activation and source data, triggers preparation and exposes recovery state. Failure keeps a prior compatible generation usable with an explicit limitation.
+- The index writer and settings lock serialize their respective updates. Each progress or settings publication uses its own private temporary file beside the destination. A leftover temporary file cannot prevent a later preparation. Leave it untouched and continue to verify the destination's ownership and permissions.
 - Storage accounting separates active index, in-progress generation/journal, total/allocated disk, public weights and prior application DB/caches. Measure peak RSS and completed MPS work, not vector bytes as a RAM estimate. A single index generation has no arbitrary source quota.
 - During CLI `search query`, `Ctrl+C` reaches model verification and the encoder's cancellation checkpoints. A query interrupted before output prints `SEARCH_INTERRUPTED` and exits with code `130`. The active index remains available for retry.
+
+### Optional Session Evidence
+
+After the existing worker publishes or verifies an unchanged generation, it
+retains the corresponding Session import identities in memory. The
+[Constellation read](sessions.md#constellation-evidence) may sample a few
+already normalized passage vectors from that generation. It verifies the
+active file stamp, database binding, completed generation, profile, encoder
+contract, source registration and Session import before use. Sessions whose
+events were cleared lose this evidence immediately, including retained
+usage-only rows. This reader never starts preparation or encoding. Its
+pair comparison is independent of search query cutoffs. No passage, vector
+or new relationship is stored in the primary database by this projection.
+
+Keep the user message block ID with a sampled fragment so that the
+Constellation can verify which question supplied it. The first and last
+windows allow user and assistant blocks. Only an exact user block in the
+sample of interior questions can use the center window. That block may
+corroborate a question pair or a turn through the same conversation.
+It cannot independently nominate another Session or establish a general
+passage match. [Matching questions](sessions.md#matching-questions) owns
+the ranking and the treatment of missing, duplicated and tied evidence.
 
 ### Desktop And Shared Settings Integration
 

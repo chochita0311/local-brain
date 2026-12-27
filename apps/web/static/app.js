@@ -580,6 +580,14 @@ const inventorySwitch = document.querySelector("[data-inventory-switch]");
 
 if (inventorySwitch) {
   const inventoryStatus = document.querySelector("[data-inventory-status]");
+  // Both panels share this document. Keep the URL in sync with the scoped
+  // rows when switching back from Projects.
+  const listUrl = new URL("/sessions", location.origin);
+  if (location.pathname === "/sessions") {
+    for (const [key, value] of new URLSearchParams(location.search)) {
+      if (["source", "workspace", "page"].includes(key)) listUrl.searchParams.set(key, value);
+    }
+  }
   const inventoryLinks = [
     ...inventorySwitch.querySelectorAll("[data-inventory-view]"),
   ];
@@ -624,7 +632,7 @@ if (inventorySwitch) {
     });
     syncInventoryIndicator();
 
-    const destination = selectedInventory === "projects" ? "/projects" : "/sessions";
+    const destination = selectedInventory === "projects" ? "/projects" : listUrl.pathname + listUrl.search;
     document.title = `${selectedInventory === "projects" ? "Projects" : "Sessions"} · LocalBrain`;
     if (pushHistory) viewHistory.pushState({ inventory: selectedInventory }, "", destination);
     inventoryStatus.textContent = `Showing ${selectedInventory === "projects" ? "Projects" : "Sessions"}.`;

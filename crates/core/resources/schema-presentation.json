@@ -54,7 +54,7 @@
       {
         "path": "docs/policies/project/data-model.md",
         "role": "semantic-truth",
-        "sha256": "4ff39b1419c1eacf79dfcd346d051c58f51349a20142eb32f4b8e88700d8e1a6"
+        "sha256": "ba8d64c5712a67c8895ff71b02e18539346dcd78d318ae53da031ac9f8c52d71"
       },
       {
         "path": "docs/policies/project/data-model/source-registry-and-scans.md",
@@ -64,7 +64,7 @@
       {
         "path": "docs/policies/project/data-model/workspace-and-session-activity.md",
         "role": "semantic-truth",
-        "sha256": "7de1540c9fccbadd01be4f9d2c099e0aced2747804f94e4956bf073cb4dd909a"
+        "sha256": "56ea9ac968dd492531229f4db604e346fdf05d7639b82c9dda17de1dc1d928c6"
       },
       {
         "path": "docs/policies/project/data-model/usage-and-cost-records.md",
@@ -2808,12 +2808,12 @@
       "semantics": {
         "class": "User-curated and non-rebuildable",
         "class_contract": "User intent or registration is authoritative and requires database backup for full recovery.",
-        "consumers": "Sessions Chart GET and Project checkbox controls; browser camera and selection remain separate tab navigation state.",
+        "consumers": "`GET /api/sessions/constellation` and its Project checkbox controls. The historical table name is retained. The camera and selection remain separate tab navigation state.",
         "deletion_effect": "composite scope identity has no physical or application FK. Empty workspace scope means all workspaces. Source/workspace removal does not delete the preference, and temporarily absent hidden folder identities remain retained. Removing this row resets that scope's visibility to default all; it never deletes imported or organized work.",
         "documented_constraints": "composite primary key on `(source_scope, workspace_scope)`; both scope columns are non-null. JSON shape and byte limits are application-owned. Explicit indexes: none.",
         "lifecycle_contract": "user-curated and non-rebuildable. One row per source/workspace scope contains the complete hidden-folder list; an empty list means all-selected. An absent row permits one-time browser migration through create-if-absent. Normal user changes replace this scope's current choice.",
         "producers": "trusted local Project visibility writes in `crates/core/src/backend/sessions/mod.rs`, exposed by the bounded same-origin Sessions preference endpoint. Scanners and source adapters never write this table.",
-        "purpose_and_authority": "current user-selected Project visibility for the Sessions Chart, independent of browser storage. It stores display intent and never changes Session observations, membership, pins or work classification.",
+        "purpose_and_authority": "current user-selected Project visibility for Session Constellation, independent of browser storage. It stores display intent and never changes Session observations, membership, pins or work classification.",
         "rebuildability": "non-rebuildable",
         "recovery_path": "restore the LocalBrain database backup or reselect Projects. Native Session files cannot reconstruct user display intent; browser site-data removal has no effect on a confirmed DB setting.",
         "schema_ownership": "fresh definition in `schema.sql`; ordinary idempotent startup creates the missing table on an older compatible database without changing existing objects. No explicit named index."

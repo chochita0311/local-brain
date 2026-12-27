@@ -376,3 +376,54 @@ fn empty_terminal_workspace_removal_returns_removed_identity_and_keeps_private_s
         json!([])
     );
 }
+#[test]
+fn constellation_uses_current_specific_references_and_rechecks_cache_eligibility() {
+    use localbrain_core::backend::{ingest::REFERENCE_VERSION, search::SearchService};
+    let conn = setup();
+    let config = Config::for_data_dir("/synthetic/data");
+    let search = SearchService::new(config.clone());
+    let graph = sessions::constellation::Constellation::default();
+    let shared = "https://example.test/orders/checkout-contract";
+    for id in 1..=4 {
+        session(&conn, id);
+        let path = format!("/synthetic/{id}.jsonl");
+        conn.execute("INSERT INTO source_files(source_id,session_id,path,size_bytes,mtime_ns,last_scanned_at,status,reference_contract_version)
+            VALUES(1,?,?,10,20,'2026-11-18','ok',?)",params![id,path,REFERENCE_VERSION]).unwrap();
+        let mut candidates = vec![candidate(
+            "https://example.test/README.md",
+            "user_mention",
+            None,
+            1,
+        )];
+        match id {
+            1 => candidates.push(candidate(shared, "user_mention", None, 2)),
+            2 => candidates.push(candidate(shared, "resource_read", Some("success"), 2)),
+            3 => candidates.push(candidate(shared, "resource_read", Some("failure"), 2)),
+            _ => {}
+        }
+        references::reconcile_session_references(
+            &conn,
+            &config,
+            id,
+            &path,
+            10,
+            20,
+            &candidates,
+            true,
+            None,
+        )
+        .unwrap();
+        assert!(references::session_reference_scan_is_current(&conn, id).unwrap());
+    }
+    conn.execute_batch("UPDATE sessions SET git_branch='feature/receipt', title=CASE id WHEN 1 THEN 'Adapter' WHEN 2 THEN 'Refund' WHEN 3 THEN 'Palette' ELSE 'Button' END").unwrap();
+    let read = || graph.read(&conn, &config, &search, None, None).unwrap();
+    let data = read();
+    assert_eq!(data["links"].as_array().unwrap().len(), 1);
+    assert_eq!(data["links"][0]["reasons"]["targets"], 1);
+    assert_eq!(data["links"][0]["kind"], "related");
+    assert!(!data.to_string().contains("example.test"));
+    conn.execute("UPDATE source_files SET mtime_ns=21 WHERE session_id=1", [])
+        .unwrap();
+    assert!(!references::session_reference_scan_is_current(&conn, 1).unwrap());
+    assert_eq!(read()["links"], json!([]));
+}

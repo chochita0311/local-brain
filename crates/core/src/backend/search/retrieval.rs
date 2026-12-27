@@ -32,6 +32,24 @@ pub fn database_stamp(path: &Path) -> DatabaseStamp {
     .map(|path| file_stamp(path))
     .collect()
 }
+pub(super) fn decode_vector(bytes: &[u8], dimension: usize) -> Result<Vec<f32>> {
+    if bytes.len() != dimension * 4 {
+        return Err(failure("INVALID_SEARCH_VECTORS"));
+    }
+    let vector = bytes
+        .chunks_exact(4)
+        .map(|bytes| f32::from_le_bytes(bytes.try_into().unwrap()))
+        .collect::<Vec<_>>();
+    let norm = vector.iter().map(|value| value * value).sum::<f32>().sqrt();
+    if vector.iter().any(|value| !value.is_finite())
+        || !norm.is_finite()
+        || (norm - 1.0).abs() > 0.00011
+    {
+        return Err(failure("INVALID_SEARCH_VECTORS"));
+    }
+    Ok(vector)
+}
+
 #[derive(Default)]
 struct State {
     stamp: Option<FileStamp>,
@@ -100,20 +118,7 @@ impl Retriever {
             let mut cursor = statement.query([])?;
             while let Some(row) = cursor.next()? {
                 let bytes = row.get::<_, Vec<u8>>(3)?;
-                if bytes.len() != profile.dimension * 4 {
-                    return Err(failure("INVALID_SEARCH_VECTORS"));
-                }
-                let vector = bytes
-                    .chunks_exact(4)
-                    .map(|bytes| f32::from_le_bytes(bytes.try_into().unwrap()))
-                    .collect::<Vec<_>>();
-                let norm = vector.iter().map(|value| value * value).sum::<f32>().sqrt();
-                if vector.iter().any(|value| !value.is_finite())
-                    || !norm.is_finite()
-                    || (norm - 1.0).abs() > 0.00011
-                {
-                    return Err(failure("INVALID_SEARCH_VECTORS"));
-                }
+                let vector = decode_vector(&bytes, profile.dimension)?;
                 vectors.push(vector);
                 ids.push(row.get(0)?);
                 parents.push(row.get(1)?);

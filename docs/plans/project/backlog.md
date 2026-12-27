@@ -82,6 +82,12 @@ owns the implemented lifecycle, settings and view-preservation details. The PRD
 retains the [approved sync scope](../prd/prd-0021-macos-standalone-test-app-and-local-settings.md#periodic-session-synchronization);
 this is local Session collection and does not restore the excluded Auto Work product.
 
+[Session Constellation](../prd/prd-0033-session-constellation.md) supersedes
+the Chart presentation under [RUN-277](../run/run-20261227-277-session-constellation.md).
+The reader can open a matching question and return to the same split.
+The owner paused [reconstruction of long paths](#session-constellation-handoff).
+
+The historical scope below applies to the earlier phase only.
 The separately approved [Observed Session Chart](../prd/prd-0019-observed-session-chart.md)
 increment is tracked by [FEAT-0114](../feature/feat-0114-observed-session-chart.md).
 The owner treats the delivered Chart as the phase-one wrap-up point on 2026-10-12
@@ -219,6 +225,33 @@ single linked checkbox in the detailed backlog below.
 - Improve [source-aware matching](#source-aware-matching) and
   [batch Suggestion review](#batch-suggestion-review) as connected source use
   expands.
+
+## Session Constellation handoff
+
+- [ ] **Deferred by the owner on 2026-12-27.** When the owner reopens this
+  work, check whether someone returning after several months can find where
+  to resume **each** branch, even when the wording has changed or two tasks
+  share a conversation.
+
+Start with the [delivered reader](../../../apps/web/content/docs/sessions.md#follow-work-across-branches).
+Choose **Splits**, then **Compare**. Expand a route and open the matching
+question if available. Return to the same split and try the other route.
+Check whether the branch list and original conversation still let the
+reader recover when the graph stops early or suggests a wrong turn.
+
+Use [the RUN-282 comparison](../evaluation/eval-0198-constellation-resumption.md#how-the-paths-were-checked)
+as a regression baseline. Its final panel already informed the choice of
+matcher. Use fresh histories with and without indexed passages for a new
+comparison.
+Score first steps, supported destinations, complete arms and whole splits
+separately. Count wrong turns at the start, unsupported ends, early stops
+and missed links. Check actual resumption separately from agreement on a
+question. Preserve the [evidence boundary](../../policies/project/sessions.md#constellation-evidence)
+and [question rules](../../policies/project/sessions.md#matching-questions).
+Compare regular Sessions within one recorded launch folder. Corroborate
+shared branches and never link on time alone. Keep inference local and
+automatic, with no saved relationships, new messages or manual tuning.
+Auto Work, Workstreams and Workflow remain outside this handoff.
 
 ## P0 - Privacy And Repository Boundary
 
@@ -434,7 +467,23 @@ and execution from the shared ZIP remain distinct from local verification.
   supports `localbrain serve` with loopback host and port options. Source changes
   use the explicit rebuild and restart in the [Developer Guide](../../policies/project/developer-guide.md).
 - [ ] Add browser-level tests for Workstream, Thread, source browsing, Suggestion review, and Run workflows.
-- [ ] Build a synthetic graphical regression matrix for the current screen families at `1440`, `920`, `700`, and `320`, covering representative long-content, empty, unavailable, error, and active-interaction states without tracking private runtime content. The [initial-state and transition audit plan](../design/initial-state-and-transition-audit-plan.md) has [audit and repair results](../design/initial-state-and-transition-audit-results.md): 240 original route/width observations, F1–F6 corrections and a reusable synthetic browser regression command. Actual Tauri, delayed chart/time presentation decisions and remaining positive/active states are open; this does not complete the broader matrix or update the packaged app.
+- [ ] Build a synthetic graphical regression matrix for the current screen
+  families at `1440`, `920`, `700` and `320`. Cover long content, empty,
+  unavailable, error and active states without tracking private runtime
+  content. The [audit plan](../design/initial-state-and-transition-audit-plan.md)
+  and [results](../design/initial-state-and-transition-audit-results.md)
+  record 240 original route/width observations, F1–F6 corrections and a
+  reusable browser regression command. Positive and active cases remain
+  open. Record Chromium, isolated WKWebView and packaged Tauri coverage
+  separately. Physical input requires separate scope. These checks do
+  not update the packaged app. For Sessions, apply the current
+  [loading and recovery rules](../../policies/design/surfaces/sessions-chart.md#scope-and-recovery-details).
+  The previous Chart fallback belongs to the retired screen.
+- [ ] Observe the initial UTC display and its switch to local time on
+  ordinary cold starts. Decide who formats the initial value and how to
+  keep its width and presentation stable. Check the final time separately.
+  The [delayed-script observation](../design/initial-state-and-transition-audit-results.md)
+  leaves this presentation decision open.
 - [ ] Add performance tests using large synthetic Session and document sets.
 - [ ] Audit keyboard navigation, focus, contrast, empty states, long text, and narrow viewports.
 - [ ] Add a default `<meta name="description">` to the shared server-rendered shell and recheck Lighthouse SEO.

@@ -2,7 +2,7 @@
 
 <!-- schema-objects: workspaces, sessions, activity_events, skill_observations, session_pins, session_chart_preferences, session_reference_scans, session_reference_evidence -->
 
-This subject owns current workspace identity, source-backed Session identity and hierarchy, historical working context, normalized activity events, Session classification, separate user-owned Session pin intent and scoped Chart visibility preferences, and source-neutral derived evidence that a primary work Session referenced a target. Usage observations are owned separately. Atlassian Source Memory continues to own reusable Item identity and its legacy Session/Document URL sightings; generalized Session reference evidence owns only the Session-facing observed identity, outcome, and source location.
+This subject owns current workspace identity, source-backed Session identity and hierarchy, historical working context, normalized activity events, Session classification, separate user-owned Session pin intent and scoped Constellation visibility preferences, and source-neutral derived evidence that a primary work Session referenced a target. Usage observations are owned separately. Atlassian Source Memory continues to own reusable Item identity and its legacy Session/Document URL sightings; generalized Session reference evidence owns only the Session-facing observed identity, outcome, and source location.
 
 [Value Dictionary](value-dictionaries/workspace-and-session-activity.md) owns this subject's bounded physical/logical/presentation mappings.
 
@@ -316,10 +316,10 @@ Constraints: one row per Session, required pin time, and cascading physical owne
 
 ### `session_chart_preferences`
 
-- Purpose and authority: current user-selected Project visibility for the Sessions Chart, independent of browser storage. It stores display intent and never changes Session observations, membership, pins or work classification.
+- Purpose and authority: current user-selected Project visibility for Session Constellation, independent of browser storage. It stores display intent and never changes Session observations, membership, pins or work classification.
 - Lifecycle: user-curated and non-rebuildable. One row per source/workspace scope contains the complete hidden-folder list; an empty list means all-selected. An absent row permits one-time browser migration through create-if-absent. Normal user changes replace this scope's current choice.
 - Producers: trusted local Project visibility writes in `crates/core/src/backend/sessions/mod.rs`, exposed by the bounded same-origin Sessions preference endpoint. Scanners and source adapters never write this table.
-- Consumers: Sessions Chart GET and Project checkbox controls; browser camera and selection remain separate tab navigation state.
+- Consumers: `GET /api/sessions/constellation` and its Project checkbox controls. The historical table name is retained. The camera and selection remain separate tab navigation state.
 - Relations and deletion: composite scope identity has no physical or application FK. Empty workspace scope means all workspaces. Source/workspace removal does not delete the preference, and temporarily absent hidden folder identities remain retained. Removing this row resets that scope's visibility to default all; it never deletes imported or organized work.
 - Recovery: restore the LocalBrain database backup or reselect Projects. Native Session files cannot reconstruct user display intent; browser site-data removal has no effect on a confirmed DB setting.
 - DDL ownership: fresh definition in `schema.sql`; ordinary idempotent startup creates the missing table on an older compatible database without changing existing objects. No explicit named index.

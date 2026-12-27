@@ -1,0 +1,307 @@
+[
+  {
+    "id": "R01",
+    "origin": 2,
+    "direct": [[1, 4], [2, 5], [2, 6], [5, 8], [6, 7]],
+    "optional": [[2, 7], [2, 8]],
+    "ends": [7, 8],
+    "why": "The offer link and private bike request split into separate work. The acceptance session flags the clock problem and the form requests a checklist. The print badge belongs to the earlier roster work.",
+    "sessions": [
+      {"title": "Workshop roster", "branch": "main", "messages": ["We have a forest school starting next term. Can you add a way to mark a workshop as full without changing the signup count?", "Done. The full badge needs to print in black and white as well."]},
+      {"title": "Waitlist", "branch": "feature/waitlist", "messages": ["If somebody drops out, offer the place to the oldest waitlisted family. What would it take to do that with our current signup table?", "Let's start with the offer itself. It expires after a day and the family gets a single-use link.", "Can you also leave a note for me on the coordinator screen when the kid needs a loaner bike? Don't show that in the mail.", "Separate the two. I'll sort out the loaner flag once I have the new form.", "One thing about the link. If there's already an offer out and another spot opens, is it OK to offer the second place to someone else?", "Yeah, don't let the same family hold up the second spot. Leave that one open for the next family."]},
+      {"title": "Waitlist", "branch": "main", "messages": ["How many replies does the mailing list import skip if there's a trailing space after the email?", "Can you update the help text on the CSV upload?"]},
+      {"title": "Untitled", "branch": "fix/print-roster", "messages": ["That full badge on the workshop roster is coming out solid gray. Use a double border for the print stylesheet."]},
+      {"title": "Offer acceptance", "branch": "feature/waitlist", "messages": ["Turns out the last spot went to two siblings. I clicked the link and then my partner clicked it a second later.", "Reproduce with the same token in two browser windows. Only the first acceptance should count.", "Thanks. Leave the expiry bug for tomorrow. Old links worked after we put the server on summer time."]},
+      {"title": "Registration form", "branch": "main", "messages": ["Here's the new paper signup form. It has a tick box for borrowing a bicycle. Put that on the signup screen and show an icon by the child's name in the coordinator view.", "Is the flag going into the offer email?", "Great, leave it off. We do need it on the bike shed checklist."]},
+      {"title": "Bike shed", "branch": "main", "messages": ["Can you finish off the borrowing list? The staff printout should group by wheel size and include just the kids whose parents ticked that box."]},
+      {"title": "Expiration", "branch": "fix/offer-clock", "messages": ["Back on the 24-hour offer. The clock change made a link good for 25 hours.", "The new test should move the clock forward by 24 elapsed hours even if the local day is shorter."]},
+      {"title": "Roster import", "branch": "main", "messages": ["Last spring's attendance file uses tabs. Add a quick preview before the coordinator imports it."]}
+    ]
+  },
+  {
+    "id": "R02",
+    "origin": 1,
+    "direct": [[1, 3], [1, 5], [3, 6], [5, 8]],
+    "optional": [[1, 6], [1, 8]],
+    "ends": [6, 8],
+    "why": "빈 부스 추천은 통행 가능한 경로 계산과 추천 해제까지 이어진다. 별도로 요청한 흑백 범례는 빗금 적용 뒤 인쇄 배치 수정으로 이어진다.",
+    "sessions": [
+      {"title": "행사장 지도", "branch": "map/booth", "messages": ["지도에서 가장 가까운 빈 부스 찾을 수 있게 해줘. 출입문 기준으로 휠체어가 지날 수 있는 통로만 따라가야 해.", "인쇄해 보면 색 구분이 안 되네. 대관팀 전달용으로 흑백 범례도 넣어줘."]},
+      {"title": "도면 수정", "branch": "map/booth", "messages": ["작년 체육관 도면에 창고 하나가 빠져 있네. 오른쪽 벽 끝에 사각형으로 그려줘."]},
+      {"title": "경로 다시", "branch": "main", "messages": ["정문에서 118번까지 가려면 계단을 내려가야 하는데 그 자리가 추천되네.", "지난번에 빈 자리까지 직선거리로 잰 거야?", "경사로 쪽으로 돌아서 갈 수 있으면 후보에 넣고, 단차가 있는 곳은 제외해."]},
+      {"title": "부스 배치", "branch": "main", "messages": ["매진된 부스에 붙일 스티커 문구 좀 바꿔줘. 계약완료 대신 예약됨으로 하고 싶어."]},
+      {"title": "출력", "branch": "map/booth", "messages": ["대관팀에서 복사본 가져왔어. 원이랑 삼각형이 잘 안 보여서 빈자리와 사용 중인 곳을 빗금 방향으로 구분해 보자.", "도면 밑에 설명도 같이 넣어줘."]},
+      {"title": "경사로 따라가기", "branch": "fix/access", "messages": ["우회 경로 계산은 되는데 비어 있는 곳이 하나도 없으면 예전 원이 그대로 남아. 정문 바꿔서 다시 눌렀을 때도 그래.", "추천 자리 없으면 강조를 지우고 안내 문구 띄워줘."]},
+      {"title": "신청 내역", "branch": "main", "messages": ["신청서에서 자리 선택했다가 뒤로 오면 담당자 이름이 사라져. 입력값 보존되는지 확인해줘."]},
+      {"title": "인쇄 테스트", "branch": "main", "messages": ["빗금 넣고 나니까 출력할 때 2층 도면에서만 범례가 다음 장으로 넘어가네. 도면이랑 설명 한 장에 들어가게 맞춰줘."]}
+    ]
+  },
+  {
+    "id": "R03",
+    "origin": 3,
+    "direct": [[2, 7], [4, 6]],
+    "optional": [[2, 4]],
+    "ends": [],
+    "why": "The origin ends with a status question. The orange dot is a walkthrough asset. Later changes to search and the card follow different requests about technicians.",
+    "sessions": [
+      {"title": "Update icons", "branch": "main", "messages": ["Swap the flat icons for the outlined set in the repair log. Keep the little lightning bolt on electrical jobs."]},
+      {"title": "Job details", "branch": "main", "messages": ["Can you make the technician's initials searchable from the jobs page?"]},
+      {"title": "Untitled", "branch": "main", "messages": ["What's the difference between the gray and green dots beside a repair? I'm trying to tell if any of the pending jobs have a green dot."]},
+      {"title": "Job details", "branch": "main", "messages": ["Clicking on the initials should open the technician's profile. The printed job card needs their phone extension too."]},
+      {"title": "Status dots", "branch": "main", "messages": ["For the new installer walkthrough, show a sample repair with an orange dot for a job that needs parts.", "Keep the example completely offline. No records added to the repair log."]},
+      {"title": "Print card", "branch": "main", "messages": ["The new phone extension is clipped if the tech has a long last name. Move it to the second line."]},
+      {"title": "Small screens", "branch": "main", "messages": ["The toolbar covers the initials search input on my old phone. Can it wrap naturally?"]}
+    ]
+  },
+  {
+    "id": "R04",
+    "origin": 1,
+    "direct": [[1, 2], [1, 3], [2, 6], [3, 8]],
+    "optional": [[1, 6], [1, 8]],
+    "ends": [6, 8],
+    "why": "이어폰 출력 복구와 보관 파일의 샘플링 주파수는 별개다. 전자는 잠자기 이후까지, 후자는 실제 헤더와 화면 표시를 맞추는 작업까지 이어진다.",
+    "sessions": [
+      {"title": "소리 안 나요", "branch": "fix/preview", "messages": ["녹음 목록에서 재생 누르면 파형은 움직이는데 소리가 안 나. 무선 이어폰 연결해서 한번 들어봐.", "아 됐다. 블루투스 끄니까 들리네.", "원인 찾는 동안 파일 내보내기 쪽도 한 번 봐줘. 원본은 48k인데 내보내면 44.1k가 돼.", "일단 미리 듣기만 고치고 나머지는 따로 할게."]},
+      {"title": "헤드셋", "branch": "fix/preview", "messages": ["이어폰 끊었다 다시 붙이면 출력 장치가 예전 걸로 남는 것 같아.", "재생 중에 바꿔도 처음부터 다시 안 들리게 해줘."]},
+      {"title": "wav", "branch": "main", "messages": ["보관용으로 뽑은 파일 정보에 44100이라고 나오는 것부터 다시 하자. 프로젝트 설정에 있는 48000을 그대로 쓰면 돼.", "원본이 32k인 파일도 섞여 있어. 그땐 어떻게 되는지 알려줘."]},
+      {"title": "미리 듣기", "branch": "main", "messages": ["지금 선택한 녹음의 제목을 창 위에 표시해줘. 이름 바꿔도 바로 반영되게."]},
+      {"title": "편집기 단축키", "branch": "main", "messages": ["잘라내기랑 복사 키가 겹쳐. 잘라내기만 다른 걸로 바꿔줘."]},
+      {"title": "잠깐", "branch": "fix/preview", "messages": ["잘 되다가 노트북 덮었다 여니까 헤드셋으로 또 안 나와. 잠자기 전이랑 이후에 기기 목록은 같은데 다른 게 뭐야?", "장치는 그대로야. 오디오 출력만 재개해 봐."]},
+      {"title": "다운로드 용량", "branch": "main", "messages": ["일괄로 저장할 때 스트리밍하도록 바꿔줘. 파일 다섯 개였는데 디스크를 거의 다 쓰더라."]},
+      {"title": "표시 오류", "branch": "fix/wav-info", "messages": ["샘플링 주파수는 이제 프로젝트 값으로 맞는데 저장 안내에는 옛날 값이 찍혀.", "미리 보는 파일 정보랑 저장 결과 창 둘 다 실제 헤더 읽어서 표시해줘."]},
+      {"title": "녹음 미리 듣기", "branch": "main", "messages": ["사용법 페이지에 이어폰 그림 넣고 음량 조절 위치 설명해줘."]}
+    ]
+  },
+  {
+    "id": "R05",
+    "origin": 3,
+    "direct": [[1, 10], [2, 6], [3, 5], [3, 8], [5, 9]],
+    "optional": [[3, 9]],
+    "ends": [8, 9],
+    "why": "Undoing a tender and deciding how to refund a mixed sale are distinct. Refund policy precedes the deferred receipts. Looking up voucher value and wrapping an address have separate purposes.",
+    "sessions": [
+      {"title": "Printing stations", "branch": "trunk", "messages": ["Move the receipt printer picker out of the advanced tab. Cashiers need to see all the stations that are online."]},
+      {"title": "Restock", "branch": "trunk", "messages": ["The store room dashboard shows cases of twelve as single items. How do we want to handle cartons that arrive open?", "Let's track partial cartons in units as well as full cartons."]},
+      {"title": "Split payments", "branch": "pos/split", "messages": ["Could we take part cash and part voucher? I made a sale for $32 and the customer has a $20 voucher.", "Use the full voucher first, then take the balance in cash. Let me undo that before I hit Pay.", "It needs to print on the till roll too. Can we put both amounts under the total? Wait, hold off on the receipt until we know how to handle a refund."]},
+      {"title": "Balance checks", "branch": "pos/split", "messages": ["Is there a way to show the remaining voucher value on the cashier screen?", "I'm talking about looking a voucher up before ringing anything in. Keep it on the customer tab."]},
+      {"title": "Returning a sale", "branch": "trunk", "messages": ["On a mixed payment, can we put the cash portion back first? Once it's used up, re-credit the rest to the original voucher.", "Partial returns are allowed. Try returning a $15 item then a $6 one against a $32 sale."]},
+      {"title": "Restock details", "branch": "trunk", "messages": ["Open cartons need to show up in the count sheet. Make it easy to enter five loose jars."]},
+      {"title": "Roll layout", "branch": "trunk", "messages": ["How wide is the printable area on the little receipt printer? The footer is losing a couple of letters on the right.", "Let's wrap the store address at a space."]},
+      {"title": "Tenders", "branch": "pos/split", "messages": ["Bring back the option to remove a voucher from an unpaid sale. Right now the $12 balance just sticks even after I cancel the cash step.", "Actually clearing it should restore the whole amount due and leave the voucher valid."]},
+      {"title": "Refund slip", "branch": "pos/split", "messages": ["The refund flow can put money back on the voucher now. I want the original sale and return receipts to list the cash and voucher lines in the same order.", "Use a minus sign on the return. I want the till roll to say how much actually went back on the card."]},
+      {"title": "Printer picker", "branch": "trunk", "messages": ["The station list is blank if the last printer went offline. Can the picker show offline stations at the bottom?"]}
+    ]
+  },
+  {
+    "id": "R06",
+    "origin": 2,
+    "direct": [[1, 5], [2, 3], [2, 4], [2, 9], [3, 7], [4, 8]],
+    "optional": [[2, 7], [2, 8], [4, 9]],
+    "ends": [7, 8, 9],
+    "why": "썸네일 방향과 갱신, 공개 사진의 위치 숨김, 개인 사진에서 지도 열기가 각각 이어진다. 산행 지도 시작점은 앞서 따로 요청한 기능이다.",
+    "sessions": [
+      {"title": "지도 열기", "branch": "develop", "messages": ["등산 기록에서 지도를 열면 매번 내 위치부터 보여줘. 기록이 시작된 지점에 맞춰 줬으면 좋겠어."]},
+      {"title": "사진 정리", "branch": "develop", "messages": ["등산 사진 목록에서 아래로 내릴 때마다 원본을 다시 읽는 것 같아. 썸네일 미리 만들어 두면 어떨까?", "얼마나 차이 날까? 지금은 조금만 내려도 회색 네모만 줄줄이 나와.", "촬영 위치가 있는 사진만 지도에 표시할 수 있을까?", "아니, 지도는 나중에 하자. 사진 올릴 때 위치 정보 없애는 옵션이 먼저야.", "크기 줄인 뒤에도 가로세로 뒤집히는 사진이 없게 해줘."]},
+      {"title": "카메라", "branch": "develop", "messages": ["아이폰으로 찍은 세로 사진 두 장 첨부했어. 작은 것만 옆으로 누워 있어.", "방향 값이 빠진 건지 확인해봐. 원본 돌리지는 마."]},
+      {"title": "GPS", "branch": "develop", "messages": ["공개 앨범에 올라온 사진 파일 내려받아 보니까 산이 아니라 우리 집 위치가 나오네.", "업로드 전에 좌표 지우는 옵션 켜고도 그러는지 봐줘.", "원본 보관함에서는 나중에 찾을 수 있게 남겨야 해."]},
+      {"title": "출발점", "branch": "fix/track-start", "messages": ["기록 재생할 때도 지도 중심을 출발점에 맞춰줘. 일시정지했다 이어서 걸은 기록은 첫 번째 구간 기준으로 해."]},
+      {"title": "리스트", "branch": "develop", "messages": ["오래된 기록부터 보는 순서로 바꿀 수 있게 해줘. 이번 주말에 찍은 사진 고르려고 해."]},
+      {"title": "오류", "branch": "develop", "messages": ["세로로 잘 나오는데 사진 추가한 직후에는 예전에 만들었던 작은 이미지가 보여. 앱 껐다 켜면 제대로 나옴.", "같은 이름으로 다시 올렸을 때도 그러네. 이 파일만 새로 만들 수 있을까?"]},
+      {"title": "사진 공유", "branch": "privacy/location", "messages": ["공유 설정에서 위치 숨기면 내려받는 파일은 깨끗해. 근데 사진 상세에 위도랑 경도가 떠.", "공개 앨범이랑 링크로 들어오는 화면에서 확인하고 개인 보관함은 그대로 둬."]},
+      {"title": "촬영 위치", "branch": "develop", "messages": ["앨범에서 사진 찍은 장소로 지도 여는 기능 이야기했었지? 내 보관함에서만 쓸게. 위치 정보가 없으면 메뉴도 숨겨줘."]}
+    ]
+  },
+  {
+    "id": "R07",
+    "origin": 1,
+    "direct": [[1, 3], [1, 4], [1, 5], [4, 7], [5, 8]],
+    "optional": [[1, 7], [1, 8], [2, 8]],
+    "ends": [3, 7, 8],
+    "why": "Image, pick location and carton warnings are separate requests. The alternate bin follows the move and the warning needs a deliberate dismissal. Scanner focus is a plausible secondary connection.",
+    "sessions": [
+      {"title": "New batch", "branch": "main", "messages": ["At the packing table could we show the bin and a photo of the actual sachet on the barcode screen? We have three teas now and the decaf and mint cartons look identical. Warn the temp staff if they scan the carton instead of the packet."]},
+      {"title": "Scanner", "branch": "main", "messages": ["Can a scanner work with the tablet on the packing table? Look at how the input gets focus.", "OK, let's just keep the search box focused until the dialog opens."]},
+      {"title": "Stock photo", "branch": "main", "messages": ["The catalog still has a drawing of the old mint packet. Replace it with the new photo and set the thumbnail for the handheld picking screen too."]},
+      {"title": "Warehouse layout", "branch": "bins/aisle-c", "messages": ["The three teas moved to aisle C. Change the codes on the pick list from the old shelf numbers to the new bin labels.", "I still see the old shelf on the screen after scanning. Can you trace where that comes from?"]},
+      {"title": "what happened here", "branch": "main", "messages": ["I scanned the carton of mint and it added twelve lines to the pick. The warning should appear before we count anything.", "Repeat the test with decaf. The individual packets still need to count as one."]},
+      {"title": "Photo upload", "branch": "main", "messages": ["When I attach a second image to a supplier profile, the preview goes blank. Can we keep showing the existing logo until the new one loads?"]},
+      {"title": "Short pick", "branch": "main", "messages": ["I want to be able to choose a different bin at the scanner if aisle C is out of stock.", "Let the packer enter the reason on the same screen. Don't change the printed list yet."]},
+      {"title": "Screen prompt", "branch": "main", "messages": ["The box alert is too easy to dismiss with the next scan. Can we require a tap on the tablet?", "I don't want the scanner to enter a bogus code while the message is up."]},
+      {"title": "Aisle C", "branch": "bins/aisle-c", "messages": ["Our other bins have lowercase labels. Please accept both cases when a supervisor enters a transfer from the stockroom."]}
+    ]
+  },
+  {
+    "id": "R08",
+    "origin": 4,
+    "direct": [[4, 6], [4, 8], [4, 9], [9, 10]],
+    "optional": [[2, 4], [4, 10], [8, 9]],
+    "ends": [6, 8, 10],
+    "why": "화자 정보가 없을 때 앞 문장을 끊는 작업, 이름 있는 화자의 자막을 쌓는 작업, 화자별 색 저장이 갈라진다. 앞선 줄바꿈이나 문장 교정은 별도 작업이다.",
+    "sessions": [
+      {"title": "방송 공지", "branch": "main", "messages": ["방송 시작 전에 올라가는 공지에서 채널 이름이 잘리네. 길면 두 줄로 보여줘."]},
+      {"title": "자막", "branch": "feat/captions", "messages": ["받아쓰기 결과를 자막으로 내보내려고 해. 한 줄에 25자씩 자르되 이름이 중간에 끊기지 않게 해줘."]},
+      {"title": "급한 것부터", "branch": "main", "messages": ["일단 새 공지 이미지만 갈아 끼워줘. 기존 문구는 두고."]},
+      {"title": "자막", "branch": "feat/captions", "messages": ["한 사람이 말 끝내기 전에 다음 사람이 답하면 자막 둘이 겹쳐. 이거 고쳐볼까?", "두 사람 말이 모두 들릴 땐 위아래로 따로 표시하는 쪽이 좋겠어.", "화자 구분이 없는 파일도 받아야 해. 그 경우엔 다음 자막이 시작되기 직전에 앞 자막을 끊어 줘.", "이름이 있는 쪽은 색도 정할 수 있어야겠네. 색은 다음에 할게.", "그보다 아까 얘기한 거 저장해 둬. 점심 먹고 다시 볼게."]},
+      {"title": "녹화 실패", "branch": "main", "messages": ["내보낸 영상이 0바이트야. 디스크에 20기가 남아 있는데 왜 그럴까?"]},
+      {"title": "빈 화자", "branch": "main", "messages": ["어제 받은 인터뷰 파일에는 누가 말하는지 구분이 없어. 말이 겹치는 부분에서 앞 문장이 너무 길게 남아.", "다음 문장 나오면 앞 문장은 사라지게 해줘. 둘 사이에 빈 화면도 안 나오면 좋겠어."]},
+      {"title": "맞춤법", "branch": "feat/captions", "messages": ["자막 고치면 내보내기할 때 띄어쓰기가 원래대로 돌아가. 편집한 문장으로 나오게 해줘."]},
+      {"title": "인터뷰", "branch": "feat/captions", "messages": ["두 사람 대화가 겹치면 두 줄로 나오는 것까지는 좋아. 셋이 동시에 말할 때 마지막 사람이 밑으로 잘려.", "세 줄까지 쌓고 화면 밖으로 나가면 글자를 줄여줘."]},
+      {"title": "새 작업", "branch": "main", "messages": ["인터뷰 진행자랑 손님 이름표에 서로 다른 색 넣기로 했잖아. 진행자를 파란색으로 저장해 두고 방송마다 다시 쓰고 싶어."]},
+      {"title": "손님 색상", "branch": "main", "messages": ["이름 없는 사람한테는 첫 번째 색이 계속 할당되네. 익명은 회색으로 묶어줘."]}
+    ]
+  },
+  {
+    "id": "R09",
+    "origin": 2,
+    "direct": [[1, 7], [2, 3], [2, 5], [2, 6], [3, 8], [5, 8], [6, 8], [8, 10]],
+    "optional": [[2, 8], [5, 6], [6, 10]],
+    "ends": [10],
+    "why": "Three requests converge on a marked-up proof. The later single-sheet trim marks concern that proof, while the dust on the cover scan and the booklet pagination are separate.",
+    "sessions": [
+      {"title": "Reorder pages", "branch": "main", "messages": ["I moved the copyright page to the end. Can you keep the page numbers out of the first two leaves when we export the booklet?"]},
+      {"title": "Field notes", "branch": "print/booklet", "messages": ["A proof has a blank page after the cover. The reviewer asked for the notes on that facing page. Can we lay them out in two narrow columns?", "The short notes have little hand-drawn marks next to the text. I have a folder of scans for those.", "First just get the columns right. Leave space for the marks.", "It would help to be able to send just that spread to the printer."]},
+      {"title": "Columns", "branch": "print/booklet", "messages": ["Is there a way to keep a long note on the same side as its heading? Right now the first three words land in the left column and I have to hunt for the rest.", "For the proof I'm OK with a gap at the bottom of a column."]},
+      {"title": "Issue cover", "branch": "main", "messages": ["I'm struggling with one of the marks on the cover image. It looks like dust but it's in the original scan.", "I'll get it cleaned up separately. For now rotate the cover scan a couple degrees to the left."]},
+      {"title": "I have the drawings", "branch": "main", "messages": ["Let's get the little sketches next to the field notes now.", "They're transparent images, about the height of three lines each. Some of the notes are only a single line.", "Can you stop the pictures poking into the note below?", "What if we put the sketch on the right and the first line of text above it?", "I have one that's almost twice as tall as the other ones. Can we keep that at the original size?", "Right, let's scale down anything taller than four lines instead. The little ones are fine.", "I'll give you a better scan of the bird. It's barely visible on my printer.", "Looks good. Try a second column now.", "Ah, it's only the first sketch in each column that lines up. Save a proof for the print shop so they can tell us if the spacing is OK."]},
+      {"title": "work in progress", "branch": "print/booklet", "messages": ["Print only pages two and three from the new booklet. Can we get that out on a single sheet?", "I get the whole booklet every time I pick print. The print shop needs a proof of the field notes today.", "Can you add a proof button right next to the export one?"]},
+      {"title": "Pagination", "branch": "main", "messages": ["The page numbers still start at three even though we moved the copyright leaf. Please start at one on the first page with a chapter heading."]},
+      {"title": "Proof review", "branch": "main", "messages": ["They've marked up the print of the facing pages. The pictures in the second column drift and a long note gets split under the fold.", "Let's go back to treating the drawing and the note as one block when deciding which column it fits in.", "Do the same when I print the spread by itself."]},
+      {"title": "Margins", "branch": "main", "messages": ["Our inside cover needs an extra quarter inch of space for the spine. Can you add a page setting just for the cover?"]},
+      {"title": "Print shop", "branch": "main", "messages": ["The new spread fits fine. When you use the proof button, the sheet still has trim marks on every side. The print shop only wants the two outside corners.", "Can you remove those extra marks for single sheets?"]},
+      {"title": "Missing table of contents", "branch": "main", "messages": ["Can we generate the list of chapters from the headings when there are no page numbers yet?"]}
+    ]
+  },
+  {
+    "id": "R10",
+    "origin": 1,
+    "direct": [[1, 3], [1, 4], [1, 5], [3, 8], [4, 7]],
+    "optional": [[1, 7], [1, 8]],
+    "ends": [5, 7, 8],
+    "why": "주소 저장은 검색 순서와 삭제 대상에서 제외하는 두 갈래로 이어진다. 메모 제외 옵션은 다른 다운로드 화면과 저장 전 표시로 이어지고 주문 내역은 별도다.",
+    "sessions": [
+      {"title": "보관함", "branch": "main", "messages": ["배달 기사님이 자주 들르는 곳을 별표로 저장해 둘 수 있게 해줘. 저장한 곳은 주소 검색 결과 맨 위에 나오면 돼.", "공동현관 비밀번호 적을 칸도 있었으면 하는데 지난번에 주소록 내보낼 때 메모까지 다 나가더라. 파일에 메모 넣을지 고를 수 있게 해줘. 기본은 제외.", "오래된 주소 정리할 때 별표는 건너뛰어야 해."]},
+      {"title": "영업 시간", "branch": "main", "messages": ["지점 검색하면 일요일에 문 닫은 곳도 바로 가기 버튼이 떠. 영업 중인 곳만 뜨도록 해줘."]},
+      {"title": "주소록", "branch": "main", "messages": ["주소록 받기 누르면 이제 메모 넣을지 물어보는 건 좋아. 이전에 저장했던 설정으로 바로 내려받는 메뉴가 하나 더 있더라고.", "이쪽에서도 처음엔 칸이 비어 있도록 맞춰줘."]},
+      {"title": "별표", "branch": "main", "messages": ["조회한 결과가 30개가 넘으면 즐겨찾기한 주소가 다음 페이지에 있네. 전체 주소 기준으로 먼저 정렬해 줄 수 있어?", "그냥 일치하는 곳 중에 별표 있는 것만 위로 올려줘. 엉뚱한 데가 끼어들면 안 돼."]},
+      {"title": "정리", "branch": "fix/prune-addresses", "messages": ["한 번도 방문 안 한 주소를 삭제하는 화면이야. 즐겨찾기로 등록한 집도 삭제할 건지 묻길래 멈췄어.", "저장한 곳은 목록에서 아예 빼 줘."]},
+      {"title": "목록 위로", "branch": "main", "messages": ["어제부터 새 주소 저장하면 목록 맨 위로 돌아가. 스크롤 위치 유지되게 해줘."]},
+      {"title": "정렬 다시", "branch": "main", "messages": ["영문 주소로 검색해도 즐겨찾기는 위에 와야 해. 한글 이름으로 찾으면 잘 올라와."]},
+      {"title": "숨겨진 메뉴", "branch": "main", "messages": ["연락처 파일로 저장할 때 메모 뺀 게 맞는지 저장 전에 건수 옆에 표시해줘. 주소 몇 개 골라서 받는 화면에도 똑같이."]},
+      {"title": "오래된 주문", "branch": "fix/prune-addresses", "messages": ["지난달에 취소한 주문 내역만 따로 보고 싶어. 상단에 기간이랑 주문 상태 필터 달아줘."]}
+    ]
+  },
+  {
+    "id": "R11",
+    "origin": 2,
+    "direct": [[1, 5], [3, 6]],
+    "optional": [],
+    "ends": [],
+    "why": "The workshop display request is complete. Fridge reporting and a tester's calibration button involve other tasks even though both concern temperature.",
+    "sessions": [
+      {"title": "Inventory", "branch": "main", "messages": ["Can you list the spare probes by which fridge model they fit? We need to order a few before the next calibration round."]},
+      {"title": "Thermometer", "branch": "fix/reading", "messages": ["I'm seeing a bare number on the old thermometer in the workshop. Can you tell me what the units are?", "OK, add the unit beside it and that's enough for the workshop."]},
+      {"title": "Fridge temperatures", "branch": "main", "messages": ["We need to export a month's worth of temperatures for the kitchen manager. Use one row per fridge per day. Include the daily high and low in Celsius."]},
+      {"title": "Thermometer", "branch": "fix/reading", "messages": ["For the handheld tester, can you add a button that zeros out the reading? The probes give a small positive value when they're in ice."]},
+      {"title": "Probe stock", "branch": "main", "messages": ["I found the receipt for those probes. Mark the two short leads as out of stock for the small freezer and leave the rest of the list alone."]},
+      {"title": "Temperature chart", "branch": "main", "messages": ["The kitchen manager wants to see the highs and lows side by side without opening the exported file. Can this be a bar chart with a row for each fridge?"]}
+    ]
+  },
+  {
+    "id": "R12",
+    "origin": 3,
+    "direct": [[2, 4], [3, 5], [3, 6], [5, 10], [6, 8], [6, 9], [6, 12]],
+    "optional": [[3, 8], [3, 9], [3, 10], [3, 12]],
+    "ends": [8, 9, 10, 12],
+    "why": "마감 시간 계산은 휴게 시간과 연결된다. 시간 변경 링크는 자리 수, 변경 문자, 매장 목록 문제로 갈라진다. 뒷문 안내는 공사 종료로 끝나는 별도 흐름이다.",
+    "sessions": [
+      {"title": "장바구니", "branch": "main", "messages": ["품절된 꽃은 장바구니에 남아 있어도 수량 변경 못 하게 해줘."]},
+      {"title": "픽업", "branch": "release", "messages": ["가게 앞 도로 공사 때문에 수령 안내에 뒷문으로 와 달라는 문구 넣어줘. 주문 확인 문자에도 같이."]},
+      {"title": "꽃집 예약", "branch": "feat/pickup", "messages": ["꽃다발 주문할 때 가게에서 찾는 시간 고르는 칸을 만들자. 30분 단위로 하고 한 번에 세 팀까지만 받아.", "한 시간에 여섯 팀이라는 게 아니야. 30분 단위로 끊어서 세 팀 들어오면 그 칸만 선택 못 하게.", "월요일은 예약을 아예 안 받으니까 월요일도 빼 줄래?", "이번 주만 금요일은 오후 네 시에 닫아. 영업일마다 마감 시간 달라지는 거 감안해줘.", "그리고 손님이 예약 시간 바꾸고 싶어 하면 전화 대신 링크로 처리할 수 있으면 좋겠는데.", "일단 시간 고르고 문자 받는 것까지만. 변경은 운영팀이랑 얘기해 볼게."]},
+      {"title": "문자 수정", "branch": "release", "messages": ["공사가 끝났어요. 뒷문 문구만 내려주세요."]},
+      {"title": "오늘 영업", "branch": "main", "messages": ["오늘 마지막 픽업 가능한 시간이 4시 반으로 나와. 금요일마다 달라지는 건 따로 설정했는데 왜 그렇지?", "4시 전에 수령 끝나야 해서 마지막 시작 시간은 3시 반이야."]},
+      {"title": "예약 시간", "branch": "feat/pickup", "messages": ["예약 바꿀 때 쓸 링크 발급해도 되겠어. 앞으로 한 시간 안에 찾으러 오기로 한 손님은 가게로 전화만 가능하게 하자.", "다른 날로 옮겨도 아직 준비 전이면 변경할 수 있어야 해.", "대기 중인 사장님 화면에 바뀐 시간 먼저 표시해 줘."]},
+      {"title": "매장 화면", "branch": "main", "messages": ["오늘 주문 목록에 꽃다발 사진을 좀 더 크게 띄우고 싶어. 매장에서 멀리서 봐도 알아보게."]},
+      {"title": "빈자리", "branch": "feat/pickup", "messages": ["두 분이 같은 시간대로 옮기면 세 팀 넘게 잡혀. 테스트 주문 만들었는데 원래 자리도 하나씩 더 잡혀 있네.", "옮기는 순간에 빈자리 다시 확인하고 옮긴 주문은 옛날 시간표에서 빼줘."]},
+      {"title": "변경 문자", "branch": "main", "messages": ["손님이 시간 옮긴 뒤에 받은 문자에는 예약한 날짜가 어제 그대로야. 날짜랑 시간을 둘 다 바꿔서 보내줘."]},
+      {"title": "토요일", "branch": "main", "messages": ["토요일은 중간에 한 시간 쉬어. 그 시간 걸치는 예약도 막아야 해.", "끝나는 시간 기준으로 걸러서 마감 시간 처리랑 같은 규칙 쓰면 될 것 같아."]},
+      {"title": "신고", "branch": "main", "messages": ["주문 내역 엑셀에서 공급처 이름 빠져 있어. 판매된 꽃다발별로 추가해줘."]},
+      {"title": "푸시 중복", "branch": "main", "messages": ["사장님 화면 보면 변경한 꽃다발 하나가 배달 목록에도 떠. 픽업 시간 바뀔 때 알림이랑 주문 구분도 같이 확인해줘."]}
+    ]
+  },
+  {
+    "id": "R13",
+    "origin": 2,
+    "direct": [[2, 3], [2, 5], [2, 6], [3, 7], [5, 10], [6, 9]],
+    "optional": [[2, 7], [2, 9], [2, 10], [4, 9]],
+    "ends": [7, 9, 10],
+    "why": "The smaller holder, translation fallback, and exhibition-only title have different downstream defects. The catalog rename makes a plausible comparison for the unexpected search update.",
+    "sessions": [
+      {"title": "New scanner", "branch": "main", "messages": ["We're scanning the museum loan forms as a batch. Can I rotate just one image in a batch before reviewing it?"]},
+      {"title": "Exhibit labels", "branch": "labels", "messages": ["The collection manager would like a short label for each object, printed in the language of the touring venue. What's our fallback if the translation is missing?", "The student guides can help with descriptions later. Go with the original title and leave the description blank for now.", "Also need a way to change the title for this exhibition without renaming the object in the catalog.", "We have some very small cases in the next venue. Figure out what fits on a card half as wide as our usual one."]},
+      {"title": "Card stock", "branch": "labels", "messages": ["I took a ruler to the holder. There's room for a card 6 cm across but there's a lip that hides the bottom edge.", "Make the half-width layout work for two lines of text and a credit. Move the credit off if there's no room for the name."]},
+      {"title": "Exhibit labels", "branch": "main", "messages": ["We finally agreed on what to call the bronze bowl in the catalog. Please update the search index to pick up the new title."]},
+      {"title": "Translation", "branch": "main", "messages": ["I see an empty name on a label when French is selected, although the English title is filled in.", "The saved French title is just spaces. Can you treat that like an absent translation?"]},
+      {"title": "Touring edition", "branch": "labels", "messages": ["Can I type a guest title on the label preview? The curator gave me a different name for the bowl for this show and I'll need it on all three copies.", "After I close the preview it should still be there when I return to this exhibit."]},
+      {"title": "Quick fix", "branch": "main", "messages": ["Small cards are leaving blank sheets between the labels. The printer expects a whole page at a time. Can you pack the short ones together in rows?"]},
+      {"title": "Front desk", "branch": "main", "messages": ["What if we let the receptionist print a name tag for each courier on arrival? All it needs is a first name and the company."]},
+      {"title": "Title not sticking", "branch": "labels", "messages": ["I typed the alternate name into the preview and hit save. It's fine on the PDF, but now I see it in the search results too.", "Have a look at what gets written back to the collection entry. I only wanted to change the label for this show."]},
+      {"title": "Fixing fallback", "branch": "main", "messages": ["I finally got a French description for the bowl. The label still shows no description because the title was blank.", "Keep the English title but take the description in French if there is one."]}
+    ]
+  },
+  {
+    "id": "R14",
+    "origin": 1,
+    "direct": [[1, 4], [2, 5], [4, 6]],
+    "optional": [[1, 6], [1, 2]],
+    "ends": [6],
+    "why": "개설 요청은 동명 모임 허용과 구분 표시로 이어진다. 담당 변경 시 파일 권한은 기존 모임에 관한 별도 요청이지만 교사별 모임 관리라는 연관성은 있다.",
+    "sessions": [
+      {"title": "회원 신청", "branch": "main", "messages": ["교사 이름으로 독서 모임 열게 해 달래. 한 선생님이 여러 모임 맡아도 돼야 해.", "책 제목을 모임 이름으로 쓰고 싶대. 학교별로 책 목록 뽑아 줄 수 있어?", "아니, 그냥 직접 입력하면 된대.", "여기에 학생 출석 체크도 넣어 볼까?", "아니다. 우린 모임 만들기까지만 해 두자. 출석은 다른 곳에서 관리한대."]},
+      {"title": "독서 모임", "branch": "main", "messages": ["모임 관리자에게 활동 기록 내려받기 권한을 주면 될까?", "이미 만들어진 모임이라도 담당 교사 바꾸면 새 담당자만 내려받을 수 있도록 해줘."]},
+      {"title": "학년 변경", "branch": "main", "messages": ["새 학기 진급 처리 전에 학년별로 학생 수 보고 싶어. 반은 무시해도 돼."]},
+      {"title": "새 모임", "branch": "main", "messages": ["선생님이 같은 이름으로 모임 개설하려고 하면 이미 있는 이름이라고 막혀. 한 학교에서 월요일반이랑 목요일반 이름을 다르게 써야 하나?", "같은 선생님이 같은 책으로 두 번 개설하는 것도 허용하자. 개설일로 구분할 수 있게."]},
+      {"title": "활동 기록", "branch": "main", "messages": ["담당 바뀐 모임에서 전임 선생님이 내보냈던 파일 다시 받기도 안 돼야 해. 링크만 들고 있으면 내려받아지네."]},
+      {"title": "새 모임", "branch": "main", "messages": ["한 날짜에 두 개 만들었더니 목록에 같은 제목 두 줄만 떠서 누가 누구인지 모르겠대.", "개설일 뒤에 요일 나오게 하자. 모임 요일 등록 안 한 건 순서대로 번호 붙이고."]},
+      {"title": "알림", "branch": "main", "messages": ["학교 공지에 첨부한 사진을 학생 앱에서 확대하면 가로가 잘려. 화면 안에 들어오게 해줘."]}
+    ]
+  },
+  {
+    "id": "R15",
+    "origin": 3,
+    "direct": [[1, 4], [2, 5], [3, 6], [3, 7], [3, 9], [6, 10], [7, 8]],
+    "optional": [[3, 8], [3, 10], [7, 10], [8, 9]],
+    "ends": [8, 9, 10],
+    "why": "Review availability changes with a quiz extension or early close. Tutor access follows a separate path to link permissions. Clock display is its own request and the practice countdown belongs to the earlier timer.",
+    "sessions": [
+      {"title": "Add a timer", "branch": "main", "messages": ["Put a ten-minute timer in the practice area so a student can see how long is left for the quiz."]},
+      {"title": "Lesson editor", "branch": "content/units", "messages": ["A teacher should be able to move a question from one unit to another without clearing its explanation."]},
+      {"title": "Reviewing answers", "branch": "main", "messages": ["Students can go back and review answers after a quiz. Can we stop revealing the right answer until the last person has submitted?", "Our tutors want a way to go over a single student's mistakes even while the quiz is open.", "Actually the tutor should get to the same review page we have now. Let's make the student view wait until the quiz closes.", "Where would it make sense to show when that is?", "Put the closing time in the top bar. We'll need to pick a time zone for that.", "What happens if a teacher closes it early?", "Calculate the review availability when someone opens the page for now. I'll try it on the classroom projector.", "I'm on the projector now. Nothing happens when I click on a question that's locked. Could we show a message?", "Just say when the answers will be available. That should be enough.", "Actually I need to run. Let's leave the rest until I can try it with my class."]},
+      {"title": "Top bar", "branch": "main", "messages": ["The practice timer keeps counting down after I press Finish. Stop it when I see the score."]},
+      {"title": "Last question", "branch": "content/units", "messages": ["Moving a question out of a unit leaves the old unit with a blank explanation box at the end. Can you remove that along with the question?"]},
+      {"title": "Access", "branch": "main", "messages": ["I opened a student's answers from the tutor dashboard and the review page says come back on Friday. The student view is right but I need to be able to see the answer key now."]},
+      {"title": "Friday quiz", "branch": "main", "messages": ["The kids in the evening class can see the explanations before we finish. I had to extend the quiz during class.", "The time on the page says it's still open, but every answer is there if I click Review.", "We should check at the point where the answers are sent. I can reproduce it by leaving the tab open during the extension."]},
+      {"title": "Open it now", "branch": "main", "messages": ["That fix for the extension worked. But when I close the quiz early, everyone still gets the message about coming back on Friday.", "Can we let them see it when they hit Retry without reloading the page?"]},
+      {"title": "Date display", "branch": "main", "messages": ["We have students in two time zones. The review message is using the school clock but the top bar shows local time. Can you show both in the message?"]},
+      {"title": "Teacher link", "branch": "main", "messages": ["The assistant tutor can open the answer key from their own dashboard now. The link copied into a student's chat still works if they're signed in as a student though.", "Make sure the tutor access is checked every time we open a review, even if the link was generated for a teacher."]},
+      {"title": "Quiz stats", "branch": "main", "messages": ["Can you graph how many students skipped each question? It would be nice to see which unit has the most skips."]}
+    ]
+  },
+  {
+    "id": "R16",
+    "origin": 1,
+    "direct": [[1, 3], [1, 5], [2, 8], [3, 7], [5, 7]],
+    "optional": [[1, 7]],
+    "ends": [7],
+    "why": "조기 출발 안내와 빈 정류장 건너뛰기가 같은 화면 갱신 문제에서 만난다. 학부모의 도착 예측은 별도 흐름이다.",
+    "sessions": [
+      {"title": "버스 앱", "branch": "main", "messages": ["통학 버스가 정류장에 도착하면 기사님이 바로 다음 정류장도 볼 수 있게 해줘.", "예정된 시간보다 일찍 도착할 때는 아직 출발 안 해도 된다고 알려주고.", "그리고 결석 때문에 태울 사람이 없는 정류장은 기사님이 건너뛸 수 있게 해줘."]},
+      {"title": "학부모 안내", "branch": "main", "messages": ["학부모 화면에 다음 정류장까지 남은 시간 대신 우리 아이 타는 곳까지 남은 시간 보여줘."]},
+      {"title": "시간표", "branch": "main", "messages": ["정류장에는 일찍 왔는데 출발해도 된다는 초록불이 들어왔어. 바로 앞 정류장에서 5분 일찍 떠서 그런가?", "예정 시각까지 기다리게 해줘."]},
+      {"title": "정류장 변경", "branch": "main", "messages": ["학교 앞 정류장 위치가 방학 동안 운동장 쪽으로 바뀌었어. 지도 핀만 옮겨 줘."]},
+      {"title": "빈 정류장", "branch": "main", "messages": ["오늘 아침에 다 결석한 곳이 하나 있는데 버스에서 건너뛰기 눌러도 화면이 그대로야. 그 뒤로 내내 다음 정류장도 안 바뀌었어.", "건너뛴 곳은 이미 지나간 것처럼 회색으로 남겨줘."]},
+      {"title": "야간 운행", "branch": "main", "messages": ["해 지면 지도 밝기 좀 낮춰줘. 버스 안에선 화면이 너무 밝다네."]},
+      {"title": "앱 이상함", "branch": "main", "messages": ["아이 없어서 한 곳 건너뛴 다음에 시간 여유가 생기면 또 초록불이 켜져. 앞에 몇 곳 들렀는지랑 상관없이 출발 시간 봐야 할 것 같아.", "건너뛰고 나서 화면에 뜨는 정류장 이름이 맞는지부터 보고, 대기 안내도 다시 계산해줘."]},
+      {"title": "아이 타는 곳", "branch": "main", "messages": ["형제 둘이 다른 정류장에서 타요. 남은 시간 둘 다 나오게 해줄래?"]}
+    ]
+  }
+]

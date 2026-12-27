@@ -23,7 +23,7 @@ owns their content and delivery rules.
 | --- | --- |
 | [Getting Started](../apps/web/content/docs/getting-started.md) | Setup, first use, quitting and updates |
 | [Settings](../apps/web/content/docs/settings.md) | Preferences, source registration, synchronization, backup and recovery |
-| [Sessions](../apps/web/content/docs/sessions.md) | Conversations, projects, pins and Chart |
+| [Sessions](../apps/web/content/docs/sessions.md) | Conversations, projects, pins and Constellation |
 | [Sessions Dashboard](../apps/web/content/docs/sessions-dashboard.md) | Usage, cost estimates and coverage |
 | [Local Contexts](../apps/web/content/docs/local-contexts.md) | Document sources, reading and format limits |
 | [Search](../apps/web/content/docs/search.md) | Keyword/meaning search, models and readiness |
@@ -78,7 +78,7 @@ maps runtime responsibilities. Their detailed current contracts are:
 | --- | --- |
 | Native Session capture, revisions, repair and references | [Session Ingestion](policies/project/session-ingestion.md) |
 | Change impacts, required dependent edits and regression diagnosis | [Change Scope And Regression Control](policies/project/change-scope-and-regression.md) |
-| Session inventory, pins, Chart and detail | [Sessions](policies/project/sessions.md) |
+| Session inventory, pins, Constellation and detail | [Sessions](policies/project/sessions.md) |
 | Direct usage, frozen cost/Project snapshots and dashboard | [Usage And Cost](policies/project/usage-and-cost.md) |
 | Registered document collection/reading | [Local Context](policies/project/local-context.md) |
 | Episode Focus and user assertions | [Session Workflow](policies/project/workflow.md) |
@@ -98,7 +98,7 @@ moving documentation grants no fresh execution or review authority.
 ## Design System
 
 - [Creative Design Brief](../DESIGN.md): visual north star, source interpretation, and creative rationale
-- [Design Constitution](policies/design/design-constitution.md): common tokens, layout, states and component/family law; linked [Chart](policies/design/surfaces/sessions-chart.md) and [Session reading](policies/design/surfaces/session-reading.md) companions own detailed screen contracts
+- [Design Constitution](policies/design/design-constitution.md): common tokens, layout, states and component/family law; linked [Constellation](policies/design/surfaces/sessions-chart.md) and [Session reading](policies/design/surfaces/session-reading.md) companions own detailed screen contracts
 - [Design Document Governance](policies/design/design-document-governance.md): design document ownership, source hierarchy, and update rules
 - [Design Evaluation](policies/design/design-evaluation.md): reusable visual and screen-surface checks
 

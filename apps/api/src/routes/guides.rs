@@ -32,9 +32,9 @@ const GUIDES: [(&str, &str, &str, &str, &str); 6] = [
     (
         "sessions",
         "Sessions",
-        "Browse conversations, manage pins, and explore recorded activity.",
+        "Read conversations, manage pins and trace work across branches in Constellation.",
         "세션",
-        "대화를 읽고 핀과 활동 차트를 사용하세요.",
+        "대화를 읽고 고정하거나 Constellation에서 브랜치별 작업 흐름을 살펴보세요.",
     ),
     (
         "local-contexts",

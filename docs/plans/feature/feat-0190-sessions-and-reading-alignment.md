@@ -9,9 +9,15 @@
 - Required Evaluators: `design`, `functional`, `ux-heuristic`
 - Parent PRD: [prd-0032-phosphor-desk-design-replacement](../prd/prd-0032-phosphor-desk-design-replacement.md)
 - Created: `2026-11-30`
-- Updated: `2026-12-01`
+- Updated: `2026-12-27`
 
 ## Goal
+
+2026-12-27부터 아래 차트 항목은 이전 화면의 기록입니다.
+[PRD-0033](../prd/prd-0033-session-constellation.md)에서 기존 차트를
+교체했습니다. 다음 화면 평가에는 [Constellation 기준](../../policies/design/surfaces/sessions-chart.md)을
+적용하세요. 이 변경으로 FEAT-0190의 나머지 검토나 승인 상태는 바뀌지 않습니다.
+
 - Sessions 목록·차트·Projects, 세션 읽기, 하위 세션, Workflow Focus을(를) 새 디자인 헌장의 한 방향(톤, 서체, 간격, 모션, 라이트·다크, 반응형)에 맞춘다.
 
 ## Acceptance Contract
@@ -63,7 +69,7 @@
 
 ## Likely Affected Surfaces
 - `apps/web/templates/sessions.html`, `projects.html`, `session.html`, `_conversation.html`, `subsession.html`, `session-workflow.html`
-- `apps/web/static/session-chart.css/js`, `session-titles.js`, `workflow-map.js`
+- `apps/web/static/session-constellation.css`, `session-constellation*.js`, `session-titles.js`, `workflow-map.js`
 - `docs/policies/design/surfaces/session-reading.md`, `sessions-chart.md`
 - `crates/core/tests/native_rendering_contracts.rs`
 

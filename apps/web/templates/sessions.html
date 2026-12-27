@@ -5,7 +5,6 @@
 {% from "_session_title.html" import session_title %}
 {% from "_source_cue.html" import source_cue, profile_attrs with context %}
 {% set inventory_mode = selected_inventory | default('sessions') %}
-{% set session_display = selected_display | default('list') %}
 {% set inventory_page_title = page_title | default('Sessions') %}
 {% set project_items = projects | default([]) %}
 {% set project_total = project_count | default(project_items | length) %}
@@ -45,9 +44,6 @@
 {% macro session_page_url(target_page) -%}
   /sessions?page={{ target_page }}{% if selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}
 {%- endmacro %}
-{% macro session_display_url(target_display) -%}
-  /sessions?display={{ target_display }}{% if selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}
-{%- endmacro %}
 {% macro session_page_numbers(page_items, current_page, variant) -%}
   <div class="session-page-numbers {{ variant }}" role="group" aria-label="Pages">
     {% for page_item in page_items %}
@@ -64,7 +60,7 @@
 {%- endmacro %}
 {% block title %}{{ inventory_page_title }} · LocalBrain{% endblock %}
 {% block styles %}
-<link rel="stylesheet" href="{{ url_for('static', path='/session-chart.css') }}?v={{ asset_version | default('dev') }}-15">
+<link rel="stylesheet" href="{{ url_for('static', path='/session-constellation.css') }}?v={{ asset_version | default('dev') }}">
 {% endblock %}
 {% block content %}
   <section class="page-heading masthead">
@@ -86,23 +82,16 @@
     </div>
   </section>
 
-  <section class="section-toolbar inventory-toolbar{% if session_display != 'chart' %} has-side-column{% endif %}">
+  <section class="section-toolbar inventory-toolbar has-side-column">
     <div class="toolbar-main">
-      <nav class="inventory-switch" aria-label="Sessions view" {% if session_display != 'chart' %}data-inventory-switch{% endif %} data-selected="{{ inventory_mode }}">
+      <nav class="inventory-switch" aria-label="Sessions view" data-inventory-switch data-selected="{{ inventory_mode }}">
         <span class="inventory-switch-indicator" aria-hidden="true"></span>
-        <a href="{{ session_display_url('chart') if session_display == 'chart' else '/sessions' }}" data-inventory-view="sessions" {% if inventory_mode == 'sessions' %}aria-current="page"{% endif %}>Sessions</a>
+        <a href="/sessions" data-inventory-view="sessions" {% if inventory_mode == 'sessions' %}aria-current="page"{% endif %}>Sessions</a>
         <a href="/projects" data-inventory-view="projects" {% if inventory_mode == 'projects' %}aria-current="page"{% endif %}>Projects</a>
       </nav>
-      <details class="link-menu session-display-menu" data-link-menu data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
-        <summary>
-          <span class="sr-only">Display:</span><span>{{ 'Chart' if session_display == 'chart' else 'List' }}</span>
-          <svg class="link-menu-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
-        </summary>
-        <nav class="link-menu-options" aria-label="Session display">
-          <a href="{{ session_display_url('list') }}"{% if session_display == 'list' %} aria-current="page"{% endif %}>List</a>
-          <a href="{{ session_display_url('chart') }}"{% if session_display == 'chart' %} aria-current="page"{% endif %}>Chart</a>
-        </nav>
-      </details>
+      <button class="secondary-button constellation-launch" type="button" aria-haspopup="dialog" aria-controls="session-constellation" data-constellation-open data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %} disabled>
+        {{ icon('constellation') }} Constellation
+      </button>
       <details class="link-menu session-source-menu align-end" data-link-menu data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
         <summary>
           {{ icon('tune') }}<span class="sr-only">Source filter:</span>
@@ -110,15 +99,15 @@
           <svg class="link-menu-caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
         </summary>
         <nav class="link-menu-options" data-profile-filters aria-label="Session source filter">
-          <a href="/sessions{% if session_display == 'chart' %}?display=chart{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% elif selected_workspace %}?workspace={{ selected_workspace }}{% endif %}"{% if selected_source == 'all' %} aria-current="page"{% endif %}>All</a>
+          <a href="/sessions{% if selected_workspace is not none %}?workspace={{ selected_workspace }}{% endif %}"{% if selected_source == 'all' %} aria-current="page"{% endif %}>All</a>
           {% for source_scope in source_scope_items %}
-            <a {{ profile_attrs(source_scope.id) }} data-profile-label="{{ source_scope.id }}" href="/sessions?source={{ (source_scope.id|string) }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}"{% if selected_source == (source_scope.id|string) %} aria-current="page"{% endif %}>{{ source_scope.display_label }}</a>
+            <a {{ profile_attrs(source_scope.id) }} data-profile-label="{{ source_scope.id }}" href="/sessions?source={{ (source_scope.id|string) }}{% if selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}"{% if selected_source == (source_scope.id|string) %} aria-current="page"{% endif %}>{{ source_scope.display_label }}</a>
           {% endfor %}
         </nav>
       </details>
     </div>
     <div class="toolbar-end">
-      <form class="session-sync-form" action="/sessions/sync?view={{ inventory_mode }}{% if session_display == 'chart' %}&display=chart{% endif %}{% if inventory_mode == 'sessions' and selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if inventory_mode == 'sessions' and selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if inventory_mode == 'sessions' and pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}" method="post">
+      <form class="session-sync-form" action="/sessions/sync?view={{ inventory_mode }}{% if inventory_mode == 'sessions' and selected_source != 'all' %}&source={{ selected_source }}{% endif %}{% if inventory_mode == 'sessions' and selected_workspace is not none %}&workspace={{ selected_workspace }}{% endif %}{% if inventory_mode == 'sessions' and pagination is defined and pagination.page > 1 %}&page={{ pagination.page }}{% endif %}" method="post">
         {# Busy and done show in the glyph (working spinner, then a check); the live region speaks them. #}
         <button id="session-sync-button" class="primary-button sync-button" type="submit" data-sync-button>
           <span class="sync-glyph" aria-hidden="true">{{ icon('sync', 'sync-icon') }}{{ icon('check', 'sync-done') }}<span class="sync-spinner"></span></span>
@@ -135,7 +124,7 @@
         {% elif sync_outcome == 'partial' %}Some Session sources need attention.
         {% else %}Couldn't sync the Session sources.{% endif %}
       </strong>
-      <span>{% if session_display == 'chart' %}Each source's result and whether its data was kept are in {% if desktop_edition %}<button type="button" class="text-button" data-settings-open="sessions">Session sources in Settings</button>{% else %}<a href="/sources">Sources</a>{% endif %}.{% else %}Each source's result and whether its data was kept are under Sources below.{% endif %}</span>
+      <span>Each source's result and whether its data was kept are under Sources below.</span>
     {% endif %}
   </div>
   {% if session_pin_error and session_pin_error != 'storage-unavailable' %}
@@ -150,11 +139,8 @@
 
   <div class="inventory-flat" data-inventory-content>
     <section data-inventory-panel="sessions" {% if inventory_mode != 'sessions' %}hidden{% endif %}>
-      <section class="content-grid{% if session_display == 'chart' %} session-inventory-chart{% endif %}">
+      <section class="content-grid">
         <div class="primary-column">
-          {% if session_display == 'chart' %}
-            {% include '_session_chart.html' %}
-          {% else %}
           {% if sessions %}
             {# The path track is as wide as this page's longest path (mono, so one character is one ch), so branches
                line up without a gap after short paths; a longer path past 45% of the line is cut at its start. #}
@@ -250,10 +236,8 @@
               </div>
             </nav>
           {% endif %}
-          {% endif %}
         </div>
 
-        {% if session_display != 'chart' %}
         <aside class="secondary-column">
           <section class="side-section" data-pinned-sessions-panel>
             <div class="side-heading">
@@ -314,7 +298,6 @@
             {% endfor %}
           </section>
         </aside>
-        {% endif %}
       </section>
     </section>
 
@@ -352,4 +335,9 @@
     </section>
   </div>
   <p class="sr-only" aria-live="polite" data-inventory-status></p>
+{% endblock %}
+
+{% block scripts %}
+  {% include '_session_constellation.html' %}
+  <script type="module" src="{{ url_for('static', path='/session-constellation.js') }}?v={{ asset_version }}"></script>
 {% endblock %}

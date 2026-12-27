@@ -280,7 +280,7 @@ contract, permission and admission limits.
 
 | Current capability | Owning contract |
 | --- | --- |
-| Session collection, inventory, pins, Chart and direct evidence | [Session Ingestion](session-ingestion.md) and [Sessions](sessions.md) |
+| Session collection, inventory, pins, Constellation and direct evidence | [Session Ingestion](session-ingestion.md) and [Sessions](sessions.md) |
 | Common preferences, source lifecycle, onboarding and native admission | [Desktop App And Settings](desktop-app-and-settings.md) |
 | Local keyword/semantic retrieval | [Natural-Language Search](natural-language-search.md) |
 | Frozen personal-improvement evidence, guide/report values and analysis accounting | [Personal Insights](personal-insights.md) |

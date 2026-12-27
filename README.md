@@ -7,7 +7,7 @@ documents, search, and usage history.
 ## What you can do
 
 - **Revisit conversations.** Browse Codex and Claude Code Sessions, pin useful
-  conversations, and explore recorded activity in List or Chart.
+  conversations, and use Constellation to follow related Sessions across branches.
 - **Connect documents.** Read folders, individual files, and Apple Notes in
   Local Contexts while keeping the originals in place.
 - **Search past work.** Find Sessions and documents with keywords, or enable
@@ -128,7 +128,7 @@ Open **Docs** in the app to read the shared guides offline. Terminal adds its gu
 | --- | --- |
 | Getting Started | Setup, first use, quitting, and updates |
 | Settings | Preferences, sources, synchronization, backups, and recovery |
-| Sessions | Conversations, projects, pins, and Chart |
+| Sessions | Conversations, projects, pins, and Constellation |
 | Sessions Dashboard | Usage, estimated costs, and coverage |
 | Local Contexts | Connecting and reading documents |
 | Search | Keyword/meaning search, models, and readiness |

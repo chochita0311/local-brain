@@ -125,6 +125,7 @@ impl FeatureBindings {
 }
 pub struct Services {
     pub search: Arc<SearchService>,
+    pub(crate) constellation: localbrain_core::backend::sessions::constellation::Constellation,
     pub session_sync: SessionSyncService,
     pub context_sync: ContextSyncService,
     pub(crate) usage_dashboard: Arc<UsageDashboardCache>,
@@ -256,6 +257,7 @@ impl Services {
         };
         let services = Self {
             search,
+            constellation: Default::default(),
             session_sync,
             context_sync: ContextSyncService::new(config.clone(), observer.clone()),
             usage_dashboard,

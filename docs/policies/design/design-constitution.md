@@ -378,6 +378,15 @@ Components consume semantic roles only. Color, type, spacing, radius, elevation,
 
   /* Data marks: single-series bars and columns */
   --chart-mark: var(--color-paper-600);
+  /* Constellation uses the same Space field in both themes. */
+  --constellation-ground: #06060b;
+  --constellation-panel: #101018;
+  --constellation-ink: #f3f2fb;
+  --constellation-muted: #b0afc4;
+  --constellation-edge: #83869e;
+  --constellation-selected: #ffda8a;
+  --constellation-flow: #85e6fa;
+  --constellation-groups: #a891ff, #45e4d4, #ffbb62, #fa77b0, #62c5ff, #c6e87d, #ff886e, #95a6ff, #e494ff, #f3d274, #58eaba, #84c1fd, #ff99dd;
 
   /* Borders, dividers, and focus */
   --border-subtle: var(--color-paper-300);
@@ -721,7 +730,9 @@ one provider adapter. Provider letters are `CL` for Claude and `CX` for Codex.
 The saved palette choice controls record-cue color through
 `--surface-profile-{color}` and `--text-profile-{color}`, independently of provider
 or a personal/company name. These rules apply across Session inventory, Pinned
-cards, detail headings, Subsession/child projections, Charts and Sessions Dashboard.
+cards, detail headings, Subsession/child projections and Sessions Dashboard.
+The Constellation inspector identifies the provider and profile as text.
+Color within the Space field identifies branches and focus.
 
 Provider-only provenance roles apply to consumers without `data-profile-color`:
 
@@ -825,10 +836,15 @@ system or require setup/model installation for reading.
 
 Sessions owns two mutually exclusive local inventory views: `Sessions` is the default and `Projects` is its Session-derived path grouping. Their selected indicator may move with the shared motion roles, but the visible label and matching programmatic current state remain authoritative under normal and reduced motion.
 
-The Sessions inventory additionally owns a subordinate `List/Chart` display
-switch. List keeps its row/recall hierarchy. Chart fills the main content width
-without the Pinned Sessions rail; it preserves source/workspace scope and offers
-an observation-only explorer under the same shell.
+The default Sessions list keeps its rows and recall rail. A single
+`Constellation` button opens a large modal dialog over that list and retains
+the source and workspace scope. Use Graph Atlas Space for the field, its
+direct manipulation controls, time strip and branch keys. Render luminous
+cores, density-aware halos and continuous background light. Keep the
+surrounding dialog and its Explore and Adjust panels in the host theme.
+Geometry and light are adjustable reading aids. Only recorded Sessions
+can appear as stars. The [surface contract](surfaces/sessions-chart.md)
+owns the gestures, placement and camera rules.
 
 ### Content Width And Rhythm
 
@@ -984,7 +1000,7 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
 - Page composition follows the Phosphor Desk study on every route. Each page heading is a masthead: a pixel eyebrow in `--text-tertiary`, the title, the description and one `--border-subtle` bottom hairline. Compact count summaries (`.metric-band.compact`) read as one readout line, Korean labels in the UI face and numbers in mono, with the hairline after the readout when it follows the heading. Page-level panels (explorers, rails, result panes, analysis and editor panels, source cards, tables), list bodies (search results, planned connectors, resource tables) and the idle Atlassian Sync region are flat sections under a `--border-section` top hairline with no side padding, background, radius or shadow. Empty and neutral states are a left-aligned paragraph under a `--border-subtle` rule, not a box. Headline numbers (the Sessions Dashboard usage summary) are one strip between `--border-section` rules, cells divided by `--border-subtle`, labels in `--text-tertiary` and values in mono at `--type-reader-title-size`. Contained surfaces remain for conversation messages, dialogs, menus, tooltips, status notices and inline cards inside a section. The first section after the masthead, or after the compact readout that follows it, starts without its own top rule, so one rule separates the head from the body; a heading inside a section is a plain row, and a sticky one sits on the page ground.
 - Sizes follow the study, not only its colors. Pages are capped by `--shell-content-max` (1180px) with `--space-page-gutter`; page titles use `--type-page-size` (34px, -0.04em) and the Session reader title `--type-reader-title-size` (30px). Navigation items are 34px with 13px medium text in `--text-navigation-muted`. Toolbar controls are slim and share one outer height, `--control-toolbar-height` (28px): link menus, toolbar and page-heading buttons, date fields and segmented trays, whose choices are `--control-segment-height` (22px) with 13px medium text in a `--surface-subtle` tray with a `--border-subtle` outline; the selected choice is `--surface-default` with a `--border-section` ring, not an elevation shadow, and no dividers separate choices. Other buttons and inputs keep `--control-min-height` (32px). Sessions rows keep one height and fixed right tracks, so every title ends at one edge and counts line up: the provider cue centered on the row, a 15px semibold title, then one mono 12px second line in `--text-tertiary`: the path, `Path missing` in warning ink when the path is gone, the branch after the inline branch glyph (`--icon-size-inline`, 9px), and `Source missing` or `Source unverified` when the original is not present (a state names its subject wherever no column label does). The right tracks are the Subsession menu (the Subsession count with a caret, an empty slot when the row has none), the question and event counts as number then unit (`58 questions`, `1 event`: mono numbers, UI-face units, singular for one), a mono 16-character date and a 28px pixel pin. A row has no native tooltip; pointing at it draws the title's underline instead of repainting the row, while pointing at the title itself shades it as an editable field (`--surface-hover`, never an outline, in both themes). Pinned rows, question-jump rows, related materials and rail tabs likewise change only their text when pointed at. A pinned pin is `--text-strong` with a filled head, an unpinned one `--text-tertiary`. Inventory provenance cues keep the saved profile color as ink without a fill, on a `--border-section` outline. The reader takes the Sessions list's frame: a fluid column beside a `--layout-side-width` (260px) rail, `--space-layout-gap` (32px) apart, so the conversation lines up with the list and the rail with Pinned Sessions at every width. Its location line, title, info strip, Subsession list, conversation and rail follow [Session Reading Design](surfaces/session-reading.md#reader-composition).
 - Browser surfaces carry the palette: selected text uses `--surface-brand-soft` with `--text-strong`, inputs use a `--signal` caret, and scrollbars take `--scrollbar-thumb` on a transparent track, thin in inner lists (pins, rail lists, menus, chart and table scrollers).
-- A filter whose choices can grow (Session sources and profiles) is a link menu, not a segmented control: a `<details>` trigger with the filter icon, the current choice and a caret, and a menu of links under `--layer-menu` with the current link marked by `aria-current` and the brand-soft surface. Profile colors are drawn by CSS dots so live profile updates can rewrite link text. Outside clicks and Escape close it. The Session display switch (List, Chart, later views) is a link menu too; Sessions/Projects stays segmented. A menu opens from its trigger's edge, start-aligned by default and end-aligned (`.align-end`) at a toolbar's end, and is as wide as its options with the trigger as minimum. With a side column, the toolbar shares the content grid: the filter ends at the list's right edge and the primary action sits over the side column.
+- A filter whose choices can grow (Session sources and profiles) is a link menu, not a segmented control: a `<details>` trigger with the filter icon, the current choice and a caret, and a menu of links under `--layer-menu` with the current link marked by `aria-current` and the brand-soft surface. Profile colors are drawn by CSS dots so live profile updates can rewrite link text. Outside clicks and Escape close it. Sessions/Projects stays segmented. Constellation is a separate action. A menu opens from its trigger's edge, start-aligned by default and end-aligned (`.align-end`) at a toolbar's end, and is as wide as its options with the trigger as minimum. With a side column, the toolbar shares the content grid: the filter ends at the list's right edge and the primary action sits over the side column.
 - Hover may move from resting to raised elevation without layout shift.
 - Selected cards use brand border treatment plus an explicit selected label or control state.
 
@@ -1035,7 +1051,7 @@ Running and working indicators may animate with motion tokens. Under `prefers-re
 ### Navigation, Tabs, Chips, And Status Badges
 
 - Navigation items share one geometry and active-state treatment within their region.
-- In-content navigation and master lists (Docs contents, Schema areas and tables, document and Atlassian trees, selected result rows, chart and map selections) mark the current or selected item with `--surface-brand-soft`, a green start edge or brand border, and primary text; `--surface-info` belongs to the info status family and never marks selection. Hover uses a neutral surface, except the Sessions chart node hover, which keeps the information surface defined in its [companion](surfaces/sessions-chart.md#layout-and-interaction).
+- In-content navigation and master lists (Docs contents, Schema areas and tables, document and Atlassian trees, selected result rows, chart and map selections) mark the current or selected item with `--surface-brand-soft`, a green start edge or brand border, and primary text; `--surface-info` belongs to the info status family and never marks selection. Hover uses a neutral surface. Constellation uses its [field and focus roles](surfaces/sessions-chart.md#layout-and-interaction) inside the figure.
 - Tabs represent mutually exclusive views; filters or tags use chips. A visual chip must not imply filtering unless it is interactive.
 - Status badges use only the six semantic status families from Section 6 and always include readable text.
 - Pills are limited to counts, compact filters, and status tokens; ordinary buttons and fields use `--radius-control`.
@@ -1197,7 +1213,7 @@ and preserves the active numeric filter.
   narrow layout stacks the state under the path. Provenance cues are compact and keep their profile
   color. Side sections are flat under a `--border-section` hairline with pixel
   headings in `--text-tertiary`. Mono is for numbers, paths and identifiers, not
-  labels. The Sessions list, Projects view, Chart and Session and Subsession
+  labels. The Sessions list, Projects view, Constellation and Session and Subsession
   details speak English in their own labels, notices and accessible names;
   owner and source content (titles, messages, paths, names) keeps its language.
 - Pinned Sessions follows the study's pin list: each workspace heading is a
@@ -1232,7 +1248,7 @@ and preserves the active numeric filter.
   `--space-compact` right inset beside the scrollbar lane; narrow in-flow
   presentation drops the nested scroller.
 
-Sessions Chart follows the [Sessions Chart Design](surfaces/sessions-chart.md) companion for its complete layout, geometry, controls, interaction and fallback rules. [Sessions](../project/sessions.md) owns source, API and preference contracts.
+The [Session Constellation design](surfaces/sessions-chart.md) owns the modal layout, field geometry, interactions and recovery. [Sessions](../project/sessions.md) owns source, API and preference contracts.
 
 ### Detail And Read
 

@@ -327,11 +327,11 @@ The app and web server create the file with default values on first startup if i
 does not exist. Later startups preserve the saved file; initial creation does not
 require completing onboarding or saving the settings screen.
 
-Confirmed Sessions Chart Project visibility belongs to the primary DB's
+Confirmed Constellation Project visibility belongs to the primary DB's
 `session_chart_preferences` table, per logical source/workspace scope. It is user
 intent rather than a rebuildable cache and requires DB backup or reselection after
 DB loss. Browsers using the same LocalBrain DB share this choice; clearing browser
-site data does not delete it. Camera, selection and vertical scale remain browser
+site data does not delete it. The camera, selection and local search remain browser
 tab navigation state. No new file root, cloud sync or automatic backup is added.
 [Workspace And Session Activity](data-model/workspace-and-session-activity.md#session_chart_preferences)
 owns its row and recovery semantics.

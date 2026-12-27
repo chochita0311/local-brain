@@ -6,7 +6,7 @@ Edit the owning artifact, then run `python3 scripts/build-plan-artifact-catalog.
 
 Status and relation values are preserved from each owner artifact. `—` means the field is not declared or does not apply; historical Spec `passed` and Run `complete` values are legacy aliases preserved under [Execution Artifact Status](../policies/harness/execution-loop-governance.md#execution-artifact-status).
 
-## PRDs (32)
+## PRDs (33)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -42,8 +42,9 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [PRD-0030: macOS Terminal Work Area](prd/prd-0030-macos-terminal-work-area.md) | `approved` | — |
 | [PRD-0031: Agent State And Agents List](prd/prd-0031-agent-state-and-agents-list.md) | `approved` | — |
 | [PRD-0032: Phosphor Desk Design Replacement](prd/prd-0032-phosphor-desk-design-replacement.md) | `approved` | — |
+| [PRD-0033: Session Constellation](prd/prd-0033-session-constellation.md) | `passed` | — |
 
-## Features (196)
+## Features (202)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -243,8 +244,14 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [FEAT-0194: Sources And Connectors Alignment](feature/feat-0194-sources-and-connectors-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
 | [FEAT-0195: Learning, Docs And Settings Alignment](feature/feat-0195-learning-docs-settings-alignment.md) | `in-loop` | prd-0032-phosphor-desk-design-replacement |
 | [FEAT-0196: Home Route And Learning Dashboard Package](feature/feat-0196-home-route-and-learning-dashboard-package.md) | `passed` | prd-0032-phosphor-desk-design-replacement |
+| [FEAT-0197: Session Constellation](feature/feat-0197-session-constellation.md) | `passed` | PRD-0033 |
+| [FEAT-0198: Constellation Space Controls](feature/feat-0198-constellation-space-controls.md) | `passed` | PRD-0033 |
+| [FEAT-0199: Constellation Continuations](feature/feat-0199-constellation-continuations.md) | `passed` | PRD-0033 |
+| [FEAT-0200: Constellation Branch Comparison](feature/feat-0200-constellation-branch-comparison.md) | `passed` | PRD-0033 |
+| [FEAT-0201: Constellation Path Evidence](feature/feat-0201-constellation-path-evidence.md) | `passed` | PRD-0033 |
+| [FEAT-0202: Resume a Session path at the relevant question](feature/feat-0202-constellation-resumption.md) | `passed` | PRD-0033 |
 
-## Specs (202)
+## Specs (208)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -450,8 +457,14 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [SPEC-0194: Sources And Connectors Alignment](spec/spec-0194-sources-and-connectors-alignment.md) | `approved` | FEAT-0194 |
 | [SPEC-0195: Learning, Docs And Settings Alignment](spec/spec-0195-learning-docs-settings-alignment.md) | `approved` | FEAT-0195 |
 | [SPEC-0196: Home Route And Learning Dashboard Package](spec/spec-0196-home-route-and-learning-dashboard-package.md) | `approved` | FEAT-0196 |
+| [SPEC-0197: Session Constellation](spec/spec-0197-session-constellation.md) | `approved` | FEAT-0197 |
+| [SPEC-0198: Constellation Space Controls](spec/spec-0198-constellation-space-controls.md) | `approved` | FEAT-0198 |
+| [SPEC-0199: Constellation Continuations](spec/spec-0199-constellation-continuations.md) | `approved` | FEAT-0199 |
+| [SPEC-0200: Constellation Branch Comparison](spec/spec-0200-constellation-branch-comparison.md) | `approved` | FEAT-0200 |
+| [SPEC-0201: Constellation Path Evidence](spec/spec-0201-constellation-path-evidence.md) | `approved` | FEAT-0201 |
+| [SPEC-0202: Resume a Session path at the relevant question](spec/spec-0202-constellation-resumption.md) | `approved` | FEAT-0202 |
 
-## Runs (276)
+## Runs (282)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -731,8 +744,14 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [RUN-274: Program Status Report Contract](run/run-20261201-274-program-status-report-contract.md) | `blocked` | FEAT-0181 |
 | [RUN-275: Agents Rail List](run/run-20261201-275-agents-rail-list.md) | `passed` | FEAT-0182 |
 | [RUN-276: Agent State Signals](run/run-20261201-276-agent-state-signals.md) | `passed` | FEAT-0183 |
+| [RUN-277: Session Constellation](run/run-20261227-277-session-constellation.md) | `passed` | FEAT-0197 |
+| [RUN-278: Constellation Space Controls](run/run-20261227-278-constellation-space-controls.md) | `passed` | FEAT-0198 |
+| [RUN-279: Constellation Continuations](run/run-20261227-279-constellation-continuations.md) | `passed` | FEAT-0199 |
+| [RUN-280: Constellation Branch Comparison](run/run-20261227-280-constellation-branch-comparison.md) | `passed` | FEAT-0200 |
+| [RUN-281: Constellation Path Evidence](run/run-20261227-281-constellation-path-evidence.md) | `passed` | FEAT-0201 |
+| [RUN-282: Resume a Session path at the relevant question](run/run-20261227-282-constellation-resumption.md) | `passed` | FEAT-0202 |
 
-## Evaluations And Schema Audits (509)
+## Evaluations And Schema Audits (515)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -1245,8 +1264,14 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [EVAL-0190: Program Status Report Contract](evaluation/eval-0190-program-status-report-contract.md) | `draft` | FEAT-0181 |
 | [EVAL-0191: Agents Rail List](evaluation/eval-0191-agents-rail-list.md) | `complete` | FEAT-0182 |
 | [EVAL-0192: Agent State Signals](evaluation/eval-0192-agent-state-signals.md) | `complete` | FEAT-0183 |
+| [EVAL-0193: Session Constellation](evaluation/eval-0193-session-constellation.md) | `complete` | FEAT-0197 |
+| [EVAL-0194: Constellation Space Controls](evaluation/eval-0194-constellation-space-controls.md) | `complete` | FEAT-0198 |
+| [EVAL-0195: Constellation Continuations](evaluation/eval-0195-constellation-continuations.md) | `complete` | FEAT-0199 |
+| [EVAL-0196: Constellation Branch Comparison](evaluation/eval-0196-constellation-branch-comparison.md) | `complete` | FEAT-0200 |
+| [EVAL-0197: Constellation Path Evidence](evaluation/eval-0197-constellation-path-evidence.md) | `complete` | FEAT-0201 |
+| [EVAL-0198: Resume a Session path at the relevant question](evaluation/eval-0198-constellation-resumption.md) | `complete` | FEAT-0202 |
 
-## Fix Logs (39)
+## Fix Logs (45)
 
 | Artifact | Status | Parent Or Run |
 | --- | --- | --- |
@@ -1289,6 +1314,12 @@ Status and relation values are preserved from each owner artifact. `—` means t
 | [FIX-0142: Sessions Dashboard Scope Latency](fix/fix-0142-sessions-dashboard-scope-latency.md) | `complete` | FEAT-0022 |
 | [FIX-0143: Claude Session Starting Folder](fix/fix-0143-claude-session-starting-folder.md) | `complete` | FEAT-0016 |
 | [FIX-0144: Privacy Check Reviewed Exceptions](fix/fix-0144-privacy-check-reviewed-exceptions.md) | `complete` | FEAT-0185 |
+| [FIX-0145: Session Constellation](fix/fix-0145-session-constellation.md) | `complete` | FEAT-0197 |
+| [FIX-0146: Constellation Space Controls](fix/fix-0146-constellation-space-controls.md) | `complete` | FEAT-0198 |
+| [FIX-0147: Constellation Continuations](fix/fix-0147-constellation-continuations.md) | `complete` | FEAT-0199 |
+| [FIX-0148: Constellation Branch Comparison](fix/fix-0148-constellation-branch-comparison.md) | `complete` | FEAT-0200 |
+| [FIX-0149: Constellation Path Evidence](fix/fix-0149-constellation-path-evidence.md) | `complete` | FEAT-0201 |
+| [FIX-0150: Resume a Session path at the relevant question](fix/fix-0150-constellation-resumption.md) | `complete` | FEAT-0202 |
 
 ## Heuristic Backlogs (0)
 

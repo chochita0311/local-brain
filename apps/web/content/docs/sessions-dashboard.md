@@ -23,7 +23,7 @@ Costs are estimates from locally recorded usage and available pricing evidence. 
 
 Analysis and Maintenance usage is excluded from Project rows, totals, and share percentages. Eligible usage from those activities remains in overall totals, history, and Source/Model composition. Those totals can therefore differ from Project totals.
 
-Project attribution is preserved from the usage record. It is not necessarily the same grouping as the working paths in Sessions or the recorded launch folders in Chart; a shorter displayed path does not reassign past usage.
+Project attribution is preserved from the usage record. It is not necessarily the same grouping as the working paths in Sessions or the recorded launch folders in Constellation; a shorter displayed path does not reassign past usage.
 
 ## Coverage and updates
 

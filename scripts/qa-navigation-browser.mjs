@@ -1,3 +1,5 @@
+import { checkSpace } from './qa-constellation-controls.mjs';
+import { checkComparison, checkHeadings, checkReadingRefresh, checkTextComparison } from './qa-constellation-comparison.mjs';
 import {fixture} from './native-qa-fixture.mjs';
 // Verify public desktop entries against an owned synthetic backend only.
 // node scripts/qa-navigation-browser.mjs [outside-repository evidence directory]
@@ -59,7 +61,7 @@ try {
   const target = await (await fetch(`http://127.0.0.1:${debugPort}/json/new?about:blank`,{method:'PUT'})).json();
   socket = new WebSocket(target.webSocketDebuggerUrl);
   await new Promise((resolve,reject) => {socket.addEventListener('open',resolve,{once:true}); socket.addEventListener('error',reject,{once:true});});
-  let sequence = 0, failSetupScript = false, failChartPreference = false;
+  let sequence = 0, failSetupScript = false, failProjectPreference = false;
   let holdUsagePath = null, heldUsageRequest = null;
   let committedDocument = null;
   const visibilityWrites = [], traversalSamples = [];
@@ -82,13 +84,13 @@ try {
       const requestId = value.params.requestId;
       if (new URL(value.params.request.url).pathname === holdUsagePath) {
         heldUsageRequest = requestId;
-      } else if (failChartPreference && value.params.responseStatusCode) {
+      } else if (failProjectPreference && value.params.responseStatusCode) {
         void (async () => {
           const response = await send('Fetch.getResponseBody', {requestId});
-          const html = response.base64Encoded ? Buffer.from(response.body, 'base64').toString() : response.body;
-          const unavailable = JSON.stringify({available:false,hidden_projects:null});
-          const body = html.replace(/(<script[^>]*data-chart-project-preference[^>]*>)[\s\S]*?(<\/script>)/, (_all,start,end) => start + unavailable + end);
-          if (body === html) throw new Error('Missing synthetic Chart preference target');
+          const graph = JSON.parse(response.base64Encoded ? Buffer.from(response.body, 'base64').toString() : response.body);
+          if (!graph.preference) throw new Error('Missing synthetic project preference');
+          graph.preference = {available:false,hidden_projects:null};
+          const body = JSON.stringify(graph);
           const responseHeaders = value.params.responseHeaders.filter(header => !['content-length','content-encoding'].includes(header.name.toLowerCase()));
           await send('Fetch.fulfillRequest', {requestId,responseCode:200,responseHeaders,body:Buffer.from(body).toString('base64')});
         })().catch(error => exceptions.push(error.message));
@@ -348,48 +350,164 @@ try {
   await wait('location.search==="?refresh=1" && !!document.querySelector(".usage-history-chart") && !document.querySelector("[data-usage-refresh-caption]")');
   assert(true,'retry opens a complete dashboard and clears the notice');
   await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
-  await navigate('/sessions?display=chart');
-  await wait('!!document.querySelector(".session-chart-node")');
-  await click('.session-chart-node');await delay(120);
-  const chartView=await evaluate('LocalBrainNavigation.getView("sessionChart")');
-  assert(chartView?.selected>0,'Chart captures entry selection');
-  assert(await evaluate('!document.querySelector("[data-inventory-switch]")'),'Chart excludes same-document inventory switching');
-  const chartDocument=await evaluate('__qa.id');
-  await click('[data-inventory-view="projects"]');
-  await wait(`location.pathname==='/projects' && document.readyState==='complete' && __qa.id!==${JSON.stringify(chartDocument)}`);
-  assert(true,'Chart to Projects is a full document visit');
-  await back('/sessions?display=chart');
-  await wait('!!document.querySelector(".session-chart-node")');
-  assert(await evaluate('LocalBrainNavigation.getView("sessionChart").selected')===chartView.selected,'Chart state restores after native Projects visit');
-  await click('.lnb a[href="/context"]');await wait('location.pathname==="/context" && document.readyState==="complete"');
-  await back('/sessions?display=chart');
-  await wait('!!document.querySelector(".session-chart-node")');
-  assert(await evaluate('LocalBrainNavigation.getView("sessionChart").selected')===chartView.selected,'Chart selection survives cross-screen Back');
-  await click('[data-chart-project-filter] summary');
-  const hiddenProject = await evaluate("document.querySelector('[data-chart-project-options] input').dataset.projectKey");
-  await click('[data-chart-project-options] input');await delay(300);
-  const visibilityKey = await evaluate("Object.keys(sessionStorage).find(key=>key.startsWith('localbrain:session-chart:4:'))");
-  assert(await evaluate(`JSON.parse(sessionStorage.getItem(${JSON.stringify(visibilityKey)})).hiddenProjects.includes(${JSON.stringify(hiddenProject)}) && !!LocalBrainNavigation.getView('sessionChart')`),'Chart fixture has distinct saved visibility and entry camera');
+  const graphReady = () => wait('!!document.querySelector("#session-constellation[open]:not(.is-loading) [data-inspector] button")');
+  const graphView = () => evaluate('LocalBrainNavigation.getView("sessionConstellation")');
+  await navigate('/sessions?page=3&source=1');
+  const listDocument = await evaluate('__qa.id');
+  const listLength = await evaluate('history.length');
+  assert(await evaluate('!!document.querySelector("[data-session-row]") && !document.querySelector(".session-display-menu") && !document.querySelector("#session-constellation").open'), 'list remains the default');
+  await click('[data-constellation-open]'); await graphReady();
+  await checkHeadings({ send, evaluate, click, assert, wait, delay, graphView, visibilityWrites });
+  await click('[data-tab="sessions"]');
+  await click('[data-inspector] .constellation-more');
+  const deepRow = await evaluate('document.querySelectorAll("[data-inspector] [data-session]")[55].dataset.session');
+  await click(`[data-inspector] [data-session="${deepRow}"]`);
+  await click('.constellation-back');
+  assert(await evaluate(`document.activeElement.dataset.session==="${deepRow}" && document.querySelector("[data-inspector]").scrollTop>0`),'return to a session beyond the first page retains the result and focus');
+  for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await wait('!document.querySelector("#session-constellation").open && document.activeElement.matches("[data-constellation-open]")');
+  await click('[data-constellation-open]'); await graphReady();
+  assert(await evaluate(`(()=>{
+    const panel=document.querySelector('[data-inspector]');
+    const box=panel.getBoundingClientRect();
+    const row=panel.querySelector('[data-session="${deepRow}"]')?.getBoundingClientRect();
+    return row && row.top>=box.top && row.bottom<=box.bottom && panel.scrollTop>0;
+  })()`),'reopening preserves the visible result in a later batch');
+  await click('[data-search]'); await send('Input.insertText', {text:'inventory'});
+  await click('[data-session="2"]');
+  await wait(`!!document.querySelector('[data-open-session="2"]')`);
+  assert(await evaluate(`document.querySelector('[data-history-toggle]').getAttribute('aria-expanded')==='false'
+    && document.querySelector('[data-inspector]').innerText.includes('Possible next · 2')
+    && document.querySelectorAll('.constellation-end').length===2
+    && [...document.querySelectorAll('.constellation-end')].every(end=>end.innerText.includes('integration'))
+    && document.querySelectorAll('.constellation-evidence').length===2`),'both immediate continuations show their endings before opening dates');
+  await click('.constellation-evidence summary');
+  assert(await evaluate(`document.querySelector('.constellation-evidence').innerText.includes('Shared title terms')`),'direct edge has inspectable evidence');
+  await click('.constellation-end summary');
+  await wait(`!!document.querySelector('.constellation-step[data-session="5"]')`);
+  await click('.constellation-end:not([open]) summary');
+  await wait(`document.querySelectorAll('.constellation-step[data-session="5"]').length===2`);
+  await click('.constellation-record summary');
+  await click('.constellation-activity summary');
+  await wait(`document.querySelector('.constellation-activity').innerText.includes('event')`);
+  await click('.constellation-record summary');
+  await checkSpace({ send, evaluate, click, capture, assert, delay, wait, graphView });
+  await click('[data-focus-path]'); await delay(180);
+  assert((await graphView()).camera.zoom>1, 'focus enlarges the selected path');
+  await click('[data-fit]');
+  await click('[data-zoom="1"]'); await delay(180);
+  const selected = await graphView();
+  assert(selected?.selected===2 && selected.camera.zoom>1 && selected.query==='inventory', 'selection, search and zoom saved');
+  assert(await evaluate('history.length')===listLength && await evaluate('__qa.id')===listDocument,'opening and inspecting keep the current list entry');
+  await capture('constellation-path');
+  const beforeDates = await evaluate(`document.querySelector('[data-field] canvas').toDataURL()`);
+  await click('[data-history-toggle]');
+  await delay(150);
+  assert(await evaluate(`document.querySelectorAll('[data-stop]').length===4 && document.querySelector('[data-stop="2"]').hasAttribute('aria-current')`)
+    && beforeDates===await evaluate(`document.querySelector('[data-field] canvas').toDataURL()`),'dates include the selected and joined stops without rearranging the stars');
+  await click('[data-open-session]');
+  await wait('location.pathname==="/sessions/2" && document.readyState==="complete"');
+  assert(await evaluate(`document.querySelector('.detail-backlinks .back-link').getAttribute('href')==='/sessions?display=constellation&source=1&page=3'`),'detail keeps scope and list page');
+  await back('/sessions?page=3&source=1&display=constellation'); await graphReady();
+  assert(await evaluate(`!!document.querySelector('[data-open-session="2"]') && document.querySelector('[data-zoom-level]').textContent==='125%' && document.querySelector('[data-search]').value==='inventory'`),'Back restores visible selection, search and camera');
+  assert(await evaluate(`document.querySelector('[data-history-toggle]').getAttribute('aria-expanded')==='true'`),'detail return retains the expanded activity strip');
+  assert(await evaluate(`document.querySelectorAll('.constellation-end[open] .constellation-step[data-session="5"]').length===2 &&
+    !!document.querySelector('.constellation-evidence[open]')`),'detail return restores both paths and expanded evidence');
+  await click('[data-stop="5"]');
+  assert(await evaluate(`document.querySelector('[data-inspector]').innerText.includes('Previous · 2')`),'join exposes both incoming sessions');
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:false});
+  await click('.constellation-back');
+  assert(await evaluate(`(()=>{
+    const stop=document.activeElement, r=stop.getBoundingClientRect(), track=stop.parentElement.getBoundingClientRect();
+    return stop.dataset.stop==='5' && r.left>=track.left-1 && r.right<=track.right+1 &&
+      stop.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)) &&
+      !!document.querySelector('[data-open-session="2"]') && document.querySelectorAll('.constellation-end[open]').length===2 &&
+      !!document.querySelector('.constellation-evidence[open]');
+  })()`),'a date stop returns to the ordinary split with routes and a visible focused date after narrowing');
+  await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+  await click('[data-close]');
+  await wait('location.search==="?page=3&source=1" && document.activeElement.matches("[data-constellation-open]")');
+  await click('[data-inventory-view="projects"]'); await wait('location.pathname==="/projects"');
+  await back('/sessions?page=3&source=1');
+  assert(await evaluate('!document.querySelector("#session-constellation").open'), 'closed modal stays closed across inventory traversal');
+  await click('[data-inventory-view="projects"]'); await wait('location.pathname==="/projects"');
+  await click('[data-inventory-view="sessions"]'); await wait('location.pathname==="/sessions"');
+  assert(await evaluate('location.search==="?page=3&source=1"'),'inventory tabs keep the scope of the visible list');
+  await navigate('/sessions?display=chart'); await graphReady();
+  assert(await evaluate('!!document.querySelector("[data-inventory-switch]")'), 'legacy Chart link opens over the list');
+  await checkComparison({ send, evaluate, click, capture, assert, delay, wait, back, graphReady });
+  await click('[data-projects] summary');
+  await wait('document.activeElement.matches("[data-project-search]")');
+  for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
+  await delay(120);
+  assert(await evaluate('document.querySelector("#session-constellation").open && !document.querySelector("[data-projects]").open && document.activeElement.matches("[data-projects] summary")'),'Escape dismisses Projects before the dialog');
+  await click('[data-projects] summary');
+  const hiddenProject = await evaluate("document.querySelector('[data-project-options] input').dataset.projectKey");
+  await click('[data-project-options] input'); await delay(300);
+  const visibilityKey = 'localbrain:session-chart:4:all:';
+  assert(await evaluate(`JSON.parse(sessionStorage.getItem(${JSON.stringify(visibilityKey)})).hiddenProjects.includes(${JSON.stringify(hiddenProject)}) && !!LocalBrainNavigation.getView('sessionConstellation')`),'saved visibility and entry camera are separate');
   const writesBeforeFailure = visibilityWrites.length;
-  const reloadChart = async () => {
-    const id = await evaluate('__qa.id');await send('Page.reload');
-    await wait(`__qa.id!==${JSON.stringify(id)} && document.readyState==='complete' && document.querySelectorAll('[data-chart-project-options] input').length===2`);await delay(180);
+  const reloadGraph = async () => {
+    const id = await evaluate('__qa.id'); await send('Page.reload');
+    await wait(`window.__qa && __qa.id!==${JSON.stringify(id)} && document.readyState==='complete' && document.querySelectorAll('[data-project-options] input').length===2`);
+    await graphReady(); await delay(180);
   };
-  failChartPreference = true;
-  await send('Fetch.enable',{patterns:[{urlPattern:'*/sessions?display=chart*',requestStage:'Response'}]});
-  await reloadChart();
-  assert(await evaluate(`!document.querySelector('[data-chart-project-save-error]').hidden && [...document.querySelectorAll('[data-chart-project-options] input')].filter(i=>!i.checked).map(i=>i.dataset.projectKey).includes(${JSON.stringify(hiddenProject)}) && JSON.parse(sessionStorage.getItem(${JSON.stringify(visibilityKey)})).hiddenProjects.includes(${JSON.stringify(hiddenProject)})`),'unavailable Chart preference preserves scope visibility beside entry camera');
+  failProjectPreference = true;
+  await send('Fetch.enable',{patterns:[{urlPattern:'*/api/sessions/constellation*',requestStage:'Response'}]});
+  await reloadGraph();
+  assert(await evaluate(`!document.querySelector('[data-preference-error]').hidden && [...document.querySelectorAll('[data-project-options] input')].filter(i=>!i.checked).map(i=>i.dataset.projectKey).includes(${JSON.stringify(hiddenProject)}) && JSON.parse(sessionStorage.getItem(${JSON.stringify(visibilityKey)})).hiddenProjects.includes(${JSON.stringify(hiddenProject)})`),'unavailable preference preserves scoped visibility beside entry camera');
   assert(visibilityWrites.length===writesBeforeFailure,'failed preference read never automatically writes visibility');
-  failChartPreference = false;await send('Fetch.disable');await reloadChart();
-  await click('[data-chart-project-filter] summary');await click('[data-chart-project-all]');await delay(300);
+  failProjectPreference = false; await send('Fetch.disable'); await reloadGraph();
+  await click('[data-projects] summary'); await click('[data-project-all]'); await delay(300);
   const staleVisibility = await send('Page.addScriptToEvaluateOnNewDocument',{source:`
     const key=${JSON.stringify(visibilityKey)},value=JSON.parse(sessionStorage.getItem(key));
     value.hiddenProjects=[${JSON.stringify(hiddenProject)}];sessionStorage.setItem(key,JSON.stringify(value));
     __qa.incomingHiddenProjects=JSON.parse(sessionStorage.getItem(key)).hiddenProjects;
   `});
-  await reloadChart();await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:staleVisibility.identifier});
-  assert(await evaluate(`__qa.incomingHiddenProjects.includes(${JSON.stringify(hiddenProject)})`),'incoming Chart actually reads a nonempty stale visibility fallback');
-  assert(await evaluate("JSON.parse(document.querySelector('[data-chart-project-preference]').textContent).hidden_projects.length===0 && [...document.querySelectorAll('[data-chart-project-options] input')].every(i=>i.checked)"),'authoritative empty DB visibility overrides stale tab fallback');
+  await reloadGraph(); await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:staleVisibility.identifier});
+  assert(await evaluate(`__qa.incomingHiddenProjects.includes(${JSON.stringify(hiddenProject)})`),'incoming graph sees a nonempty stale fallback');
+  assert(await evaluate(`(async()=>{const data=await (await fetch('/api/sessions/constellation')).json();return data.preference.hidden_projects.length===0 && [...document.querySelectorAll('[data-project-options] input')].every(i=>i.checked);})()`),'authoritative empty DB visibility overrides stale fallback');
+
+  await checkTextComparison({ send, evaluate, click, assert, wait, reloadGraph, graphView });
+  await checkReadingRefresh({ send, evaluate, click, assert, wait, reloadGraph });
+  const longPathUrl = '/sessions?display=constellation&workspace=1';
+  await navigate(longPathUrl); await graphReady();
+  await click('[data-search]'); await send('Input.insertText',{text:'relay1'});
+  await click('[data-inspector] [data-session="6"]');
+  assert(await evaluate(`document.querySelectorAll('.constellation-end').length===3`),'a long stem lists three reachable ends first');
+  await click('.constellation-connection > .constellation-more');
+  await click('.constellation-end:last-of-type summary');
+  await wait(`document.querySelectorAll('.constellation-step').length===50`);
+  await click('.constellation-end .constellation-more');
+  await click('[data-history-toggle]');
+  await click('.constellation-track button:last-child');
+  const longPathState = () => evaluate(`(async()=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    const ends = document.querySelectorAll('.constellation-end');
+    return {
+      end:ends[3]?.open, steps:document.querySelectorAll('.constellation-step').length,
+      first:document.querySelector('[data-stop]')?.dataset.stop,
+      left:document.querySelector('.constellation-track')?.scrollLeft,
+      top:document.querySelector('[data-inspector]').scrollTop,
+    };
+  })()`);
+  await evaluate(`document.querySelector('.constellation-track').scrollLeft=250;
+    document.querySelector('[data-inspector]').scrollTop=1e6;`);
+  const readPosition = await longPathState();
+  assert(readPosition.end && readPosition.steps>50 && Number(readPosition.first)>40 &&
+    readPosition.left>0 && readPosition.top>0,'fourth ending, later stops and second date page are reachable');
+  for (const via of ['back', 'breadcrumb']) {
+    // Keep the scroll offset intact while activating the selected Session.
+    await evaluate(`document.querySelector('[data-open-session]').click()`);
+    await wait(`location.pathname==='/sessions/6' && !!document.querySelector('.detail-backlinks .back-link')`);
+    if (via==='back') await back(longPathUrl);
+    else await click('.detail-backlinks .back-link');
+    await graphReady();
+    const returned = await longPathState();
+    assert(JSON.stringify(returned)===JSON.stringify(readPosition),
+      'deep route and both scroll positions survive detail '+via+' '+JSON.stringify({readPosition,returned}));
+  }
 
   // Hold a real response, not the debugger: outgoing-page timers must remain observable.
   const delayedEntry='/help?navigation_delay=1';
@@ -446,6 +564,14 @@ try {
   await send('Fetch.enable',{patterns:[{urlPattern:'*/static/navigation.js*'}]});failSetupScript=true;
   await navigate('/sessions');await click('[data-inventory-view="projects"]');await wait('location.pathname==="/projects"');
   assert(await evaluate('!window.LocalBrainNavigation && document.querySelector("[data-inventory-panel=projects]").hidden===false'),'controller failure preserves legacy History fallback');
+  failSetupScript=false;await send('Fetch.disable');
+  const setupOwnsScreen = 'document.body.hasAttribute("data-onboarding") && !document.querySelector("#session-constellation").open && !performance.getEntriesByType("resource").some(r=>r.name.includes("/api/sessions/constellation"))';
+  await navigate('/sessions?setup=1&display=chart');
+  await wait('document.querySelector("#settings-dialog").open');
+  assert(await evaluate(setupOwnsScreen), 'legacy graph link respects onboarding');
+  await send('Fetch.enable',{patterns:[{urlPattern:'*/static/settings.js*'}]});failSetupScript=true;
+  await navigate('/sessions?setup=1&display=constellation');
+  assert(await evaluate(setupOwnsScreen+' && !!document.querySelector("[data-settings-startup] a")'), 'graph stays closed over setup recovery');
   failSetupScript=false;await send('Fetch.disable');
   for(const width of [1440,920,700,320]) {
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});

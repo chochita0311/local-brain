@@ -108,7 +108,36 @@ synthetic fixtures; [RUN-160](../run/run-20261013-160-general-work-search.md#ses
 records that closeout. Personal content stays local. The stopped workflow-map
 track remains outside this authorization.
 
+## Session Constellation — 2026-12-27
+
+[PRD-0033](../prd/prd-0033-session-constellation.md) and
+[FEAT-0197](../feature/feat-0197-session-constellation.md) replace the prior
+Chart presentation. The new scope permits local inference among primary work
+Sessions in one launch folder with branch and topical corroboration.
+[RUN-277](../run/run-20261227-277-session-constellation.md) owns the initial
+delivery. [RUN-278](../run/run-20261227-278-constellation-space-controls.md)
+restores Space controls. [RUN-279](../run/run-20261227-279-constellation-continuations.md)
+refines matching, comparison across branches, light and layout recovery.
+[RUN-280](../run/run-20261227-280-constellation-branch-comparison.md)
+adds split discovery, comparison and return to a specific route after
+reading a Session. It also verifies local index recovery.
+[RUN-281](../run/run-20261227-281-constellation-path-evidence.md)
+reduces misleading title matches and verifies the controls. Its
+[replay](../evaluation/eval-0197-constellation-path-evidence.md)
+found that recovering a months-old branch from changed wording was
+unreliable. [RUN-282](../run/run-20261227-282-constellation-resumption.md)
+adds evidence from questions inside a conversation and opens the question
+for the selected path. The [new replay](../evaluation/eval-0198-constellation-resumption.md)
+found supported paths ending at more intended destinations with indexed
+passages. Most still lacked such a path. Without passages the overall
+count of correct ends was unchanged.
+The owner closed the reader work and deferred
+[recovery of complete paths](backlog.md#session-constellation-handoff).
+
 ## Observed Session Chart — 2026-10-12
+
+This section records the earlier Chart. [Session Constellation](../prd/prd-0033-session-constellation.md)
+replaced that presentation on 2026-12-27.
 
 The owner approved PRD creation and continued execution for
 [PRD-0019](../prd/prd-0019-observed-session-chart.md), delivered through

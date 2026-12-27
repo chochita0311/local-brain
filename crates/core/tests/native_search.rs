@@ -377,6 +377,60 @@ fn cancellation_after_final_flush_preserves_the_published_generation() {
     assert_eq!(prepare(&config, &encoder)["unchanged"], true);
 }
 #[test]
+fn interrupted_progress_file_does_not_block_a_later_index_or_replace_a_foreign_file() {
+    use std::os::unix::fs::{symlink, PermissionsExt};
+
+    let (_root, config) = fixture();
+    let encoder = SyntheticEncoder::new();
+    let folder = index::folder(&config);
+    let pending = folder.join("status.json.pending");
+    let status = folder.join("status.json");
+    prepare(&config, &encoder);
+    let active = fs::read(folder.join("index.sqlite3")).unwrap();
+    let interrupted = br#"{"state":"preparing","parents":1}"#;
+    fs::write(&pending, interrupted).unwrap();
+    fs::set_permissions(&pending, fs::Permissions::from_mode(0o600)).unwrap();
+
+    assert_eq!(prepare(&config, &encoder)["unchanged"], true);
+    assert_eq!(index::read_json(&status).unwrap()["state"], "ready");
+    assert_eq!(fs::read(&pending).unwrap(), interrupted);
+    assert_eq!(fs::read(folder.join("index.sqlite3")).unwrap(), active);
+
+    fs::remove_file(&status).unwrap();
+    symlink(&pending, &status).unwrap();
+    assert!(index::prepare(
+        &config,
+        &encoder,
+        Profile::default(),
+        &localbrain_models::cancellation(),
+        false,
+        &mut |_| {},
+    )
+    .is_err());
+    assert!(status.is_symlink());
+    assert_eq!(fs::read(&pending).unwrap(), interrupted);
+    assert_eq!(fs::read(folder.join("index.sqlite3")).unwrap(), active);
+}
+
+#[test]
+fn interrupted_settings_write_preserves_revision_checks_and_other_fields() {
+    let (_root, config) = fixture();
+    index::save_settings(&config, Profile::default(), true).unwrap();
+    let pending = config.data_dir.join("natural-search.json.pending");
+    fs::write(&pending, b"interrupted").unwrap();
+    let mut expected = index::read_settings(&config).unwrap().0;
+    let prior = index::search_settings(&config).unwrap();
+    let cutoff = json!(0.73);
+    let current = index::update_cutoff(&config, &cutoff, &prior["revision"]).unwrap();
+    assert_ne!(current["revision"], prior["revision"]);
+    let stale = index::update_cutoff(&config, &json!(0.55), &prior["revision"]).unwrap_err();
+    assert_eq!(stale.code, "SEARCH_SETTINGS_CHANGED");
+    expected["profile"]["cutoff"] = cutoff;
+    assert_eq!(index::read_settings(&config).unwrap().0, expected);
+    assert_eq!(fs::read(pending).unwrap(), b"interrupted");
+}
+
+#[test]
 fn writer_lock_and_unknown_owner_preserve_active_cache() {
     let (_root, config) = fixture();
     let writer = index::writer(&config).unwrap();
@@ -608,4 +662,115 @@ fn keyword_search_uses_same_current_source_admission_and_preserves_unknown_model
     let hits =
         search::keyword::keyword_search(&connection, "Rust", "sessions", 80, &config).unwrap();
     assert!(hits.is_empty());
+}
+#[test]
+fn constellation_uses_a_published_middle_question_without_encoding_or_exporting_it() {
+    use localbrain_core::backend::sessions::constellation::Constellation;
+    let (_root, config) = fixture();
+    let conn = db::connect(&config).unwrap();
+    conn.execute_batch(
+        "UPDATE sessions SET title='Intake',cwd_raw='/synthetic/work',git_branch='main' WHERE id=1;
+         DELETE FROM activity_events WHERE session_id=1;
+         INSERT INTO sessions(id,source_id,external_id,source_path,cwd_raw,git_branch,title,last_event_at)
+         VALUES (4,1,'four','/synthetic/4','/synthetic/work','release','Rollout','2026-12-19T00:00:00Z');",
+    ).unwrap();
+    for (id, pos, text) in [
+        (1, 1, "Proceed"),
+        (1, 2, "Continue"),
+        (1, 3, "Remove the incoming deduplicator"),
+        (1, 4, "Yes"),
+        (1, 5, "Done"),
+        (4, 1, "Was the deduplicator deleted?"),
+    ] {
+        conn.execute(
+            "INSERT INTO activity_events(id,session_id,sequence,event_type,role,text,source_line)
+             VALUES (?,?,?,'message','user',?,?)",
+            rusqlite::params![format!("{id:032x}{pos:032x}"), id, pos, text, pos],
+        )
+        .unwrap();
+    }
+    let encoder = Arc::new(SyntheticEncoder::new());
+    let factory = encoder.clone();
+    let service = SearchService::with_encoder_factory(
+        config.clone(),
+        Arc::new(move |_, _| Ok(factory.clone())),
+    );
+    let cache = Constellation::default();
+    let read = || cache.read(&conn, &config, &service, None, None).unwrap();
+    assert_eq!(read()["links"], json!([]));
+    service.request_prepare().unwrap();
+    let start = Instant::now();
+    while service.status().unwrap()["state"] != "ready" {
+        assert!(start.elapsed() < Duration::from_secs(8));
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let calls = encoder.calls.load(Ordering::Acquire);
+    let data = read();
+    let edge = &data["links"][0];
+    assert_eq!(edge["reasons"]["question"], "passage");
+    assert_eq!(edge["questions"]["from"], format!("{:032x}{:032x}", 1, 3));
+    assert_eq!(edge["questions"]["to"], format!("{:032x}{:032x}", 4, 1));
+    assert!(!data.to_string().contains("deduplicator"));
+    assert_eq!(read(), data);
+    assert_eq!(encoder.calls.load(Ordering::Acquire), calls);
+    service.stop().unwrap();
+}
+
+#[test]
+fn constellation_reuses_only_current_published_fragments_without_encoding() {
+    use localbrain_core::backend::sessions::constellation::Constellation;
+    let (_root, config) = fixture();
+    let conn = db::connect(&config).unwrap();
+    conn.execute_batch("UPDATE sessions SET cwd_raw='/synthetic/work',git_branch='feat/store' WHERE id=1;
+        INSERT INTO sessions(id,source_id,external_id,source_path,cwd_raw,git_branch,title,last_event_at)
+        VALUES (4,1,'four','/synthetic/4','/synthetic/work','feat/store','Device validation','2026-12-19T00:00:00Z');
+        INSERT INTO activity_events(id,session_id,sequence,event_type,role,text,source_line) VALUES ('event-four',4,0,'message','user','Rust device drivers',1)").unwrap();
+    let encoder = Arc::new(SyntheticEncoder::new());
+    let factory = encoder.clone();
+    let service = SearchService::with_encoder_factory(
+        config.clone(),
+        Arc::new(move |_, _| Ok(factory.clone())),
+    );
+    let cache = Constellation::default();
+    let read = || cache.read(&conn, &config, &service, None, None).unwrap();
+    assert_eq!(read()["links"], json!([]));
+    assert_eq!(encoder.calls.load(Ordering::Acquire), 0);
+    service.request_prepare().unwrap();
+    let start = Instant::now();
+    while service.status().unwrap()["state"] != "ready" {
+        assert!(start.elapsed() < Duration::from_secs(8));
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let calls = encoder.calls.load(Ordering::Acquire);
+    let data = read();
+    assert_eq!(data["indexed_sessions"], 2);
+    assert_eq!(data["links"][0]["reasons"]["semantic"], true);
+    assert_eq!(data["links"][0]["kind"], "flow");
+    assert_eq!(read(), data);
+    assert_eq!(encoder.calls.load(Ordering::Acquire), calls);
+    // Removing an empty source can preserve the usage-backed row and
+    // imported_at while clearing the messages. The publication still exists.
+    conn.execute_batch("BEGIN;
+        INSERT INTO usage_price_snapshots(id,label,source_ref,calculator_version,created_at)
+        VALUES('synthetic-s','Fixture','local','fixed','2026-12-19');
+        INSERT INTO usage_records(id,source_id,session_id,source_record_id,source_line,total_tokens,total_semantics,capability_state,capability_json,calculation_state,price_snapshot_id,calculator_version,calculated_at,attributed_at)
+        VALUES ('u',1,4,'u',1,5,'normalized','complete','{}','unpriced','synthetic-s','fixed','2026-12-19','2026-12-19');
+        DELETE FROM activity_events WHERE session_id=4;
+        UPDATE sessions SET event_count=0,user_message_count=0,assistant_message_count=0 WHERE id=4").unwrap();
+    let cleared = read();
+    assert_eq!(cleared["sessions"][1]["id"], 4);
+    assert_eq!(cleared["sessions"][1]["has_passages"], false);
+    assert_eq!(cleared["links"], json!([]));
+    conn.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(read(), data);
+    // A changed import excludes stale evidence even before refresh.
+    conn.execute_batch("BEGIN; UPDATE sessions SET imported_at='changed' WHERE id=4; UPDATE activity_events SET text='New task' WHERE session_id=4").unwrap();
+    assert_eq!(read()["links"], json!([]));
+    assert_eq!(read()["indexed_sessions"], 1);
+    conn.execute_batch("ROLLBACK").unwrap();
+    assert_eq!(read(), data);
+    service.stop().unwrap();
+    index::save_settings(&config, Profile::default(), false).unwrap();
+    assert_eq!(read()["indexed_sessions"], 0);
+    assert_eq!(read()["links"], json!([]));
 }

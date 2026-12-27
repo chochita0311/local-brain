@@ -46,7 +46,7 @@ For a source-built installation, update the repository and ask your agent to reb
 ## Explore the guides
 
 - [Settings](/help/settings): preferences, sources, synchronization, storage, and backups.
-- [Sessions](/help/sessions): conversations, projects, pins, and the activity chart.
+- [Sessions](/help/sessions): conversations, projects, pins, and Constellation.
 - [Sessions Dashboard](/help/sessions-dashboard): usage and estimated costs.
 - [Local Contexts](/help/local-contexts): document sources and reading.
 - [Search](/help/search): keyword and AI search.

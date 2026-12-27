@@ -1,4 +1,4 @@
-Sessions lets you revisit imported Codex and Claude Code conversations. Use the list for reading and the chart for a view of recorded activity over time.
+Sessions lets you revisit imported Codex and Claude Code conversations. Read individual conversations in the list. Open **Constellation** to find where work continued across branches.
 
 ## Edit a title
 
@@ -6,12 +6,12 @@ Click a word to place the caret there without selecting the whole title. Pointin
 
 Click a title in List or primary Session detail to edit it in place. In Session detail a long title shows two lines (point at it for the whole title), and while you edit it the field wraps so the whole title stays in view. Press Enter or move focus away to save; Escape cancels. Clear the field to restore the original title. A title can have up to 500 characters on one line. A failed save keeps your draft and shows a Save button for retry. Without JavaScript, open the title and use Save explicitly.
 
-The override appears in the list, detail, pins and Chart and survives Sync. The original conversation and its source title remain intact. Subsession titles are read-only. Overrides are stored locally in the database; keep a database backup to preserve them.
+The override appears in the list, detail, pins and Constellation and survives Sync. The original conversation and its source title remain intact. Subsession titles are read-only. Overrides are stored locally in the database; keep a database backup to preserve them.
 
 ## Find and read a conversation
 
-1. Open [Sessions](/sessions). **List** ▾ switches to **Chart**; the source menu at the right end of the list's toolbar (**All** ▾) chooses all sources or one source profile; narrow the working path if needed. Times read as `2026-11-17 15:19` in your time zone.
-2. Keep **List** selected to browse conversations. Use **Projects** for the Session-derived working-path grouping.
+1. Open [Sessions](/sessions). Use **All** ▾ to choose all sources or one source profile. Narrow the working path if needed. Times read as `2026-11-17 15:19` in your time zone.
+2. Browse conversations in the default list. Use **Projects** for the Session-derived working-path grouping.
 3. Open a Session to read its conversation. The line above its title shows the source (`CL` or `CX`), the recorded path and, after the branch mark, the recorded branch. The strip under the title shows **Session ID**, **Last activity**, **Questions**, **Events**, **Source** and **Path**.
 4. Each row counts questions and events in words such as `58 questions` and `1 event`. A row with child conversations shows their count with a caret (▾) before its question count; choose it to list them, or open the Session and follow a **Subsessions** entry; a long **Subsessions** list shows its first three entries (two in a short window) and scrolls within itself, so the conversation below stays close. Use the parent or inventory return link to go back.
 5. A message shows its date with the first message of each day and only the time after that; point at a time for the full date. Consecutive messages one speaker sent within the same minute share one header, with no divider between them. Long conversations show their first messages at once and load the rest right after, so you can scroll to the end without the page growing under you; past about 1,000 messages, the rest loads as you scroll. In a conversation with several questions, **Questions** beside it lists each question with its time, including ones not loaded yet. Choose one to jump to it; it stays marked until you scroll on, and while you scroll, the question you are reading stays marked. Each list scrolls inside the rail, so the latest question and the last related material are reachable without scrolling the page. Deep in a long Session (longer than four screens), **Top** at the lower right returns to the start. When the Session also has references, **Questions** and **References** are two tabs in the same rail, and every Session opens on **Questions**. The app header shows where you are, such as `Sessions / <title>`.
@@ -38,16 +38,44 @@ The **References** rail on a primary Session shows Markdown and URLs mentioned i
 
 Use a pin control in List, or the pin at the top right of Session detail, to add a primary work Session to **Pinned Sessions**. Each pinned row's second line shows its branch and when it was last active, aligned at the right edge: the time for today, the month and day within this year, and the full date before that; point at the date for the exact time. Choose a project heading in **Pinned Sessions** to fold or unfold its pins; this browser remembers folded projects. In **Pinned Sessions**, point at a row (or move focus to it) and choose **×** to unpin it there; **Undo** in the message that follows (**Session unpinned**) restores it where it was, without leaving the list page you are on. The message leaves after about 8 seconds, and waits while the pointer rests on it or focus is inside it; you can also pin the Session again from its row. Unpinning removes that shortcut, not the original conversation. Subsessions are reached through their parent rather than pinned independently.
 
-## Explore Chart
+## Follow work across branches
 
-Switch **List → Chart** while retaining the source and working-path scope. The chart uses recorded times, launch folders, and branch metadata.
+Open **Constellation** from [Sessions](/sessions). The map opens over your list and includes regular Sessions on every page in the selected source and working path. Subsessions and maintenance activity stay out of the map.
 
-- Use the Project selector to show or hide folders. Choices are saved for the current scope; they do not delete Sessions.
-- Use **− / +** to change scale and **Fit all** to see the whole chart.
-- Hover or focus a node to inspect its preview; selecting it keeps the preview open. Use the preview's **Open Session** action to read it, or **Show activity** to inspect its recorded events.
-- Use **Go to selection** when you want to return to a selected Session at a readable scale. Use **Shift + wheel** to move horizontally; **⌘/Ctrl + Shift + wheel** adjusts time spacing.
+1. In **Projects**, check the launch folders to display or choose **Only** beside one. LocalBrain saves this choice for your current source and path. The list stays unchanged. If you hide every folder, use **Show all projects**.
+2. Select a project name on the map to explore that folder temporarily. **All visible projects** returns to the folders you checked. A branch name opens its list. You can also search by branch, Session title or path. **Sessions** includes unlinked and undated conversations.
+3. If you don’t remember a title, use **Splits**. Each result has at least two possible next Sessions, even if they used the same Git branch. Pick a result, a star or a Session under **Branches**. Check **Previous** for earlier work. **Related** lists matches with uncertain direction.
+4. Choose **Compare** at a split to see just the **Possible next** candidates. The number counts direct matches. Expand a reason to check the evidence and the order. When a matching question is known, follow its link to the original message.
+5. If a route continues, expand its link count. For example, **+2 links** shows two more steps after the candidate. **Shared session** means several routes reach the same conversation. When available, **Open matching question** takes you to the message for that route. Different routes can open different messages in the same Session.
+6. To inspect a candidate or a later stop, select it. Use **Open question** when available or **Open session** to read from the start. In conversations with multiple questions, **Questions** marks the one you opened until you scroll on or choose another.
+7. Use Back or **Constellation** in the same tab. If you opened a question directly from **Compare**, you return to the comparison. If you selected a candidate or stop first, choose **Back to split** to try another route. **Done** or Escape leaves comparison.
+8. Use **Focus path** or **Focus branch** to enlarge a group, **Locate** to find a single Session and **Fit** for the overview. On a narrow screen, **Adjust** brings the map back.
 
-This is an observation chart, not a Git ancestry graph or an inferred work plan. Recorded branch labels do not prove that two Sessions are causally related. If Chart cannot load, use its List fallback.
+**Show dates** orders stops by last activity. Parallel branches can interleave. Check **Details** for the project path and **Observed activity** for individual timestamps.
+
+Escape cancels a drag or closes an open menu first. Closing the map returns you to the list. If loading fails, choose **Try again** or close the map.
+
+Each star represents one Session. Select a star to see it in gold. Cyan arrows estimate where work continued within the same launch folder. Other stars keep their branch colors. A shared branch strengthens a match with supporting evidence such as specific terms, references or similar passages already indexed locally. An explicit request to resume another Session can also link them. Timing alone never creates a link. Common requests such as “check today’s status” carry little topical information and are filtered.
+
+**Same identifier** means the original request completes a cut-off ticket or branch name that also appears in the other title. Only the visible part is shown. **Similar indexed passages** can help connect a renamed conversation if it shares another clue. A repeated URL host or a branch prefix like `feature/` carries no weight on its own.
+
+Two titles that each name the same specific ticket can link across branches. If each names a different ticket, repeating the same instructions is usually insufficient. Check the original when the same wording could describe different tasks.
+
+For example, one conversation might cover both a receipt and a stock reservation. Following the receipt path can put stock work under **Other questions**. Select the star directly to inspect all its connections. **No later match on this path** means the available evidence stops here. Use the branch list to check for missed work. The map cannot establish Git ancestry or whether the work is finished.
+
+The map checks a sample of up to 12 user messages per eligible Session, including questions in the middle. It can miss a turn or match similar wording by mistake. When local passages are available, the closest match is relative to the candidates compared. Check the actual message before continuing. The map never writes new messages or saves inferred connections.
+
+### Move and adjust the stars
+
+Open the drag mode above the map or a menu in **Adjust**. A check marks the current choice. Use the arrow keys to browse, Enter to select or Escape to keep the original choice. Tab accepts the highlighted option and moves on.
+
+- **Restore the layout.** Use **Reset layout** next to **Fit** to clear moved and fixed positions, restore the default forces and spread, and return to the original angle and zoom. It keeps your selection, filters, Session pins, lighting and input settings. Use **Undo reset** before changing the layout, camera or project scope, or leaving the map.
+- **Move the view.** Drag empty space or use arrow keys on the map. Zoom with the mouse wheel, pinch or **− / +**. A trackpad swipe pans. Press **0** to fit the view. If scrolling feels wrong, choose your device and zoom speed in **Adjust → Mouse & trackpad**.
+- **Turn the view.** Hold Shift and drag to orbit in 3D. On a touch screen choose **Orbit**, then drag. **Roll** rotates the picture on screen. You can also hold Shift + Alt and drag empty space. Use the arrow keys on either rotation button for small turns. **90°** turns clockwise and Shift + click reverses it. **Front** returns to the initial angle and fits the map.
+- **Separate a crowded branch.** In **Elastic**, drag a star to pull nearby linked Sessions along. **Adjust → Forces** changes **Link tension** and **Pull limit**. Set the limit to zero to move just the star. Alt + drag or **Move group** carries its group together. The group depends on links within the project. Branch colors and the underlying evidence stay the same.
+- **Spread groups vertically.** Under **Adjust**, choose **Vertical** for columns, use **Vertical spread** for an intermediate layout or choose **Gather** to regroup. **Preview** shows the other layout briefly and returns. **Stop** ends it early. Reduced motion switches layouts immediately and hides Preview.
+- **Keep a star in place.** Choose **Pin** and drag. A diamond marks the fixed position in this tab. The Session’s list pin stays unchanged. Select **Release position** or Shift + double-click the star to let it return. With a Session selected and the map focused, leave rotation mode and use Shift + arrows to fix and move the star or Shift + Delete to release it. **Release all** clears fixed positions while preserving other adjustments.
+- **Change the light.** Try **Balanced**, **Islands**, **Trace** or **Quiet** in **Adjust**. Use **Lines & light** for halo intensity, spread, softness and arrows. **Reset controls** restores the defaults. **Reset positions** clears your placements. Switch to **Explore** to see the branches and evidence again. The same tab remembers the view when you open a conversation and return.
 
 ## Keep the inventory current
 

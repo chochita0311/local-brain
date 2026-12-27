@@ -560,6 +560,16 @@ async fn existing_guides_static_bundle_and_empty_learning_render_natively() {
             let html = String::from_utf8(bytes(response).await).unwrap();
             assert!(html.contains("data-markdown-body"), "{path}");
             assert!(html.contains("id=\"heading-"), "{path}");
+            if slug == "sessions" {
+                let description = html
+                    .split_once("<p class=\"heading-copy\">")
+                    .and_then(|(_, rest)| rest.split_once("</p>"))
+                    .expect("Sessions guide description")
+                    .0;
+                assert!(description.contains("Constellation"), "{path}");
+                assert!(html.contains("Open matching question"), "{path}");
+                assert!(html.contains("Back to split"), "{path}");
+            }
             assert!(!html.contains("markdown-render-fallback"), "{path}");
             assert!(!html.contains("LOCALBRAINMARKER"), "{path}");
         }
@@ -1552,4 +1562,114 @@ async fn frozen_api_reference_and_every_conditional_path_match_native_router_adm
                 .starts_with("text/html"));
         }
     }
+}
+
+#[tokio::test]
+async fn constellation_keeps_the_inventory_scope_and_visibility_private() {
+    let host = Host::new(false);
+    let conn = localbrain_core::backend::db::connect(&host.state.config).unwrap();
+    conn.execute_batch("INSERT INTO sources(id,provider_kind,name,root_path) VALUES(99,'codex','Synthetic','/synthetic');
+        INSERT INTO sessions(id,source_id,external_id,source_path,title,cwd_raw,started_at)
+        VALUES(91,99,'external-91','/private/91','Reindex receipts','/work/shop','2026-01-01'),
+        (92,99,'external-92','/private/92','Reindex receipts','/work/shop','2026-08-01'),
+        (93,99,'external-93','/private/93','Reindex receipts','/work/shop','2026-11-01');
+        UPDATE sessions SET session_role='subsession' WHERE id=93;
+        INSERT INTO activity_events(id,session_id,sequence,source_line,event_type,role,text) VALUES('a',91,1,1,'message','user','Confidential prompt')").unwrap();
+    drop(conn);
+    let path = "/api/sessions/constellation?source=99";
+    let response = host.request("GET", path, Value::Null).await;
+    assert_eq!(response.status(), 200);
+    assert!(response.headers()["cache-control"]
+        .to_str()
+        .unwrap()
+        .contains("no-store"));
+    let data = document(response).await;
+    assert_eq!(data["sessions"].as_array().unwrap().len(), 2);
+    assert_eq!(data["links"][0]["kind"], "flow");
+    assert_eq!(
+        data["preference"],
+        json!({"hidden_projects":null,"available":true})
+    );
+    for text in ["external-91", "/private/", "Confidential"] {
+        assert!(!data.to_string().contains(text));
+    }
+    for (suffix, status) in [
+        ("source=500", 400),
+        ("workspace=500", 400),
+        ("workspace=invalid", 422),
+    ] {
+        assert_eq!(
+            host.request(
+                "GET",
+                &format!("/api/sessions/constellation?{suffix}"),
+                Value::Null
+            )
+            .await
+            .status(),
+            status
+        );
+    }
+    let put = host
+        .request(
+            "PUT",
+            "/sessions/chart/project-visibility?source=99",
+            json!({"hidden_projects":["/work/shop"]}),
+        )
+        .await;
+    assert_eq!(put.status(), 200);
+    assert_eq!(
+        document(host.request("GET", path, Value::Null).await).await["preference"]
+            ["hidden_projects"],
+        json!(["/work/shop"])
+    );
+    assert!(document(
+        host.request("GET", "/api/sessions/constellation", Value::Null)
+            .await
+    )
+    .await["preference"]["hidden_projects"]
+        .is_null());
+    for display in ["chart", "constellation"] {
+        let response = host
+            .request(
+                "GET",
+                &format!("/sessions/91?display={display}&source=99&page=3"),
+                Value::Null,
+            )
+            .await;
+        let html = String::from_utf8(bytes(response).await)
+            .unwrap()
+            .replace("&amp;", "&")
+            .replace("&#x2f;", "/")
+            .replace("&#x2F;", "/");
+        assert!(html.contains("/sessions?display=constellation&source=99&page=3"));
+    }
+}
+#[tokio::test]
+async fn constellation_keeps_distinct_endpoints_when_a_shortcut_competes() {
+    let host = Host::new(false);
+    let conn = localbrain_core::backend::db::connect(&host.state.config).unwrap();
+    conn.execute_batch("INSERT INTO sources(id,provider_kind,name,root_path) VALUES(99,'codex','Synthetic','/synthetic');
+        INSERT INTO sessions(id,source_id,external_id,source_path,title,cwd_raw,git_branch,started_at)
+        VALUES(91,99,'a','/a','Ledger refund settlement payee invoice checksum','/work','main','2026-01-01'),
+        (92,99,'b','/b','Ledger refund valuation','/work','main','2026-02-01'),
+        (93,99,'c','/c','Ledger settlement valuation','/work','main','2026-03-01'),
+        (94,99,'d','/d','Refund settlement invoice','/work','main','2026-04-01'),
+        (95,99,'e','/e','Payee checksum','/work','main','2026-08-01')").unwrap();
+    drop(conn);
+    let data = document(
+        host.request("GET", "/api/sessions/constellation?source=99", Value::Null)
+            .await,
+    )
+    .await;
+    let mut links = data["links"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|link| {
+            assert_eq!(link["kind"], "flow");
+            (link["from"].as_i64().unwrap(), link["to"].as_i64().unwrap())
+        })
+        .collect::<Vec<_>>();
+    links.sort();
+    assert_eq!(links, [(91, 92), (91, 94), (91, 95), (92, 93)]);
 }

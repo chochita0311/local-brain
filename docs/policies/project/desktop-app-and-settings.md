@@ -191,7 +191,7 @@ HTTP/WebSocket require the per-launch token and exact local-origin boundaries.
   owners. [Installation And Local Storage](installation-and-storage.md#model-registration-information)
   owns path priority, legacy behavior and registration persistence.
 - There is no project-display dropdown, display-root list or root-add action.
-  Sessions, Chart, Dashboard, Context and read-only settings path labels use the
+  Sessions, Constellation, Dashboard, Context and read-only settings path labels use the
   common home formatter. Path editing/selection retains the actual registered
   value; source registration remains independent of display. A workspace at
   `~/Projects` displays `~/Projects` rather than `.`. No historical Usage
@@ -220,7 +220,7 @@ HTTP/WebSocket require the per-launch token and exact local-origin boundaries.
   and unknown settings. Keep time-zone impact help without application-timing
   notices; startup still applies on next launch and time zone on the next view.
 - The time-zone preference controls Session/activity/conversation timestamps,
-  Session chart date labels and the Sessions Dashboard's
+  Session Constellation date labels and the Sessions Dashboard's
   local date range and day/week/month grouping. Crossing a date boundary can
   change which period contains a usage record. It does not rewrite original
   timestamps, Usage facts or source attribution, change the Mac clock, or change

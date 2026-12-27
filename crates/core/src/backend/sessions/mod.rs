@@ -1,5 +1,6 @@
 //! Imported Sessions, independent user metadata, and derived read projections.
 pub mod activity;
+pub mod constellation;
 pub mod dashboard;
 mod dashboard_sql;
 mod metadata;
