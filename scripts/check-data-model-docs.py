@@ -202,10 +202,10 @@ def main() -> int:
         effective_indexes = dict(effective.execute(
             "SELECT name, tbl_name FROM sqlite_schema WHERE type = 'index' AND sql IS NOT NULL"
         ))
-    if len(fresh_indexes) != 43:
-        errors.append(f"expected 43 fresh explicit indexes, found {len(fresh_indexes)}")
-    if len(effective_indexes) != 51:
-        errors.append(f"expected 51 effective explicit indexes, found {len(effective_indexes)}")
+    if len(fresh_indexes) != 44:
+        errors.append(f"expected 44 fresh explicit indexes, found {len(fresh_indexes)}")
+    if len(effective_indexes) != 52:
+        errors.append(f"expected 52 effective explicit indexes, found {len(effective_indexes)}")
 
     documented_objects: list[str] = []
     documents: list[tuple[Path, str]] = [(ENTRY, entry)]
@@ -267,7 +267,7 @@ def main() -> int:
 
     if "Ordinary tables: `52`" not in entry or "Physical foreign keys: `66`" not in entry:
         errors.append("global baseline counts are stale")
-    if "Effective explicitly named indexes: `51`" not in entry:
+    if "Effective explicitly named indexes: `52`" not in entry:
         errors.append("global effective-index count is stale")
 
     semantic_documents = {
@@ -337,7 +337,7 @@ def main() -> int:
         return 1
     print(
         "Data-model docs match 52 ordinary tables, 1 FTS5 object, "
-        "66 physical foreign keys, 51 explicit indexes, and 11 subject owners."
+        "66 physical foreign keys, 52 explicit indexes, and 11 subject owners."
     )
     return 0
 

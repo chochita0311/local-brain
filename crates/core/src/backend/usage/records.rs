@@ -8,6 +8,8 @@ use std::{str::FromStr, sync::OnceLock};
 pub const DEFAULT_SNAPSHOT: &str = "ccusage-20.0.14-litellm-20260718";
 pub const UNAVAILABLE_SNAPSHOT: &str = "official-price-unavailable-20260925-v1";
 pub const OFFICIAL_CALCULATOR: &str = "localbrain-usage-cost-v3-official-dated-tier";
+const CODEX_AUTO_REVIEW_MODEL: &str = "codex-auto-review";
+const CODEX_AUTO_REVIEW_SNAPSHOT: &str = "openai-codex-auto-review-included-20261228-v1";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ParsedUsageRecord {
@@ -150,12 +152,9 @@ pub fn select_snapshot(
     tier: &str,
     context_tokens: Option<i128>,
 ) -> String {
-    let (Some(model), Some(occurred_at)) = (model, occurred_at) else {
+    let Some(model) = model else {
         return UNAVAILABLE_SNAPSHOT.into();
     };
-    if occurred_at.len() < 10 || !occurred_at.is_char_boundary(10) {
-        return UNAVAILABLE_SNAPSHOT.into();
-    }
     let model = if provider == "claude" {
         model.strip_prefix("anthropic/").unwrap_or(model)
     } else if provider == "codex" {
@@ -163,6 +162,15 @@ pub fn select_snapshot(
     } else {
         model
     };
+    if provider == "codex" && model == CODEX_AUTO_REVIEW_MODEL {
+        return CODEX_AUTO_REVIEW_SNAPSHOT.into();
+    }
+    let Some(occurred_at) = occurred_at else {
+        return UNAVAILABLE_SNAPSHOT.into();
+    };
+    if occurred_at.len() < 10 || !occurred_at.is_char_boundary(10) {
+        return UNAVAILABLE_SNAPSHOT.into();
+    }
     let selected = catalog()
         .specs
         .iter()
@@ -212,6 +220,10 @@ pub fn calculate_estimated_cost(
     let Some(price) = price else {
         return empty("unpriced");
     };
+    if price["snapshot_id"] == CODEX_AUTO_REVIEW_SNAPSHOT {
+        // The included cost is known even when the source omits a token component.
+        return Ok(("priced".into(), Some("0.000000000000".into())));
+    }
     let (Some(input), Some(output)) = (record.input_tokens.as_ref(), record.output_tokens.as_ref())
     else {
         return empty("partial");
@@ -345,14 +357,68 @@ fn price_row(connection: &Connection, snapshot: &str, model: &str) -> Result<Opt
         params![snapshot, model],
     )
 }
+
+fn repair_codex_auto_review_prices(connection: &Connection) -> Result<()> {
+    let rows = db::rows(
+        connection,
+        "SELECT u.* FROM usage_records AS u INDEXED BY idx_usage_records_auto_review
+         WHERE u.raw_model IN ('codex-auto-review', 'openai/codex-auto-review')
+           AND (u.model_name IS NOT ?1 OR u.price_snapshot_id<>?2)
+           AND u.source_id IN (SELECT id FROM sources WHERE provider_kind='codex')",
+        params![CODEX_AUTO_REVIEW_MODEL, CODEX_AUTO_REVIEW_SNAPSHOT],
+    )?;
+    if rows.is_empty() {
+        return Ok(());
+    }
+    let price = price_row(
+        connection,
+        CODEX_AUTO_REVIEW_SNAPSHOT,
+        CODEX_AUTO_REVIEW_MODEL,
+    )?
+    .ok_or_else(|| BackendError::new(500, "price", "Codex Auto-review price missing"))?;
+    let mut update = connection.prepare(
+        "UPDATE usage_records SET model_name=?, capability_json=?, calculation_state=?,
+         estimated_cost_usd=?, price_snapshot_id=?, calculator_version=?, calculated_at=?
+         WHERE id=?",
+    )?;
+    for row in rows {
+        let stored_capability = row["capability_json"].as_str().unwrap_or("{}");
+        let capability = serde_json::from_str(stored_capability);
+        let (capability, stored_capability) = match capability {
+            Ok(Value::Object(mut capability)) => {
+                capability.insert("model_resolution".into(), json!("source"));
+                let capability = Value::Object(capability);
+                let stored_capability = python_json(&capability)?;
+                (capability, stored_capability)
+            }
+            _ => (Value::Null, stored_capability.to_owned()),
+        };
+        let (state, cost) =
+            calculate_estimated_cost(&from_stored(&row, capability)?, Some(&price))?;
+        update.execute(params![
+            CODEX_AUTO_REVIEW_MODEL,
+            stored_capability,
+            state,
+            cost,
+            CODEX_AUTO_REVIEW_SNAPSHOT,
+            OFFICIAL_CALCULATOR,
+            now(),
+            row["id"].as_str(),
+        ])?;
+    }
+    Ok(())
+}
+
 pub fn initialize_prices(connection: &Connection) -> Result<()> {
     ensure_price_snapshots(connection)?;
+    repair_codex_auto_review_prices(connection)?;
     for (provider, model) in [
         ("codex", "gpt-5.3-codex-spark"),
         ("codex", "gpt-6.1-sol"),
         ("codex", "gpt-6.1-terra"),
         ("codex", "gpt-6.2-sol"),
         ("codex", "gpt-6.2-astra"),
+        ("codex", "gpt-6.3-astra"),
         ("claude", "claude-opus-5-5"),
         ("claude", "claude-sonnet-5-5"),
         ("claude", "claude-haiku-5-5"),

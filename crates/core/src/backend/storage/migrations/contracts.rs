@@ -489,7 +489,14 @@ pub fn rename_usage(connection: &Connection) -> Result<()> {
     })
 }
 pub fn usage_indexes(connection: &Connection) -> Result<()> {
-    connection.execute_batch("CREATE INDEX IF NOT EXISTS idx_usage_records_session_time ON usage_records(session_id,occurred_at); CREATE INDEX IF NOT EXISTS idx_usage_records_source_time ON usage_records(source_id,occurred_at); CREATE INDEX IF NOT EXISTS idx_usage_records_model_time ON usage_records(model_name,occurred_at)")?;
+    connection.execute_batch(
+        "CREATE INDEX IF NOT EXISTS idx_usage_records_session_time ON usage_records(session_id,occurred_at);
+         CREATE INDEX IF NOT EXISTS idx_usage_records_source_time ON usage_records(source_id,occurred_at);
+         CREATE INDEX IF NOT EXISTS idx_usage_records_model_time ON usage_records(model_name,occurred_at);
+         CREATE INDEX IF NOT EXISTS idx_usage_records_auto_review
+             ON usage_records(raw_model, model_name, price_snapshot_id, source_id)
+             WHERE raw_model IN ('codex-auto-review', 'openai/codex-auto-review');",
+    )?;
     Ok(())
 }
 pub fn repair_attribution(connection: &Connection) -> Result<()> {

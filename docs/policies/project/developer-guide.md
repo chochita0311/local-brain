@@ -326,7 +326,9 @@ python3 scripts/build-desktop.py
 
 Outputs are `dist/LocalBrain-apple-silicon.zip`, its matching `.sha256`, and the
 unpacked app folder. The builder assembles the public Terminal payload, native
-`localbrain-backend`, shared web assets and Tauri shell. It includes native
+`localbrain-backend`, shared web assets and Tauri shell. The backend and shell
+use Cargo's `release` profile, whose default optimization level is `3`.
+Measure app performance with the packaged build. It includes native
 inference code, without copying private runtime directories or shared model
 weights. The [desktop runtime contract](desktop-app-and-settings.md#runtime-and-product-boundary)
 owns private-path exclusion and absence of Python runtime content/linkage. Data

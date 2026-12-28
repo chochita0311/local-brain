@@ -307,27 +307,6 @@ pub(super) fn codex(
     };
     let (normalized_model, resolution) = match raw_model.as_deref() {
         None => ("gpt-5".into(), "missing_source_fallback"),
-        Some("codex-auto-review") => {
-            let date = timestamp
-                .as_deref()
-                .unwrap_or("")
-                .chars()
-                .take(10)
-                .collect::<String>();
-            let versions = [
-                ("2026-04-23", "gpt-5.5"),
-                ("2026-03-05", "gpt-5.4"),
-                ("2026-02-05", "gpt-5.3-codex"),
-                ("2025-12-11", "gpt-5.2-codex"),
-                ("2025-11-13", "gpt-5.1-codex"),
-                ("2025-09-15", "gpt-5-codex"),
-                ("2025-08-07", "gpt-5"),
-            ];
-            match versions.iter().find(|(d, _)| date.as_str() >= *d) {
-                Some((_, m)) => (m.to_string(), "dated_auto_review_fallback"),
-                None => ("gpt-5".into(), "dated_auto_review_fallback_before_snapshot"),
-            }
-        }
         Some(v) => (v.to_owned(), "source"),
     };
     for (k, v) in [

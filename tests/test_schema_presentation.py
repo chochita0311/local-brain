@@ -34,7 +34,7 @@ class SchemaPresentationBuildTests(unittest.TestCase):
             sum(len(table["columns"]) for table in manifest["tables"]), 560
         )
         self.assertEqual(
-            sum(len(table["indexes"]) for table in manifest["tables"]), 51
+            sum(len(table["indexes"]) for table in manifest["tables"]), 52
         )
         self.assertEqual(len(manifest["relationships"]["physical"]), 66)
         self.assertEqual(len(manifest["relationships"]["application"]), 29)

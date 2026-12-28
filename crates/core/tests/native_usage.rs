@@ -90,7 +90,115 @@ fn one_batch_preserves_per_record_attribution_time_across_reimport() {
 }
 
 #[test]
-fn gpt_62_startup_prices_eligible_records_at_their_dated_tier_and_context() {
+fn codex_startup_corrects_only_auto_review_model_identity_and_price() {
+    let connection = Connection::open_in_memory().unwrap();
+    connection.execute_batch(db::SCHEMA).unwrap();
+    connection
+        .execute_batch(
+            "INSERT INTO sources(id,provider_kind,name,root_path) VALUES
+                (1,'codex','Synthetic A','/synthetic/a'),
+                (2,'codex','Synthetic B','/synthetic/b'),
+                (3,'claude','Synthetic Claude','/synthetic/claude');
+             INSERT INTO sessions(id,source_id,external_id,source_path,title) VALUES
+                (1,1,'a','/synthetic/a/session','A'),
+                (2,2,'b','/synthetic/b/session','B'),
+                (3,3,'c','/synthetic/claude/session','C');",
+        )
+        .unwrap();
+    let legacy_price = "official-openai-gpt-5-5-fast-20260423-v1";
+    let record = |id: &str, raw: &str, model: &str, snapshot: &str| {
+        serde_json::from_value::<ParsedUsageRecord>(json!({
+            "usage_record_id": id, "source_record_id": id, "source_line": 1,
+            "raw_model": raw, "normalized_model": model, "price_snapshot_id": snapshot,
+            "occurred_at": "2026-12-28T00:00:00Z", "total_tokens": 1500,
+            "input_tokens": 1000, "cache_read_tokens": 400, "output_tokens": 100,
+            "total_semantics": "normalized",
+            "capability": {"model_resolution": "dated_auto_review_fallback", "service_tier": "fast"}
+        }))
+        .unwrap()
+    };
+    let legacy = record("legacy", "codex-auto-review", "gpt-5.5", legacy_price);
+    let actual_gpt = record("actual-gpt", "gpt-5.5", "gpt-5.5", legacy_price);
+    store_usage_records(&connection, 1, 1, &[legacy, actual_gpt], None, "synthetic").unwrap();
+    let mut incomplete = record(
+        "incomplete",
+        "openai/codex-auto-review",
+        "codex-auto-review",
+        UNAVAILABLE_SNAPSHOT,
+    );
+    incomplete.cache_read_tokens = None;
+    incomplete.capability_state = "partial".into();
+    let mut malformed = record("malformed", "codex-auto-review", "gpt-5.5", legacy_price);
+    malformed.capability_state = "malformed".into();
+    store_usage_records(
+        &connection,
+        2,
+        2,
+        &[incomplete, malformed],
+        None,
+        "synthetic",
+    )
+    .unwrap();
+    let other_provider = record(
+        "other-provider",
+        "codex-auto-review",
+        "gpt-5.5",
+        legacy_price,
+    );
+    store_usage_records(&connection, 3, 3, &[other_provider], None, "synthetic").unwrap();
+
+    let included = "openai-codex-auto-review-included-20261228-v1";
+    for tier in ["standard", "fast"] {
+        assert_eq!(
+            select_snapshot("codex", Some("codex-auto-review"), None, tier, None),
+            included
+        );
+    }
+    let rows = || db::rows(&connection, "SELECT * FROM usage_records ORDER BY id", []).unwrap();
+    let before = rows();
+    initialize_prices(&connection).unwrap();
+    let after = rows();
+    assert_eq!(after.len(), before.len());
+    for (old, new) in before.iter().zip(&after) {
+        let record_id = old["source_record_id"].as_str().unwrap();
+        if matches!(record_id, "actual-gpt" | "other-provider") {
+            assert_eq!(new, old);
+            continue;
+        }
+        assert_eq!(new["model_name"], "codex-auto-review");
+        assert_eq!(new["price_snapshot_id"], included);
+        if record_id == "malformed" {
+            assert_eq!(new["calculation_state"], "failed");
+            assert!(new["estimated_cost_usd"].is_null());
+        } else {
+            assert_eq!(new["calculation_state"], "priced");
+            assert_eq!(new["estimated_cost_usd"], "0.000000000000");
+        }
+        let capability: Value =
+            serde_json::from_str(new["capability_json"].as_str().unwrap()).unwrap();
+        assert_eq!(capability["model_resolution"], "source");
+        assert_eq!(capability["service_tier"], "fast");
+
+        let mut non_price_fields = new.clone();
+        for field in [
+            "model_name",
+            "capability_json",
+            "calculation_state",
+            "estimated_cost_usd",
+            "price_snapshot_id",
+            "calculated_at",
+            "calculator_version",
+        ] {
+            non_price_fields[field] = old[field].clone();
+        }
+        assert_eq!(non_price_fields, *old);
+    }
+    initialize_prices(&connection).unwrap();
+    assert_eq!(rows(), after);
+}
+
+#[test]
+fn codex_startup_prices_eligible_astra_and_sol_records_by_date_tier_and_context() {
     let connection = Connection::open_in_memory().unwrap();
     connection.execute_batch(db::SCHEMA).unwrap();
     connection
@@ -101,8 +209,6 @@ fn gpt_62_startup_prices_eligible_records_at_their_dated_tier_and_context() {
                 (1,1,'a','/synthetic/a/session','A'), (2,2,'b','/synthetic/b/session','B');",
         )
         .unwrap();
-    let release = "2026-11-17T00:00:00Z";
-    let pre_release = "2026-11-16T23:59:59Z";
     let record = |id: &str, model: &str, tier: &str, date: &str, cache: Option<i64>| {
         serde_json::from_value::<ParsedUsageRecord>(json!({
             "usage_record_id": id, "source_record_id": id, "source_line": 1,
@@ -114,40 +220,63 @@ fn gpt_62_startup_prices_eligible_records_at_their_dated_tier_and_context() {
         .unwrap()
     };
     let mut expected = Vec::new();
-    for (name, tier, at_boundary, above_boundary) in [
-        ("sol", "standard", "0.507200000000", "0.964400200000"),
-        ("sol", "fast", "1.014400000000", "1.928800400000"),
-        ("astra", "standard", "2.028800000000", "3.857600800000"),
-        ("astra", "fast", "4.057600000000", "7.715201600000"),
+    for (model, effective_on, preceding_day, standard, fast) in [
+        (
+            "gpt-6.2-sol",
+            "2026-11-17",
+            "2026-11-16",
+            ["0.507200000000", "0.964400200000"],
+            ["1.014400000000", "1.928800400000"],
+        ),
+        (
+            "gpt-6.2-astra",
+            "2026-11-17",
+            "2026-11-16",
+            ["2.028800000000", "3.857600800000"],
+            ["4.057600000000", "7.715201600000"],
+        ),
+        (
+            "gpt-6.3-astra",
+            "2026-12-11",
+            "2026-12-10",
+            ["2.028800000000", "3.857600800000"],
+            ["4.057600000000", "7.715201600000"],
+        ),
     ] {
-        let model = format!("gpt-6.2-{name}");
-        let snapshot = format!("official-openai-gpt-6-2-{name}-{tier}-20261117-v1");
-        assert_eq!(
-            select_snapshot("codex", Some(&model), Some(pre_release), tier, Some(272000)),
-            UNAVAILABLE_SNAPSHOT
-        );
-        for (source, cache, cost) in [(1, 72000, at_boundary), (2, 72001, above_boundary)] {
+        let release = format!("{effective_on}T00:00:00Z");
+        let pre_release = format!("{preceding_day}T23:59:59Z");
+        let model_id = model.replace('.', "-");
+        let snapshot_date = effective_on.replace('-', "");
+        for (tier, [at_boundary, above_boundary]) in [("standard", standard), ("fast", fast)] {
+            let snapshot = format!("official-openai-{model_id}-{tier}-{snapshot_date}-v1");
             assert_eq!(
-                select_snapshot(
-                    "codex",
-                    Some(&model),
-                    Some(release),
-                    tier,
-                    Some(200000 + cache)
-                ),
-                snapshot
+                select_snapshot("codex", Some(model), Some(&pre_release), tier, Some(272000)),
+                UNAVAILABLE_SNAPSHOT
             );
-            let id = format!("{name}-{tier}-{cache}");
-            let old = record(&id, &model, tier, release, Some(cache as i64));
-            store_usage_records(&connection, source, source, &[old], None, "synthetic").unwrap();
-            expected.push((id, snapshot.clone(), cost));
+            for (source, cache, cost) in [(1, 72000, at_boundary), (2, 72001, above_boundary)] {
+                assert_eq!(
+                    select_snapshot(
+                        "codex",
+                        Some(model),
+                        Some(&release),
+                        tier,
+                        Some(200000 + i128::from(cache))
+                    ),
+                    snapshot
+                );
+                let id = format!("{model}-{tier}-{cache}");
+                let old = record(&id, model, tier, &release, Some(cache));
+                store_usage_records(&connection, source, source, &[old], None, "synthetic")
+                    .unwrap();
+                expected.push((id, snapshot.clone(), cost));
+            }
         }
     }
     let mut priced = record(
         "already-priced",
         "gpt-6.2-sol",
         "standard",
-        release,
+        "2026-11-17T00:00:00Z",
         Some(72000),
     );
     priced.price_snapshot_id = Some("official-openai-gpt-6-2-sol-standard-20261117-v1".into());
@@ -159,19 +288,25 @@ fn gpt_62_startup_prices_eligible_records_at_their_dated_tier_and_context() {
             priced,
             record(
                 "pre-release",
-                "gpt-6.2-astra",
+                "gpt-6.3-astra",
                 "fast",
-                pre_release,
+                "2026-12-10T23:59:59Z",
                 Some(72000),
             ),
             record(
                 "unknown-tier",
-                "gpt-6.2-sol",
+                "gpt-6.3-astra",
                 "unknown",
-                release,
+                "2026-12-11T00:00:00Z",
                 Some(72000),
             ),
-            record("missing-cache", "gpt-6.2-sol", "standard", release, None),
+            record(
+                "missing-cache",
+                "gpt-6.3-astra",
+                "standard",
+                "2026-12-11T00:00:00Z",
+                None,
+            ),
         ],
         None,
         "synthetic",

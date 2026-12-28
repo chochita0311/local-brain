@@ -1286,6 +1286,9 @@ CREATE INDEX IF NOT EXISTS idx_usage_records_time
     ON usage_records(occurred_at, id);
 CREATE INDEX IF NOT EXISTS idx_usage_records_model_time
     ON usage_records(model_name, occurred_at);
+CREATE INDEX IF NOT EXISTS idx_usage_records_auto_review
+    ON usage_records(raw_model, model_name, price_snapshot_id, source_id)
+    WHERE raw_model IN ('codex-auto-review', 'openai/codex-auto-review');
 CREATE INDEX IF NOT EXISTS idx_documents_mtime
     ON context_documents(mtime_ns DESC);
 CREATE INDEX IF NOT EXISTS idx_documents_source

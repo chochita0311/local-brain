@@ -15,6 +15,8 @@ The default view opens with a saved summary for the same day, time zone, and dat
 
 Costs are estimates from locally recorded usage and available pricing evidence. They are not your provider's invoice or a guarantee of billed spend.
 
+Codex automatic approval reviews logged as `codex-auto-review` or `openai/codex-auto-review` appear under `codex-auto-review` in **By Model**. LocalBrain counts eligible recorded tokens and shows a zero estimated cost based on the included Auto-review policy for ChatGPT sign-in. The cost of a malformed usage record remains unavailable.
+
 **Partial** means only part of the selected usage can be priced. An unavailable cost is not zero, and a missing token history does not mean there was no work. Read the displayed coverage notices alongside the numbers. Changing a filter may leave no matching usage even when other periods or sources contain records.
 
 ## What Project means

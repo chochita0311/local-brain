@@ -43,7 +43,7 @@ Each table contains:
 | `foreign_keys` | Table-local physical target, columns, and update/delete behavior. |
 | `semantics` | Purpose/authority, lifecycle contract and class, rebuildability code, producers, consumers, deletion effect, recovery path, DDL/migration ownership, and documented constraints. |
 
-The current baseline has eleven subjects, 52 ordinary tables plus one FTS5 object, 559 effective columns, 51 explicit indexes, 66 physical relations, and 29 application relations. Count changes are accepted only with the implementation and semantic owners updated together.
+The current baseline has eleven subjects, 52 ordinary tables plus one FTS5 object, 560 effective columns, 52 explicit indexes, 66 physical relations, and 29 application relations. Count changes are accepted only with the implementation and semantic owners updated together.
 
 ## Determinism And Failure
 
@@ -80,11 +80,11 @@ Shared Back, bounded entry identity and scroll restoration follow [App Navigatio
 
 Only schema identifiers and approved semantic text enter the manifest. Runtime rows, configured or source paths, source names, document/session content, private or runtime URLs, credentials, Run artifacts, and machine state are prohibited. Repository-relative owner paths and source hashes are allowed provenance. Reviewed public documentation citations in repository-owned semantic text are also allowed; the schema-presentation test pins their exact URLs. This exception does not admit imported URLs or fetch anything during generation, loading, or page rendering.
 
-The wheel must contain `localbrain/schema-presentation.json` and `crates/core/src/backend/schema.rs`. An installed package must load them with the repository, Node, runtime database, and network unavailable.
+The native Rust backend embeds `crates/core/resources/schema-presentation.json` in the executable. The installed catalog loader must read the embedded data independently of the source checkout, Node, the runtime database, and network access.
 
 ## Change Rule
 
-Update the executable and Data Model owners first, run their parity checks, rebuild the manifest, review the JSON delta, then run check, tests, wheel verification, and privacy scanning. Product surfaces consume v1 but do not hand-edit it. A breaking shape requires a new schema identifier and an approved consumer migration.
+Update the executable and Data Model owners first, run their parity checks, rebuild the manifest, and review the JSON delta. Run the manifest check, tests, and privacy scanning, and verify the catalog through [Local Runtime Delivery](developer-guide.md#local-runtime-delivery). Product surfaces consume v1 but do not hand-edit it. A breaking shape requires a new schema identifier and an approved consumer migration.
 
 ## Implementation Ownership
 
