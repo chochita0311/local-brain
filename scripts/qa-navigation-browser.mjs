@@ -441,6 +441,26 @@ try {
   for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Escape',code:'Escape',windowsVirtualKeyCode:27});
   await delay(120);
   assert(await evaluate('document.querySelector("#session-constellation").open && !document.querySelector("[data-projects]").open && document.activeElement.matches("[data-projects] summary")'),'Escape dismisses Projects before the dialog');
+
+  // Press the label text with the mouse. Clicking the input directly skips
+  // the intermediate focus change that used to crash the Chrome tab.
+  await click('[data-projects] summary');
+  await wait('document.activeElement.matches("[data-project-search]")');
+  const projectPath = '[data-project-options] label span';
+  await click(projectPath);
+  assert(await evaluate(`document.querySelector('[data-projects]').open &&
+    !document.querySelector('[data-project-options] input').checked && document.querySelector('[data-project-all]').indeterminate`),
+    'pressing a project path from search hides the project and keeps the menu open');
+  await click(projectPath);
+  assert(await evaluate(`document.querySelector('[data-projects]').open &&
+    document.querySelector('[data-project-options] input').checked && document.querySelector('[data-project-all]').checked`),
+    'pressing the same path again restores the project without dismissing the menu');
+  await evaluate("document.querySelector('[data-project-options] > :last-child button').focus()");
+  for (const type of ['keyDown','keyUp']) await send('Input.dispatchKeyEvent',{type,key:'Tab',code:'Tab',windowsVirtualKeyCode:9});
+  assert(await evaluate(`!document.querySelector('[data-projects]').open &&
+    document.activeElement.matches('#session-constellation[open] [data-zoom]')`),
+    'tabbing from the last project to the zoom controls dismisses only the menu');
+
   await click('[data-projects] summary');
   const hiddenProject = await evaluate("document.querySelector('[data-project-options] input').dataset.projectKey");
   await click('[data-project-options] input'); await delay(300);

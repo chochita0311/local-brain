@@ -132,7 +132,10 @@ export function projectFilter(root, params, changed, reload) {
     if (!menu.contains(e.target)) menu.open = false;
   });
   menu.addEventListener('focusout', e => {
-    if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false;
+    // A label press can focus the dialog before the checkbox. Hiding the
+    // label during that focus change can crash Chrome during hit testing.
+    const next = e.relatedTarget;
+    if (next && next !== root && !menu.contains(next)) menu.open = false;
   });
   function dismissMenu(event) {
     if (!menu.open) return;

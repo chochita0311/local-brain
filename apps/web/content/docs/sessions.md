@@ -42,7 +42,7 @@ Use a pin control in List, or the pin at the top right of Session detail, to add
 
 Open **Constellation** from [Sessions](/sessions). The map opens over your list and includes regular Sessions on every page in the selected source and working path. Subsessions and maintenance activity stay out of the map.
 
-1. In **Projects**, check the launch folders to display or choose **Only** beside one. LocalBrain saves this choice for your current source and path. The list stays unchanged. If you hide every folder, use **Show all projects**.
+1. In **Projects**, click a launch folder’s checkbox, path or Session count to show or hide the folder. The menu stays open for more changes. Choose **Only** beside a folder to show just that one. LocalBrain saves your choices for the current source and working path. The Sessions list stays unchanged. If you hide every folder, use **Show all projects**.
 2. Select a project name on the map to explore that folder temporarily. **All visible projects** returns to the folders you checked. A branch name opens its list. You can also search by branch, Session title or path. **Sessions** includes unlinked and undated conversations.
 3. If you don’t remember a title, use **Splits**. Each result has at least two possible next Sessions, even if they used the same Git branch. Pick a result, a star or a Session under **Branches**. Check **Previous** for earlier work. **Related** lists matches with uncertain direction.
 4. Choose **Compare** at a split to see just the **Possible next** candidates. The number counts direct matches. Expand a reason to check the evidence and the order. When a matching question is known, follow its link to the original message.
@@ -53,7 +53,11 @@ Open **Constellation** from [Sessions](/sessions). The map opens over your list 
 
 **Show dates** orders stops by last activity. Parallel branches can interleave. Check **Details** for the project path and **Observed activity** for individual timestamps.
 
-Escape cancels a drag or closes an open menu first. Closing the map returns you to the list. If loading fails, choose **Try again** or close the map.
+Escape cancels a drag or closes an open menu first. Closing the map returns you to the list. If the map fails to load, choose **Try again** or close it.
+
+**Find a project** filters the menu. **Only** and **All projects** also affect folders that don’t match the search.
+
+If your saved project selection fails to load, choose **Load again** before changing it. If saving fails, the map still shows your choices. Choose **Save again** to retry. You may lose recent changes if you close the tab before they’re saved.
 
 Each star represents one Session. Select a star to see it in gold. Cyan arrows estimate where work continued within the same launch folder. Other stars keep their branch colors. A shared branch strengthens a match with supporting evidence such as specific terms, references or similar passages already indexed locally. An explicit request to resume another Session can also link them. Timing alone never creates a link. Common requests such as “check today’s status” carry little topical information and are filtered.
 

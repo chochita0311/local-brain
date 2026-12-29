@@ -203,8 +203,14 @@ preserve the last saved camera while reading.
 
 ## Scope And Recovery Details
 
-- Project checkboxes have all, mixed and none states. Show a path, count,
-  filter and `Only` action. Hiding the selected project clears its inspection.
+- In `Projects`, the `All projects` checkbox shows whether all, some or none
+  of the projects are visible. Disable it when the scope has no projects.
+  Search filters only the menu rows. `All projects` and each row's `Only`
+  action apply across the current scope, including rows outside the search.
+- Clicking a project's checkbox, path or Session count toggles that project
+  once and keeps the menu open. Clicking outside the menu or tabbing to a
+  control outside it closes the menu.
+  Hiding the selected project clears its inspection.
   `Show all projects` recovers the fully hidden state. Distinguish it from
   an empty inventory, an empty search and a disconnected Session.
 - Open the dialog with focus inside. Escape cancels a drag or dismisses an open menu first.

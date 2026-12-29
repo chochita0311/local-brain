@@ -306,7 +306,10 @@ export async function checkReadingRefresh({ send, evaluate, click, assert, wait,
   await click('[data-session="2"]');
   await click('[data-compare]');
   await send('Emulation.setDeviceMetricsOverride',{width:320,height:568,deviceScaleFactor:1,mobile:false});
-  await click('.constellation-connection:last-child .constellation-end summary');
+  // The long title can exceed the panel height. Bring its click point into view.
+  const end = '.constellation-connection:last-child .constellation-end summary';
+  await evaluate(`document.querySelector('${end}').scrollIntoView({block:'center'})`);
+  await click(end);
   const step = '.constellation-connection:last-child .constellation-step[data-session="5"]';
   await wait(`!!document.querySelector('${step}')`);
   const original = await evaluate(`(()=>{
